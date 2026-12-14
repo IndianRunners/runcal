@@ -1,26 +1,27 @@
 import Link from 'next/link';
-import Calendar, { Deadlines } from '@/components/Calendar';
+import Calendar from '@/components/Calendar';
 import { upcoming, undated, cities, distances, row, BUILD_DAY } from '@/lib/catalog';
 import { itemList, ld } from '@/lib/seo';
 
 export default function Home() {
   const rows = upcoming.map(row);
+  const flagship = upcoming.filter((r) => r.flagship).length;
   const cityCount = new Set(upcoming.map((r) => r.citySlug)).size;
   return (
     <main className="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={ld(itemList('Upcoming running races in India', upcoming))} />
       <div className="home-head">
-        <h1>Every Indian race, and <em>the day entries close.</em></h1>
+        <h1>Every Indian race, <em>in one calendar.</em></h1>
         <p className="stats">
           <span><b>{upcoming.length}</b> upcoming races</span>
+          {flagship > 0 && flagship < upcoming.length && <span><b>{flagship}</b> flagship</span>}
           <span><b>{cityCount}</b> cities</span>
-          <span>Follow a race and we email you before registration closes</span>
+          <span>Tap the bell for a reminder before entries close</span>
         </p>
       </div>
       <div className="home-grid">
-        <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} />
+        <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} home />
         <aside className="rail">
-          <Deadlines rows={rows} buildDay={BUILD_DAY} strip />
           <section className="rail-card">
             <header className="rail-head"><h2>Browse</h2></header>
             <div className="chips">

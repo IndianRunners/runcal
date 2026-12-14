@@ -1,11 +1,12 @@
 'use client';
-// The calendar: filters, a month strip, a dense race list, and the deadline rail.
+// The calendar: filters, a month strip and a dense race list.
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { monthKey, monthShort, monthName, parts, regState, daysBetween } from '@/lib/dates';
+import { monthKey, monthShort, monthName, parts, regState } from '@/lib/dates';
 import { priceFrom, inr } from '@/lib/distance';
 import RegBadge, { useToday } from './RegBadge';
 import FollowButton from './FollowButton';
+import { useSession } from './Session';
 import Icon from './Icon';
 
 const DIST_ORDER = ['217K', '160K', '100K', '50K', '42.2K', '35K', '32.2K', '25K', '21.1K', '10K', '6K', '5K', '3K', '2K'];
@@ -42,6 +43,7 @@ export function RaceRow({ r, buildDay, showCity = true }) {
         </Link>
         <span className="row-sub">
           {showCity && <>{r.city}</>}
+          {r.cert && <span className="cert" title="Certified course"><Icon name="badge" size={11} />{r.cert}</span>}
           {r.status === 'provisional' && <span className="prov">Provisional date</span>}
           {!r.date && <span className="tba-note">Date to be announced</span>}
         </span>
@@ -54,43 +56,19 @@ export function RaceRow({ r, buildDay, showCity = true }) {
   );
 }
 
-export function Deadlines({ rows, buildDay, limit = 8, title = 'Closing soon', strip = false }) {
-  const today = useToday(buildDay);
-  const items = useMemo(() => rows
-    .map((r) => ({ r, s: regState(r, today) }))
-    .filter(({ s }) => (s.kind === 'closing' || s.kind === 'open' || s.kind === 'opens') && s.date)
-    .sort((a, b) => a.s.date.localeCompare(b.s.date))
-    .slice(0, limit), [rows, today, limit]);
-  return (
-    <section className={`rail-card${strip ? ' strip' : ''}`}>
-      <header className="rail-head">
-        <h2>{title}</h2>
-        <Link className="btn small ghost" href="/deadlines/">All deadlines</Link>
-      </header>
-      {items.length === 0 && <p className="muted pad">No registration deadlines in the calendar right now.</p>}
-      <ol className="dl">
-        {items.map(({ r, s }) => {
-          const n = daysBetween(today, s.date);
-          return (
-            <li key={r.slug} className={`dl-item dl-${s.kind}`}>
-              <span className="dl-count">
-                <b>{n === 0 ? 'Today' : n}</b>
-                {n !== 0 && <small>{n === 1 ? 'day' : 'days'}</small>}
-              </span>
-              <span className="dl-main">
-                <Link href={`/race/${r.slug}/`} className="stretch">{r.name}</Link>
-                <small>{s.kind === 'opens' ? 'Entries open' : 'Entries close'} {parts(s.date).day} {parts(s.date).mon} · {r.city}</small>
-              </span>
-              <FollowButton compact raceId={r.raceId} name={r.name} closes={r.registration_closes} />
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-export default function Calendar({ rows, cities, distances, buildDay, lockCity = null, lockDistance = null }) {
+// On the home page the list has two scopes: flagship races across India, and
+// every race in the runner's own city. The city is remembered on the device.
+export default function Calendar({ rows, cities, distances, buildDay, lockCity = null, lockDistance = null, home = false }) {
+  const session = useSession();
+  const split = home && rows.some((r) => r.flagship) && rows.some((r) => !r.flagship);
+  const [scope, setScope] = useState('flagship');
+  const myCity = cities.find((c) => c.name.toLowerCase() === (session.city || '').toLowerCase()) || null;
+  const near = split && scope === 'near';
+  const scoped = useMemo(() => (!split ? rows
+    : near ? rows.filter((r) => myCity && r.citySlug === myCity.slug)
+      : rows.filter((r) => r.flagship)), [rows, split, near, myCity]);
+  const flagshipCount = useMemo(() => rows.filter((r) => r.flagship).length, [rows]);
+  const nearCount = useMemo(() => (myCity ? rows.filter((r) => r.citySlug === myCity.slug).length : 0), [rows, myCity]);
   const [q, setQ] = useState('');
   const [city, setCity] = useState(lockCity || '');
   const [dist, setDist] = useState(lockDistance || '');
@@ -99,12 +77,12 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return rows.filter((r) =>
-      (!city || r.citySlug === city) &&
+    return scoped.filter((r) =>
+      (near || !city || r.citySlug === city) &&
       (!dist || r.buckets.includes(dist)) &&
       (!needle || `${r.name} ${r.city} ${r.state}`.toLowerCase().includes(needle)) &&
       (!openOnly || ['open', 'closing'].includes(regState(r, today).kind)));
-  }, [rows, q, city, dist, openOnly, today]);
+  }, [scoped, near, q, city, dist, openOnly, today]);
 
   const months = useMemo(() => {
     const m = new Map();
@@ -118,26 +96,47 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
 
   const allMonths = useMemo(() => {
     const m = new Map();
-    for (const r of rows) m.set(monthKey(r.date), 0);
+    for (const r of scoped) m.set(monthKey(r.date), 0);
     for (const r of filtered) m.set(monthKey(r.date), (m.get(monthKey(r.date)) || 0) + 1);
     return [...m.entries()].sort(([a], [b]) => byMonth(a, b));
-  }, [rows, filtered]);
+  }, [scoped, filtered]);
   const max = Math.max(1, ...allMonths.map(([, n]) => n));
+  // A month that shows up twice (Dec 2026 and Dec 2027) gets its year.
+  const repeated = useMemo(() => {
+    const seen = new Map();
+    for (const [k] of allMonths) if (k !== 'tba') seen.set(k.slice(5), (seen.get(k.slice(5)) || 0) + 1);
+    return new Set(allMonths.map(([k]) => k).filter((k) => k !== 'tba' && seen.get(k.slice(5)) > 1));
+  }, [allMonths]);
 
   const reset = () => { setQ(''); if (!lockCity) setCity(''); if (!lockDistance) setDist(''); setOpenOnly(false); };
   const filteredOn = q || (!lockCity && city) || (!lockDistance && dist) || openOnly;
 
   return (
     <div className="cal">
+      {split && (
+        <div className="scope" role="tablist" aria-label="Which races">
+          <button role="tab" aria-selected={!near} className={!near ? 'on' : ''} onClick={() => setScope('flagship')}>Flagship<span>{flagshipCount}</span></button>
+          <button role="tab" aria-selected={near} className={near ? 'on' : ''} onClick={() => setScope('near')}>
+            {myCity ? <>Near you · {myCity.name}<span>{nearCount}</span></> : 'Near you'}
+          </button>
+        </div>
+      )}
       <div className="cal-filters">
         <label className="search">
           <Icon name="search" />
-          <input type="search" placeholder="Search races or cities" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search races" />
+          <input type="search" placeholder="Search races" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search races" />
         </label>
-        {!lockCity && (
+        {near && (
+          <select className="select" value={myCity?.slug || ''} onChange={(e) => session.setCity(cities.find((c) => c.slug === e.target.value)?.name || '')} aria-label="Your city">
+            <option value="" disabled>Your city</option>
+            {cities.filter((c) => c.count > 0).sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>)}
+          </select>
+        )}
+        {!lockCity && !near && (
           <select className="select" value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
             <option value="">All cities</option>
-            {cities.filter((c) => c.count > 0).map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>)}
+            {cities.map((c) => ({ ...c, n: scoped.filter((r) => r.citySlug === c.slug).length })).filter((c) => c.n > 0)
+              .map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.n})</option>)}
           </select>
         )}
         {!lockDistance && (
@@ -157,14 +156,19 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
         {allMonths.map(([k, n]) => (
           <a key={k} href={`#m-${k}`} className={`month ${n ? '' : 'empty'}`} aria-label={`${monthName(k)}: ${n} races`}>
             <span className="bar"><i style={{ height: `${(n / max) * 100}%` }} /></span>
-            <span className="mn">{monthShort(k)}</span>
+            <span className="mn">{monthShort(k)}{repeated.has(k) && ` ’${k.slice(2, 4)}`}</span>
             <span className="mc">{n}</span>
           </a>
         ))}
       </nav>
 
       <div className="list" role="list">
-        {months.length === 0 && (
+        {near && !myCity && (
+          <div className="empty-state">
+            <p>Pick your city to see every race there, big and small.</p>
+          </div>
+        )}
+        {months.length === 0 && !(near && !myCity) && (
           <div className="empty-state">
             <p>No races match.</p>
             {filteredOn && <button className="btn small" onClick={reset}>Clear filters</button>}

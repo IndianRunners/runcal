@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useSession } from './Session';
 import { EmailForm, Sheet } from './SignIn';
 import Icon from './Icon';
+import { buzz } from '@/lib/fx';
 
 export default function FollowButton({ raceId, name, compact = false, closes }) {
   const { user, follows, toggleFollow, enabled } = useSession();
@@ -27,7 +28,7 @@ export default function FollowButton({ raceId, name, compact = false, closes }) 
           e.preventDefault();
           e.stopPropagation();
           if (!user) setOpen(true);
-          else await toggleFollow(raceId, name);
+          else { buzz(); await toggleFollow(raceId, name); }
         }}
       >
         <Icon name={on ? 'bellOn' : 'bell'} />

@@ -154,3 +154,139 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - 2026-09-06 (completed): Satara Hill Half Marathon editions https://runsatara.com/editions
 - Next edition, date to be announced (scheduled): Satara Hill Half Marathon editions https://runsatara.com/editions
 - all: https://runsatara.com/editions — "6 September, 2026"; results link from runsatara.com "Results 2026"
+
+## Bharat Midnight Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10118.html — full member of AIMS, M,H,R, Bengaluru; last edition 5 December 2026; https://aims-worldrunning.org/calendar.html lists December 2027 as "tbc"
+
+## Run Bhopal Run
+
+- 2027-12-05 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/6898.ics
+- all: https://www.aims-worldrunning.org/events/6898.ics — DTSTART 20271205; https://www.aims-worldrunning.org/races/10486.html — full member of AIMS, H,R. City taken from the race name.
+
+## Bajaj Pune Marathon
+
+- 2027-12-12 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7531.ics
+- all: https://www.aims-worldrunning.org/events/7531.ics — DTSTART 20271212; https://www.aims-worldrunning.org/races/20176.html — M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "Bajaj Pune Marathon", Pune (IND), Label
+
+## SKF Goa River Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10125.html — M,H,R, Vasco da Gama, Goa; last edition 13 December 2026; https://aims-worldrunning.org/calendar.html lists December 2027 as "tbc"
+
+## Indore Marathon
+
+- 2026-12-20 (provisional): AIMS calendar https://www.aims-worldrunning.org/events/7275.ics
+- 2027-03-14 (provisional): AIMS calendar https://www.aims-worldrunning.org/events/7314.ics
+- all: https://www.aims-worldrunning.org/events/7275.ics — DTSTART 20261220; https://www.aims-worldrunning.org/events/7314.ics — DTSTART 20270314; https://www.aims-worldrunning.org/races/10387.html — M,H,R. AIMS lists both dates; https://indoremarathon.in/ ("Indore, Madhya Pradesh, India", "Academy of Indore Marathoners (AIM)") shows no date, so both are provisional.
+
+## Saquib Rizvi Memorial Cancer Awareness Half Marathon
+
+- 2026-12-27 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7146.ics
+- all: https://www.aims-worldrunning.org/events/7146.ics — DTSTART 20261227; https://www.aims-worldrunning.org/races/10364.html — H,R; http://helpyourselffoundation.in/ — "Rizvi Mumbai Marathon"
+
+## JBG Durgapur Marathon
+
+- 2027-01-17 (scheduled): JBG Durgapur Marathon https://www.jbgdurgapurmarathon.com/
+- all: https://www.jbgdurgapurmarathon.com/ — "set to take place on Sunday, 17th January 2027 at the iconic Gandhi Maidan, Durgapur"; https://www.aims-worldrunning.org/events/7305.ics — AIMS has DTSTART 20270110 (conflict, organiser date used); https://www.aims-worldrunning.org/races/10402.html — M,H,R
+
+## Bodhgaya Marathon – Run For Global Peace
+
+- 2027-02-14 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/6909.ics
+- all: https://www.aims-worldrunning.org/events/6909.ics — DTSTART 20270214; https://www.aims-worldrunning.org/races/10427.html — M,H,R; https://www.bodhgayamarathon.com/ — "Sunday, 14 February 2027"
+
+## KD Amdavad Marathon
+
+- 2027-02-21 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7281.ics
+- all: https://www.aims-worldrunning.org/events/7281.ics — DTSTART 20270221; https://www.aims-worldrunning.org/races/10513.html — M,H,R, contact KD Hospital, Ahmedabad; https://kdamdavadmarathon.com/ — "KD Amdavad Marathon 2027 ... Run in Ahmedabad"
+
+## IEM-UEM Kolkata Marathon
+
+- 2027-02-21 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7348.ics
+- all: https://www.aims-worldrunning.org/events/7348.ics — DTSTART 20270221; https://www.aims-worldrunning.org/races/10498.html — M,H,R; https://iemuemkolkatamarathon.org/ — "21st Feb 2027", "42.195 Km | 21.098 Km | 10 Km | 5 Km", "An official AIMS Member Race"
+
+## Dadi Prakashmani Abu Half Marathon
+
+- 2027-08-10 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7379.ics
+- all: https://www.aims-worldrunning.org/events/7379.ics — DTSTART 20270810, Mount Abu, Rajasthan; https://www.aims-worldrunning.org/races/10306.html — H, contact Brahma Kumaris, Abu Road
+
+## Mumbai Half Marathon
+
+- 2027-08-29 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7448.ics
+- all: https://www.aims-worldrunning.org/events/7448.ics — DTSTART 20270829, Mumbai; https://www.aims-worldrunning.org/races/10209.html — H,R, contact NEB Sports
+
+## Surya Spiti Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10468.html — full member of AIMS, contact Sumdo, Himachal Pradesh; last edition 28 August 2026; https://aims-worldrunning.org/calendar.html lists August 2027 as "tbc", U,M,H,R. City taken from the race name.
+
+## Vedanta Zinc City Half Marathon
+
+- 2027-09-05 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7474.ics
+- all: https://www.aims-worldrunning.org/events/7474.ics — DTSTART 20270905; https://www.aims-worldrunning.org/races/10437.html — H,R, contact Anybody Can Run; https://vedantazchm.abcr.in/ — "an international running event to be organized for the Third Time In Udaipur"
+
+## Ladakh Marathon & Ultra
+
+- 2027-09-12 (scheduled): Ladakh Marathon https://ladakhmarathon.com/
+- all: https://ladakhmarathon.com/ — "Sunday 12 September 2027 Marathon Distance - 42.195 Km", "Sunday 12 September 2027 Half Marathon"; other races run 9–11 September; https://aims-worldrunning.org/calendar.html — September 2027, "9–12", M,H,R,U; https://www.aims-worldrunning.org/races/10077.html — contact Leh
+
+## Wipro Bengaluru Marathon
+
+- 2027-09-25 (scheduled): AIMS race page https://www.aims-worldrunning.org/races/10155.html
+- all: https://www.aims-worldrunning.org/races/10155.html — next event "Sat 25 September 2027", Bengaluru; https://aims-worldrunning.org/calendar.html lists it as a two-day event, "25–26" September 2027, M,H,R, without saying which race is on which day
+
+## Sohra International Half Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/20158.html — full member of AIMS, contact Shillong, Meghalaya; last edition 4 September 2026; https://aims-worldrunning.org/calendar.html lists September 2027 as "tbc", H,R. City taken from the race name.
+
+## Sekhon Indian Air Force Marathon (SIM)
+
+- 2027-10-03 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7258.ics
+- all: https://www.aims-worldrunning.org/events/7258.ics — DTSTART 20271003; https://www.aims-worldrunning.org/races/10508.html — M,H,R, contact Air Force Sports Control Board, New Delhi; https://sekhoniafmarathon.in/ — 2026 edition "at Jawaharlal Nehru Stadium, New Delhi"
+
+## Sarmang Dehradun Marathon
+
+- 2027-10-03 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7541.ics
+- all: https://www.aims-worldrunning.org/events/7541.ics — DTSTART 20271003; https://www.aims-worldrunning.org/races/10348.html — M,H,R, contact Dehradun, Uttarakhand
+
+## Vedanta Delhi Half Marathon
+
+- 2027-10-17 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7508.ics
+- all: https://www.aims-worldrunning.org/events/7508.ics — DTSTART 20271017; https://www.aims-worldrunning.org/races/906.html — H, contact Procam International; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "Vedanta Delhi Half Marathon", New Delhi (IND), Gold Label
+
+## Kashmir Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10512.html — full member of AIMS, contact Tourist Reception Centre, Srinagar; last edition 25 October 2026; https://aims-worldrunning.org/calendar.html lists October 2027 as "tbc", M,H
+
+## Tawang Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10435.html — full member of AIMS, contact District Sports Office, Tawang, Arunachal Pradesh; last edition 24 October 2026; https://aims-worldrunning.org/calendar.html lists October 2027 as "tbc", M,H,R
+
+## UST Trivandrum Marathon
+
+- 2027-11-14 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7288.ics
+- all: https://www.aims-worldrunning.org/events/7288.ics — DTSTART 20271114; https://www.aims-worldrunning.org/races/10514.html — M,H,R, contact NEB Sports Entertainment Pvt. Ltd.; https://www.trivandrummarathon.com/ — "UST Trivandrum Marathon", "Run for Kerala"
+
+## Adani Ahmedabad Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10317.html — Ahmedabad, contact Adani Sportsline Private Limited; last edition 29 November 2026; https://aims-worldrunning.org/calendar.html lists November 2027 as "tbc", M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "Adani Ahmedabad Marathon", Ahmedabad (IND), Label
+
+## JBG Kolkata Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10404.html — contact Kolkata, West Bengal; last edition 29 November 2026; https://aims-worldrunning.org/calendar.html lists November 2027 as "tbc", M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "JBG Kolkata Marathon", Kolkata (IND), Label
+
+## Vedanta Pink City Half Marathon
+
+- Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
+- all: https://www.aims-worldrunning.org/races/10217.html — Jaipur; last edition 29 November 2026; https://aims-worldrunning.org/calendar.html lists November 2027 as "tbc", H,R
+
+## IndianOil WNC Navy Half Marathon
+
+- Next edition, date to be announced (scheduled): World Athletics Label Road Races calendar https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results
+- all: https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "IndianOil WNC Navy Half Marathon", Mumbai (IND), Label, held 22 November 2026; no next date published

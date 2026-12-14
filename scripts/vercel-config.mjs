@@ -10,6 +10,7 @@ const config = {
   // Redirects run before static files, so a blocked crawler never reaches a page.
   redirects: [
     { source: '/:path((?!blocked\\.txt).*)', has: [{ type: 'header', key: 'user-agent', value: ua }], destination: '/blocked.txt', permanent: false },
+    { source: '/deadlines/', destination: '/', permanent: true },
   ],
   headers: [
     {

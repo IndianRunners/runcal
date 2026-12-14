@@ -45,7 +45,18 @@
         "registration": "https://tatasteelworld25k.procam.in/race-categories/25k-run/information — \"Ends on Friday, 27th November 2026, 11:59 PM IST or as soon as running places are filled\"",
         "prices": "https://tatasteelworld25k.procam.in/race-categories/25k-run/application-fees — domestic ₹2,500 (25K), ₹1,400 (10K), ₹499 (Ananda Run), incl. GST",
         "cutoff": "https://tatasteelworld25k.procam.in/race-categories/25k-run/start-waves — \"within 4 hr and 30 mins\""
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10082.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Gold Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
     },
     {
       "slug": "tata-mumbai-marathon",
@@ -89,7 +100,18 @@
         "registration": "https://tatamumbaimarathon.procam.in/race-categories/marathon/registration-date — \"Starts on Friday, 31st July 2026\" / \"Thursday, 5th November 2026, 11:59 PM IST or as soon as running places are filled\"",
         "prices": "…/application-fees per category — domestic ₹5,000 / ₹3,500 / ₹2,100 / ₹1,400",
         "cutoffs": "…/half-marathon/information \"within 3 hours 30 minutes\"; …/open-10k/information \"within 1 hour 30 mins\" (timing certificate)"
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/635.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Gold Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
     },
     {
       "slug": "freshworks-chennai-marathon",
@@ -126,7 +148,13 @@
         "date": "https://thechennaimarathon.com — \"takes place on Sunday, 3 January 2027\"",
         "distances": "https://www.dtnext.in/news/chennai/freshworks-chennai-marathon-unveils-race-t-shirt-medals",
         "prices": "https://thechennaimarathon.com — \"the same fee of ₹1,450 + GST\""
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/20159.html"
+        }
+      ]
     },
     {
       "slug": "tata-steel-kapilash-half-marathon",
@@ -367,7 +395,13 @@
       ],
       "sources": {
         "all": "https://vadodaramarathon.com — \"On 7th February … 14th Edition\""
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/4.html"
+        }
+      ]
     },
     {
       "slug": "sbi-green-marathon-ahmedabad",
@@ -535,7 +569,13 @@
       ],
       "sources": {
         "all": "district.in — \"taking place on 14th February 2027\", \"₹1,180 onwards\"; distances per finishers.com"
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10175.html"
+        }
+      ]
     },
     {
       "slug": "sbi-green-marathon-delhi",
@@ -713,7 +753,18 @@
       ],
       "sources": {
         "all": "https://www.newdelhimarathon.com/content/home.json — cut-offs, venue; faqs.json — registration wording; navigation.json — 2026 results link"
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10167.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
     },
     {
       "slug": "chase-delhi-half-marathon",
@@ -872,7 +923,18 @@
       ],
       "sources": {
         "all": "racesindia.com — date and 1h30m timing cut-off; results tcsworld10k.procam.in"
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/744.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Gold Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
     },
     {
       "slug": "nmdc-hyderabad-marathon",
@@ -922,7 +984,18 @@
       "sources": {
         "date": "https://aims-worldrunning.org/races/10253.html",
         "last_edition": "https://nmdchyderabadmarathon.com/results — heldOn \"30th August 2026\""
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10253.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
     },
     {
       "slug": "pune-international-marathon",
@@ -966,7 +1039,13 @@
       ],
       "sources": {
         "all": "https://www.marathonpune.com/ — 40th edition, 6 December 2026, Baburao Sanas Ground"
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/917.html"
+        }
+      ]
     },
     {
       "slug": "satara-hill-half-marathon",
@@ -1012,7 +1091,1053 @@
       ],
       "sources": {
         "all": "https://runsatara.com/editions — \"6 September, 2026\"; results link from runsatara.com \"Results 2026\""
-      }
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10083.html"
+        }
+      ]
+    },
+    {
+      "slug": "bharat-midnight-marathon",
+      "name": "Bharat Midnight Marathon",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "organiser": "Rotary Bangalore IT Corridor Charitable Trust",
+      "official_url": "https://midnightmarathon.in",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10118.html — full member of AIMS, M,H,R, Bengaluru; last edition 5 December 2026; https://aims-worldrunning.org/calendar.html lists December 2027 as \"tbc\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10118.html"
+        }
+      ]
+    },
+    {
+      "slug": "run-bhopal-run",
+      "name": "Run Bhopal Run",
+      "city": "Bhopal",
+      "state": "Madhya Pradesh",
+      "organiser": null,
+      "official_url": "https://runbhopalrun.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-12-05",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/6898.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/6898.ics — DTSTART 20271205; https://www.aims-worldrunning.org/races/10486.html — full member of AIMS, H,R. City taken from the race name."
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10486.html"
+        }
+      ]
+    },
+    {
+      "slug": "bajaj-pune-marathon",
+      "name": "Bajaj Pune Marathon",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "organiser": null,
+      "official_url": "https://bajajpunemarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-12-12",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7531.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7531.ics — DTSTART 20271212; https://www.aims-worldrunning.org/races/20176.html — M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"Bajaj Pune Marathon\", Pune (IND), Label"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/20176.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
+    },
+    {
+      "slug": "skf-goa-river-marathon",
+      "name": "SKF Goa River Marathon",
+      "city": "Vasco da Gama",
+      "state": "Goa",
+      "organiser": null,
+      "official_url": "https://www.skfgoarivermarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10125.html — M,H,R, Vasco da Gama, Goa; last edition 13 December 2026; https://aims-worldrunning.org/calendar.html lists December 2027 as \"tbc\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10125.html"
+        }
+      ]
+    },
+    {
+      "slug": "indore-marathon",
+      "name": "Indore Marathon",
+      "city": "Indore",
+      "state": "Madhya Pradesh",
+      "organiser": "Academy of Indore Marathoners",
+      "official_url": "https://indoremarathon.in/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2026-12-20",
+          "status": "provisional",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7275.ics",
+          "source_label": "AIMS calendar"
+        },
+        {
+          "date": "2027-03-14",
+          "status": "provisional",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7314.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7275.ics — DTSTART 20261220; https://www.aims-worldrunning.org/events/7314.ics — DTSTART 20270314; https://www.aims-worldrunning.org/races/10387.html — M,H,R. AIMS lists both dates; https://indoremarathon.in/ (\"Indore, Madhya Pradesh, India\", \"Academy of Indore Marathoners (AIM)\") shows no date, so both are provisional."
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10387.html"
+        }
+      ]
+    },
+    {
+      "slug": "saquib-rizvi-memorial-cancer-awareness-half-marathon",
+      "name": "Saquib Rizvi Memorial Cancer Awareness Half Marathon",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "organiser": null,
+      "official_url": "http://helpyourselffoundation.in",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2026-12-27",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7146.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7146.ics — DTSTART 20261227; https://www.aims-worldrunning.org/races/10364.html — H,R; http://helpyourselffoundation.in/ — \"Rizvi Mumbai Marathon\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10364.html"
+        }
+      ]
+    },
+    {
+      "slug": "jbg-durgapur-marathon",
+      "name": "JBG Durgapur Marathon",
+      "city": "Durgapur",
+      "state": "West Bengal",
+      "organiser": null,
+      "official_url": "https://www.jbgdurgapurmarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-17",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": "Gandhi Maidan",
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.jbgdurgapurmarathon.com/",
+          "source_label": "JBG Durgapur Marathon"
+        }
+      ],
+      "sources": {
+        "all": "https://www.jbgdurgapurmarathon.com/ — \"set to take place on Sunday, 17th January 2027 at the iconic Gandhi Maidan, Durgapur\"; https://www.aims-worldrunning.org/events/7305.ics — AIMS has DTSTART 20270110 (conflict, organiser date used); https://www.aims-worldrunning.org/races/10402.html — M,H,R"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10402.html"
+        }
+      ]
+    },
+    {
+      "slug": "bodhgaya-marathon",
+      "name": "Bodhgaya Marathon – Run For Global Peace",
+      "city": "Bodh Gaya",
+      "state": "Bihar",
+      "organiser": null,
+      "official_url": "https://www.bodhgayamarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-14",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/6909.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/6909.ics — DTSTART 20270214; https://www.aims-worldrunning.org/races/10427.html — M,H,R; https://www.bodhgayamarathon.com/ — \"Sunday, 14 February 2027\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10427.html"
+        }
+      ]
+    },
+    {
+      "slug": "kd-amdavad-marathon",
+      "name": "KD Amdavad Marathon",
+      "city": "Ahmedabad",
+      "state": "Gujarat",
+      "organiser": null,
+      "official_url": "https://kdamdavadmarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-21",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7281.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7281.ics — DTSTART 20270221; https://www.aims-worldrunning.org/races/10513.html — M,H,R, contact KD Hospital, Ahmedabad; https://kdamdavadmarathon.com/ — \"KD Amdavad Marathon 2027 ... Run in Ahmedabad\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10513.html"
+        }
+      ]
+    },
+    {
+      "slug": "iem-uem-kolkata-marathon",
+      "name": "IEM-UEM Kolkata Marathon",
+      "city": "Kolkata",
+      "state": "West Bengal",
+      "organiser": "IEM-UEM Group",
+      "official_url": "https://iemuemkolkatamarathon.org/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-21",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K",
+            "10K",
+            "5K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7348.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7348.ics — DTSTART 20270221; https://www.aims-worldrunning.org/races/10498.html — M,H,R; https://iemuemkolkatamarathon.org/ — \"21st Feb 2027\", \"42.195 Km | 21.098 Km | 10 Km | 5 Km\", \"An official AIMS Member Race\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10498.html"
+        }
+      ]
+    },
+    {
+      "slug": "dadi-prakashmani-abu-half-marathon",
+      "name": "Dadi Prakashmani Abu Half Marathon",
+      "city": "Mount Abu",
+      "state": "Rajasthan",
+      "organiser": "Brahma Kumaris",
+      "official_url": "https://www.abumarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-08-10",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7379.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7379.ics — DTSTART 20270810, Mount Abu, Rajasthan; https://www.aims-worldrunning.org/races/10306.html — H, contact Brahma Kumaris, Abu Road"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10306.html"
+        }
+      ]
+    },
+    {
+      "slug": "mumbai-half-marathon",
+      "name": "Mumbai Half Marathon",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "organiser": "NEB Sports",
+      "official_url": "https://www.mumbaihalfmarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-08-29",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7448.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7448.ics — DTSTART 20270829, Mumbai; https://www.aims-worldrunning.org/races/10209.html — H,R, contact NEB Sports"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10209.html"
+        }
+      ]
+    },
+    {
+      "slug": "surya-spiti-marathon",
+      "name": "Surya Spiti Marathon",
+      "city": "Spiti",
+      "state": "Himachal Pradesh",
+      "organiser": null,
+      "official_url": "https://www.suryaspitimarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10468.html — full member of AIMS, contact Sumdo, Himachal Pradesh; last edition 28 August 2026; https://aims-worldrunning.org/calendar.html lists August 2027 as \"tbc\", U,M,H,R. City taken from the race name."
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10468.html"
+        }
+      ]
+    },
+    {
+      "slug": "vedanta-zinc-city-half-marathon",
+      "name": "Vedanta Zinc City Half Marathon",
+      "city": "Udaipur",
+      "state": "Rajasthan",
+      "organiser": "Anybody Can Run",
+      "official_url": "https://vedantazchm.abcr.in/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-09-05",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7474.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7474.ics — DTSTART 20270905; https://www.aims-worldrunning.org/races/10437.html — H,R, contact Anybody Can Run; https://vedantazchm.abcr.in/ — \"an international running event to be organized for the Third Time In Udaipur\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10437.html"
+        }
+      ]
+    },
+    {
+      "slug": "ladakh-marathon",
+      "name": "Ladakh Marathon & Ultra",
+      "city": "Leh",
+      "state": "Ladakh",
+      "organiser": null,
+      "official_url": "https://ladakhmarathon.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-09-12",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://ladakhmarathon.com/",
+          "source_label": "Ladakh Marathon"
+        }
+      ],
+      "sources": {
+        "all": "https://ladakhmarathon.com/ — \"Sunday 12 September 2027 Marathon Distance - 42.195 Km\", \"Sunday 12 September 2027 Half Marathon\"; other races run 9–11 September; https://aims-worldrunning.org/calendar.html — September 2027, \"9–12\", M,H,R,U; https://www.aims-worldrunning.org/races/10077.html — contact Leh"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10077.html"
+        }
+      ]
+    },
+    {
+      "slug": "wipro-bengaluru-marathon",
+      "name": "Wipro Bengaluru Marathon",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "organiser": null,
+      "official_url": "https://www.bengalurumarathon.in",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-09-25",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/races/10155.html",
+          "source_label": "AIMS race page"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10155.html — next event \"Sat 25 September 2027\", Bengaluru; https://aims-worldrunning.org/calendar.html lists it as a two-day event, \"25–26\" September 2027, M,H,R, without saying which race is on which day"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10155.html"
+        }
+      ]
+    },
+    {
+      "slug": "sohra-international-half-marathon",
+      "name": "Sohra International Half Marathon",
+      "city": "Sohra",
+      "state": "Meghalaya",
+      "organiser": null,
+      "official_url": "https://meghalayaathleticsassociation.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/20158.html — full member of AIMS, contact Shillong, Meghalaya; last edition 4 September 2026; https://aims-worldrunning.org/calendar.html lists September 2027 as \"tbc\", H,R. City taken from the race name."
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/20158.html"
+        }
+      ]
+    },
+    {
+      "slug": "sekhon-indian-air-force-marathon",
+      "name": "Sekhon Indian Air Force Marathon (SIM)",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "organiser": "Air Force Sports Control Board",
+      "official_url": "https://sekhoniafmarathon.in",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-10-03",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7258.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7258.ics — DTSTART 20271003; https://www.aims-worldrunning.org/races/10508.html — M,H,R, contact Air Force Sports Control Board, New Delhi; https://sekhoniafmarathon.in/ — 2026 edition \"at Jawaharlal Nehru Stadium, New Delhi\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10508.html"
+        }
+      ]
+    },
+    {
+      "slug": "sarmang-dehradun-marathon",
+      "name": "Sarmang Dehradun Marathon",
+      "city": "Dehradun",
+      "state": "Uttarakhand",
+      "organiser": null,
+      "official_url": "https://sarmangdehradunmarathon.sarmang.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-10-03",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7541.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7541.ics — DTSTART 20271003; https://www.aims-worldrunning.org/races/10348.html — M,H,R, contact Dehradun, Uttarakhand"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10348.html"
+        }
+      ]
+    },
+    {
+      "slug": "vedanta-delhi-half-marathon",
+      "name": "Vedanta Delhi Half Marathon",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "organiser": "Procam International",
+      "official_url": "https://vedantadelhihalfmarathon.procam.in/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-10-17",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7508.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7508.ics — DTSTART 20271017; https://www.aims-worldrunning.org/races/906.html — H, contact Procam International; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"Vedanta Delhi Half Marathon\", New Delhi (IND), Gold Label"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/906.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Gold Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
+    },
+    {
+      "slug": "kashmir-marathon",
+      "name": "Kashmir Marathon",
+      "city": "Srinagar",
+      "state": "Jammu and Kashmir",
+      "organiser": null,
+      "official_url": "https://kashmirmarathon.jk.gov.in/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10512.html — full member of AIMS, contact Tourist Reception Centre, Srinagar; last edition 25 October 2026; https://aims-worldrunning.org/calendar.html lists October 2027 as \"tbc\", M,H"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10512.html"
+        }
+      ]
+    },
+    {
+      "slug": "tawang-marathon",
+      "name": "Tawang Marathon",
+      "city": "Tawang",
+      "state": "Arunachal Pradesh",
+      "organiser": null,
+      "official_url": "https://www.tawangmarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10435.html — full member of AIMS, contact District Sports Office, Tawang, Arunachal Pradesh; last edition 24 October 2026; https://aims-worldrunning.org/calendar.html lists October 2027 as \"tbc\", M,H,R"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10435.html"
+        }
+      ]
+    },
+    {
+      "slug": "ust-trivandrum-marathon",
+      "name": "UST Trivandrum Marathon",
+      "city": "Thiruvananthapuram",
+      "state": "Kerala",
+      "organiser": "NEB Sports",
+      "official_url": "https://www.trivandrummarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-11-14",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.aims-worldrunning.org/events/7288.ics",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/events/7288.ics — DTSTART 20271114; https://www.aims-worldrunning.org/races/10514.html — M,H,R, contact NEB Sports Entertainment Pvt. Ltd.; https://www.trivandrummarathon.com/ — \"UST Trivandrum Marathon\", \"Run for Kerala\""
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10514.html"
+        }
+      ]
+    },
+    {
+      "slug": "adani-ahmedabad-marathon",
+      "name": "Adani Ahmedabad Marathon",
+      "city": "Ahmedabad",
+      "state": "Gujarat",
+      "organiser": "Adani Sportsline",
+      "official_url": "https://www.ahmedabadmarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10317.html — Ahmedabad, contact Adani Sportsline Private Limited; last edition 29 November 2026; https://aims-worldrunning.org/calendar.html lists November 2027 as \"tbc\", M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"Adani Ahmedabad Marathon\", Ahmedabad (IND), Label"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10317.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
+    },
+    {
+      "slug": "jbg-kolkata-marathon",
+      "name": "JBG Kolkata Marathon",
+      "city": "Kolkata",
+      "state": "West Bengal",
+      "organiser": null,
+      "official_url": "https://jbgkolkatamarathon.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10404.html — contact Kolkata, West Bengal; last edition 29 November 2026; https://aims-worldrunning.org/calendar.html lists November 2027 as \"tbc\", M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"JBG Kolkata Marathon\", Kolkata (IND), Label"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10404.html"
+        },
+        {
+          "body": "World Athletics",
+          "label": "Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
+    },
+    {
+      "slug": "vedanta-pink-city-half-marathon",
+      "name": "Vedanta Pink City Half Marathon",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "organiser": null,
+      "official_url": "https://pinkcitymarathon.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://aims-worldrunning.org/calendar.html",
+          "source_label": "AIMS calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.aims-worldrunning.org/races/10217.html — Jaipur; last edition 29 November 2026; https://aims-worldrunning.org/calendar.html lists November 2027 as \"tbc\", H,R"
+      },
+      "certified": [
+        {
+          "body": "AIMS",
+          "source_url": "https://www.aims-worldrunning.org/races/10217.html"
+        }
+      ]
+    },
+    {
+      "slug": "indianoil-wnc-navy-half-marathon",
+      "name": "IndianOil WNC Navy Half Marathon",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "organiser": null,
+      "official_url": "https://wncnavyhalfmarathon.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results",
+          "source_label": "World Athletics Label Road Races calendar"
+        }
+      ],
+      "sources": {
+        "all": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"IndianOil WNC Navy Half Marathon\", Mumbai (IND), Label, held 22 November 2026; no next date published"
+      },
+      "certified": [
+        {
+          "body": "World Athletics",
+          "label": "Label",
+          "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
+        }
+      ]
     }
   ]
 }

@@ -6,9 +6,9 @@ export default function sitemap() {
   const lastModified = BUILT_AT;
   return [
     { url: `${SITE}/`, lastModified, changeFrequency: 'daily', priority: 1 },
-    { url: `${SITE}/deadlines/`, lastModified, changeFrequency: 'daily', priority: 0.9 },
     { url: `${SITE}/results/`, lastModified, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${SITE}/submit/`, lastModified, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${SITE}/runs/`, lastModified, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE}/privacy/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE}/terms/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE}/embed/`, lastModified, changeFrequency: 'monthly', priority: 0.3 },

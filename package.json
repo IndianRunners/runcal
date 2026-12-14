@@ -7,7 +7,7 @@
     "build": "node scripts/build-data.mjs && next build",
     "start": "npx serve out",
     "seed:sql": "node scripts/seed-sql.mjs",
-    "test:db": "node scripts/test-db.mjs && node scripts/test-reminders.mjs"
+    "test:db": "node scripts/test-db.mjs && node scripts/test-reminders.mjs && node scripts/test-runs.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

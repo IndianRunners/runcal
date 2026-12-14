@@ -3,20 +3,89 @@
 import { useEffect, useState } from 'react';
 import { daysBetween, shortDate, regState, inDays } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
+import { km } from '@/lib/distance';
+import { celebrate } from '@/lib/fx';
 import { useSession } from './Session';
 import { useToday } from './RegBadge';
 import { EmailForm, Sheet } from './SignIn';
 import Icon from './Icon';
 
-export function Countdown({ date, buildDay }) {
+// Ticks down to the first start if the organiser published one, else to race day.
+export function Countdown({ date, buildDay, startTimes }) {
   const today = useToday(buildDay);
+  const first = Object.values(startTimes || {}).filter((t) => /^\d{2}:\d{2}$/.test(t)).sort()[0] || null;
+  const target = Date.parse(`${date}T${first || '00:00'}:00+05:30`);
+  const [now, setNow] = useState(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
   const n = daysBetween(today, date);
   if (n < 0) return <div className="countdown"><b>Run</b><span>on {shortDate(date)}</span></div>;
+  const left = now === null ? null : Math.max(0, target - now);
+  if (left === null || left === 0) {
+    return (
+      <div className="countdown">
+        <b>{n === 0 ? 'Today' : n}</b>
+        {n > 0 && <span>{n === 1 ? 'day to race day' : 'days to race day'}</span>}
+      </div>
+    );
+  }
+  const d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60, sec = Math.floor(left / 1e3) % 60;
+  const two = (v) => String(v).padStart(2, '0');
   return (
-    <div className="countdown">
-      <b>{n === 0 ? 'Today' : n}</b>
-      {n > 0 && <span>{n === 1 ? 'day to race day' : 'days to race day'}</span>}
+    <div className="countdown tick" role="timer" aria-label={`${d} days to ${first ? 'the start' : 'race day'}`}>
+      <div><b>{d}</b><span>days</span></div>
+      <div><b>{two(h)}</b><span>hrs</span></div>
+      <div><b>{two(m)}</b><span>min</span></div>
+      <div><b>{two(sec)}</b><span>sec</span></div>
+      <small>{first ? `to the ${first} start` : 'to race day'}</small>
     </div>
+  );
+}
+
+// "3h 30m" -> minutes
+const cutoffMin = (v) => {
+  const m = String(v || '').match(/^(?:(\d+)h)?\s*(?:(\d+)m)?$/);
+  return m && (m[1] || m[2]) ? Number(m[1] || 0) * 60 + Number(m[2] || 0) : null;
+};
+const hms = (sec) => {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = Math.round(sec) % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+const PACE_KEY = 'runcal:pace';
+
+// Your pace against this race's distances and published cut-offs. Arithmetic only.
+export function PaceCalc({ distances, cutoffs }) {
+  const [pace, setPace] = useState(390);
+  useEffect(() => { const v = Number(localStorage.getItem(PACE_KEY)); if (v >= 180 && v <= 600) setPace(v); }, []);
+  const rows = distances.map((d) => ({ d, km: km(d) })).filter((x) => x.km).sort((a, b) => b.km - a.km);
+  if (!rows.length) return null;
+  const change = (v) => { setPace(v); try { localStorage.setItem(PACE_KEY, String(v)); } catch {} };
+  return (
+    <section className="card card-pad pace">
+      <h2>Your finish time</h2>
+      <div className="pace-set">
+        <output className="pace-now"><b>{Math.floor(pace / 60)}:{String(pace % 60).padStart(2, '0')}</b><span>per km</span></output>
+        <input type="range" min="180" max="600" step="5" value={pace} onChange={(e) => change(Number(e.target.value))} aria-label="Your pace per kilometre" />
+      </div>
+      <ul className="pace-out">
+        {rows.map(({ d, km: k }) => {
+          const t = pace * k, cut = cutoffMin(cutoffs?.[d]);
+          const spare = cut === null ? null : Math.round(cut - t / 60);
+          return (
+            <li key={d}>
+              <span className="dist">{d}</span>
+              <b>{hms(t)}</b>
+              {spare !== null && (spare >= 0
+                ? <span className="reg reg-open">{spare} min inside the cut-off</span>
+                : <span className="reg reg-closing">{-spare} min over the cut-off</span>)}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -80,6 +149,7 @@ export function Going({ editionId, distances, raceName, past }) {
     if (error) { say('Could not save. Try again.'); return; }
     setOpen(false);
     say(`You're going to ${raceName}.`);
+    celebrate();
     load();
   }
 
