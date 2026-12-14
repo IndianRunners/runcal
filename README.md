@@ -3,7 +3,6 @@
 See who's running which Indian race, say you're going, host a run others can join, and share your season as one link. **[runcal.link](https://runcal.link)**
 
 [![Database tests](https://github.com/IndianRunners/runcal/actions/workflows/db.yml/badge.svg)](https://github.com/IndianRunners/runcal/actions/workflows/db.yml)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-black)](LICENSE)
 
 ![The RunCal calendar](docs/screenshot-desktop.png)
 
@@ -122,7 +121,3 @@ named in `robots.txt` so nothing is ambiguous.
 - Daily runs export to your calendar; they do not read from it, and there is no two-way Google
   Calendar sync.
 - No native app. The site installs to a phone's home screen.
-
-Corrections and new races are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-MIT licence.
