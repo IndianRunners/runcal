@@ -60,3 +60,5 @@ data/sources.md provenance for every date
 ## Live
 
 https://runcal-five.vercel.app
+
+Repo lives with the other running projects at https://github.com/IndianRunners/runcal
