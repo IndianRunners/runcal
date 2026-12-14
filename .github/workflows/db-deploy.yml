@@ -1,0 +1,41 @@
+# Merging to main updates the live database: pending migrations, then the
+# race seed, then a site rebuild so pages pick up the new data.
+#
+# Needs one repository secret, SUPABASE_DB_URL: the "Session pooler"
+# connection string from Supabase > Connect, with the database password in it.
+# Optional: VERCEL_DEPLOY_HOOK, a deploy hook URL from the Vercel project.
+# Without SUPABASE_DB_URL the job says so and does nothing.
+name: Database deploy
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**', 'supabase/seed.sql', 'scripts/db-deploy.sh', '.github/workflows/db-deploy.yml']
+  workflow_dispatch:
+concurrency: db-deploy
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+    steps:
+      - name: Check the secret is set
+        id: gate
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning::SUPABASE_DB_URL is not set, so the database was not updated. Add it under Settings > Secrets and variables > Actions, then re-run this job."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
+      - uses: supabase/setup-cli@v1
+        if: steps.gate.outputs.ready == 'true'
+        with: { version: 3.6.0 }
+      - name: Apply migrations and seed
+        if: steps.gate.outputs.ready == 'true'
+        run: scripts/db-deploy.sh
+      - name: Rebuild the site
+        if: steps.gate.outputs.ready == 'true' && env.VERCEL_DEPLOY_HOOK != ''
+        run: curl -fsS -X POST "$VERCEL_DEPLOY_HOOK" > /dev/null

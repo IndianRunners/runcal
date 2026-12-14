@@ -56,3 +56,10 @@ npm run test:db       # real Auth users against the REST API, the path the brows
 
 `seed.sql` is generated from `data/races.json` by `npm run seed:sql`. Do not edit it by hand.
 New migrations get a timestamped file; never edit one that has been applied to the hosted project.
+
+## Going live
+
+Merging to `main` runs `.github/workflows/db-deploy.yml`, which calls `scripts/db-deploy.sh`:
+pending migrations, then `seed.sql`. It needs one repository secret, `SUPABASE_DB_URL` (the
+Session pooler connection string from Supabase > Connect). Add `VERCEL_DEPLOY_HOOK` as well and
+the site rebuilds once the data is in.
