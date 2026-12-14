@@ -119,20 +119,15 @@
       ]
     },
     {
-      "source": "/:path*/opengraph-image-:hash",
+      "source": "/(.*)opengraph-image-(.*)",
       "headers": [
         {
           "key": "Content-Type",
           "value": "image/png"
-        }
-      ]
-    },
-    {
-      "source": "/opengraph-image-:hash",
-      "headers": [
+        },
         {
-          "key": "Content-Type",
-          "value": "image/png"
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
         }
       ]
     },
