@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { races, raceBySlug, upcoming, BUILD_DAY, SITE } from '@/lib/catalog';
 import { longDate, medDate, parts } from '@/lib/dates';
-import { inr, km } from '@/lib/distance';
-import FollowButton from '@/components/FollowButton';
-import { Countdown, RegTimeline, Going, PaceCalc } from '@/components/RaceLive';
-import { RaceRow } from '@/components/Calendar';
-import Icon from '@/components/Icon';
+import { km } from '@/lib/distance';
+import FollowButton from '@/components/calendar/FollowButton';
+import { Countdown, RegTimeline, Going, PaceCalc } from '@/components/race/RaceLive';
+import { RaceRow } from '@/components/calendar/Calendar';
+import Icon from '@/components/ui/Icon';
 import { row } from '@/lib/catalog';
 import { eventLd, crumbs, ld } from '@/lib/seo';
 
@@ -26,10 +26,10 @@ export async function generateMetadata({ params }) {
     `${when}.`,
     e?.distances?.length ? `${e.distances.join(', ')}.` : '',
     r.next?.registration_closes ? `Entries close ${medDate(r.next.registration_closes)}.` : '',
-    'Fees, cut-offs, registration dates and results.',
+    'Cut-offs, registration dates and results.',
   ].filter(Boolean).join(' ');
   return {
-    title: r.next?.date ? `${r.name} ${parts(r.next.date).year}: date, registration, fees` : `${r.name}: next date, registration, results`,
+    title: r.next?.date ? `${r.name} ${parts(r.next.date).year}: date, registration, cut-offs` : `${r.name}: next date, registration, results`,
     description: desc,
     alternates: { canonical: `/race/${r.slug}/` },
     openGraph: { title: r.name, description: desc, url: `/race/${r.slug}/` },
@@ -46,7 +46,7 @@ export default async function RacePage({ params }) {
   const last = r.last;
   const show = e || last;
   const dists = [...(show?.distances || [])].sort((a, b) => order(b) - order(a));
-  const hasDistTable = dists.length > 0 && dists.some((d) => show.entry_price?.[d] || show.cutoffs?.[d] || show.start_times?.[d]);
+  const hasDistTable = dists.length > 0 && dists.some((d) => show.cutoffs?.[d] || show.start_times?.[d]);
   const where = [show?.venue, r.city, r.state].filter(Boolean).join(', ');
   const mapQ = encodeURIComponent([show?.venue, r.city, r.state, 'India'].filter(Boolean).join(', '));
   const nearby = upcoming.filter((x) => x.slug !== r.slug && x.citySlug === r.citySlug).slice(0, 3);
@@ -87,7 +87,7 @@ export default async function RacePage({ params }) {
               <dl className="facts">
                 <div className="fact"><dt>Race day</dt><dd>{e?.date ? medDate(e.date) : 'To be announced'}</dd></div>
                 <div className="fact"><dt>Distances</dt><dd>{dists.length ? dists.join(' · ') : '—'}</dd></div>
-                <div className="fact"><dt>Entry from</dt><dd>{(() => { const v = Object.values(show?.entry_price || {}); return v.length ? inr(Math.min(...v)) : '—'; })()}</dd></div>
+                <div className="fact"><dt>Entries open</dt><dd>{e?.registration_opens ? medDate(e.registration_opens) : '—'}</dd></div>
                 <div className="fact"><dt>Entries close</dt><dd>{e?.registration_closes ? medDate(e.registration_closes) : '—'}</dd></div>
               </dl>
             </div>
@@ -97,12 +97,11 @@ export default async function RacePage({ params }) {
             <section className="card">
               <div className="tbl-wrap">
                 <table className="tbl">
-                  <thead><tr><th>Distance</th><th className="num">Entry fee</th><th>Start</th><th>Cut-off</th></tr></thead>
+                  <thead><tr><th>Distance</th><th>Start</th><th>Cut-off</th></tr></thead>
                   <tbody>
                     {dists.map((d) => (
                       <tr key={d}>
                         <td>{d}</td>
-                        <td className="num">{show.entry_price?.[d] ? inr(show.entry_price[d]) : '—'}</td>
                         <td>{show.start_times?.[d] || '—'}</td>
                         <td>{show.cutoffs?.[d] || '—'}</td>
                       </tr>

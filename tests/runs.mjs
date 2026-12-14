@@ -1,6 +1,6 @@
 // Daily runs: visibility, joining, who's coming, spam guards and the
-// private calendar feed. Run against a local stack after test-db.mjs:
-//   supabase db reset && node scripts/test-runs.mjs
+// private calendar feed. Run against a local stack after tests/db.mjs:
+//   supabase db reset && node tests/runs.mjs
 import { createClient } from '@supabase/supabase-js';
 
 const URL = process.env.SUPABASE_URL || 'http://127.0.0.1:54321';

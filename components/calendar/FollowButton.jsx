@@ -1,9 +1,9 @@
 'use client';
 // "Remind me": follow a race and get an email before registration closes.
 import { useState } from 'react';
-import { useSession } from './Session';
-import { EmailForm, Sheet } from './SignIn';
-import Icon from './Icon';
+import { useSession } from '@/components/account/Session';
+import { EmailForm, Sheet } from '@/components/account/SignIn';
+import Icon from '@/components/ui/Icon';
 import { buzz } from '@/lib/fx';
 
 export default function FollowButton({ raceId, name, compact = false, closes }) {

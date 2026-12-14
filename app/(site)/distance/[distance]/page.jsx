@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import Calendar from '@/components/Calendar';
+import Calendar from '@/components/calendar/Calendar';
 import { cities, distances, distanceBySlug, upcoming, row, BUILD_DAY } from '@/lib/catalog';
 import { itemList, crumbs, ld } from '@/lib/seo';
 
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
   if (!d) return {};
   return {
     title: `${d.title} in India`,
-    description: `${d.count} upcoming ${d.title.toLowerCase()} in India, with dates, cities, entry fees and registration deadlines.`,
+    description: `${d.count} upcoming ${d.title.toLowerCase()} in India, with dates, cities and registration deadlines.`,
     alternates: { canonical: `/distance/${d.slug}/` },
   };
 }

@@ -1,4 +1,4 @@
-import Trap from '@/components/Trap';
+import Trap from '@/components/ui/Trap';
 
 export const metadata = { title: 'Archive', robots: { index: false, follow: false, nocache: true } };
 

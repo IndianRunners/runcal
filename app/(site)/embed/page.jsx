@@ -2,7 +2,7 @@ import { cities } from '@/lib/catalog';
 
 export const metadata = {
   title: 'Embed the race calendar on your site',
-  description: 'Free widget: show upcoming Indian races, filtered by city or distance, on your club or blog site.',
+  description: 'Show upcoming Indian races, filtered by city or distance, on your club or blog site.',
   alternates: { canonical: '/embed/' },
 };
 
@@ -14,7 +14,7 @@ export default function EmbedPage() {
     <main className="page">
       <header className="page-head">
         <h1>Put the calendar on your site</h1>
-        <p>Free for clubs, coaches and blogs. Paste two lines; the list updates itself every day with dates and registration status.</p>
+        <p>For clubs, coaches and blogs. Paste two lines; the list updates itself every day with dates and registration status.</p>
       </header>
       <div className="race">
         <div className="race-main">

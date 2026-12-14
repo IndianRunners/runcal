@@ -1,4 +1,4 @@
-import Admin from '@/components/Admin';
+import Admin from '@/components/organisers/Admin';
 
 export const metadata = { title: 'Review queue', robots: { index: false, follow: false } };
 

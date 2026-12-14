@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { resultsArchive, races } from '@/lib/catalog';
 import { medDate } from '@/lib/dates';
-import Icon from '@/components/Icon';
+import Icon from '@/components/ui/Icon';
 
 export const metadata = {
   title: 'Race results archive',

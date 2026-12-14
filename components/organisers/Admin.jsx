@@ -3,8 +3,8 @@
 // approve/reject functions check is_admin() again, so this page holds no secrets.
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { useSession } from './Session';
-import { EmailForm } from './SignIn';
+import { useSession } from '@/components/account/Session';
+import { EmailForm } from '@/components/account/SignIn';
 
 export default function Admin() {
   const { user, ready, say } = useSession();

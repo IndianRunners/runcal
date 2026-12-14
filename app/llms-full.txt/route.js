@@ -3,7 +3,7 @@ import { medDate } from '@/lib/dates';
 
 export const dynamic = 'force-static';
 
-const fmt = (o) => Object.entries(o || {}).map(([k, v]) => `${k === 'from' ? 'from' : k}: ${typeof v === 'number' ? `INR ${v}` : v}`).join('; ');
+const fmt = (o) => Object.entries(o || {}).map(([k, v]) => `${k}: ${v}`).join('; ');
 
 export function GET() {
   const blocks = races.map((r) => {
@@ -17,7 +17,6 @@ export function GET() {
       `Next edition: ${e ? medDate(e.date) : 'not announced'}${e?.status === 'provisional' ? ' (provisional)' : ''}`,
       e?.distances.length && `Distances: ${e.distances.join(', ')}`,
       e?.venue && `Start venue: ${e.venue}`,
-      e && Object.keys(e.entry_price).length && `Entry fees: ${fmt(e.entry_price)}`,
       e && Object.keys(e.cutoffs).length && `Cut-offs: ${fmt(e.cutoffs)}`,
       e && Object.keys(e.start_times).length && `Start times (IST): ${fmt(e.start_times)}`,
       e?.registration_opens && `Registration opens: ${medDate(e.registration_opens)}`,

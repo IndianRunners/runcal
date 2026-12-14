@@ -4,10 +4,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { nextAt, paceRange, pace, parsePace, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs } from '@/lib/runs';
-import { useSession } from './Session';
-import { EmailForm, Sheet } from './SignIn';
-import useHoneypot from './useHoneypot';
-import Icon from './Icon';
+import { useSession } from '@/components/account/Session';
+import { EmailForm, Sheet } from '@/components/account/SignIn';
+import useHoneypot from '@/components/ui/useHoneypot';
+import Icon from '@/components/ui/Icon';
 import { celebrate } from '@/lib/fx';
 
 const SITE = 'https://runcal.link';

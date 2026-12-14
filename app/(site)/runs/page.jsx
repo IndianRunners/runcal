@@ -1,4 +1,4 @@
-import Runs from '@/components/Runs';
+import Runs from '@/components/runs/Runs';
 import { cities } from '@/lib/catalog';
 
 export const metadata = {

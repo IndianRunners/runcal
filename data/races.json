@@ -139,7 +139,7 @@
           "venue": null,
           "registration_opens": null,
           "registration_closes": null,
-          "registration_note": "The official site showed registration closed on 14 Dec 2026. 10K fee is ₹1,450 + GST.",
+          "registration_note": "The official site showed registration closed on 14 Dec 2026.",
           "source_url": "https://thechennaimarathon.com",
           "source_label": "The Chennai Marathon"
         }
@@ -636,7 +636,7 @@
           "venue": null,
           "registration_opens": null,
           "registration_closes": null,
-          "registration_note": "Race weekend is 13–14 Feb. Fees shown are for Indian residents.",
+          "registration_note": "Race weekend is 13–14 Feb.",
           "source_url": "https://www.indiarunning.com/events/chandigarhfastmarathon-45849",
           "source_label": "IndiaRunning listing"
         }

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import Calendar from '@/components/Calendar';
+import Calendar from '@/components/calendar/Calendar';
 import { cities, cityBySlug, upcoming, races, distances, row, BUILD_DAY } from '@/lib/catalog';
 import { itemList, crumbs, ld } from '@/lib/seo';
 
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
   if (!c) return {};
   return {
     title: `Running races in ${c.name}: marathons, halfs and 10Ks`,
-    description: `${c.count} upcoming running races in ${c.name}, ${c.state}, with dates, entry fees and the day registration closes.`,
+    description: `${c.count} upcoming running races in ${c.name}, ${c.state}, with dates, distances and the day registration closes.`,
     alternates: { canonical: `/city/${c.slug}/` },
   };
 }
@@ -29,7 +29,7 @@ export default async function CityPage({ params }) {
       <nav className="crumbs"><Link href="/">Calendar</Link><span>/</span><span>{c.state}</span></nav>
       <header className="page-head" style={{ marginTop: 8 }}>
         <h1>Running races in {c.name}</h1>
-        <p>{rows.length ? `${rows.length} upcoming ${rows.length === 1 ? 'race' : 'races'}, with fees, cut-offs and registration deadlines.` : 'No upcoming race has a confirmed date yet.'}</p>
+        <p>{rows.length ? `${rows.length} upcoming ${rows.length === 1 ? 'race' : 'races'}, with cut-offs and registration dates.` : 'No upcoming race has a confirmed date yet.'}</p>
       </header>
       <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} lockCity={c.slug} />
       {past.length > 0 && (

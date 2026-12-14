@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useSession } from './Session';
-import { SignInButton } from './SignIn';
-import Icon from './Icon';
-import { openSearch } from './Palette';
+import { useSession } from '@/components/account/Session';
+import { SignInButton } from '@/components/account/SignIn';
+import Icon from '@/components/ui/Icon';
+import { openSearch } from '@/components/ui/Palette';
 
 const NAV = [
   ['/', 'Calendar', 'cal'],

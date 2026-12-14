@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import Header, { TabBar } from '@/components/Header';
-import Palette from '@/components/Palette';
+import Header, { TabBar } from '@/components/ui/Header';
+import Palette from '@/components/ui/Palette';
 import { races, cities, distances } from '@/lib/catalog';
 import { shortDate } from '@/lib/dates';
 
@@ -19,12 +19,9 @@ export default function SiteLayout({ children }) {
       <Header />
       {children}
       <footer className="foot">
-        <span>RunCal</span>
-        <Link href="/runs/">Daily runs</Link>
-        <Link href="/results/">Results</Link>
         <Link href="/submit/">For organisers</Link>
-        <Link href="/embed/">Embed the calendar</Link>
-        <a href="/calendar.ics">Subscribe (.ics)</a>
+        <Link href="/embed/">Embed</Link>
+        <a href="/calendar.ics">Calendar feed</a>
         <Link href="/privacy/">Privacy</Link>
         <Link href="/terms/">Terms</Link>
         <a href="https://github.com/IndianRunners/runcal">Source</a>

@@ -1,6 +1,6 @@
 name: keep-warm
 
-# Supabase pauses a free project after a week without activity. One tiny read
+# Supabase pauses an idle project after a week without activity. One tiny read
 # every three days keeps it awake. No secrets beyond the public project URL and
 # the publishable key, both of which ship to the browser anyway.
 on:

@@ -1,6 +1,6 @@
 import './globals.css';
 import { Inter_Tight, Bricolage_Grotesque } from 'next/font/google';
-import { SessionProvider } from '@/components/Session';
+import { SessionProvider } from '@/components/account/Session';
 import { SITE } from '@/lib/catalog';
 import { siteLd, ld } from '@/lib/seo';
 
@@ -11,7 +11,7 @@ const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-disp
 export const metadata = {
   metadataBase: new URL(SITE),
   title: { default: 'RunCal · Indian race calendar and registration deadlines', template: '%s · RunCal' },
-  description: 'Every Indian running race in one calendar, with entry fees, cut-offs and the date registration closes. Follow a race and get an email before entries close.',
+  description: 'Every Indian running race in one calendar, with distances, cut-offs and the date registration closes. Follow a race and get an email before entries close.',
   openGraph: { siteName: 'RunCal', type: 'website', locale: 'en_IN' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   alternates: {

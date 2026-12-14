@@ -3,9 +3,9 @@
 name: Database tests
 on:
   push:
-    paths: ['supabase/**', 'scripts/test-*.mjs', 'data/races.json']
+    paths: ['supabase/**', 'tests/**', 'data/races.json']
   pull_request:
-    paths: ['supabase/**', 'scripts/test-*.mjs', 'data/races.json']
+    paths: ['supabase/**', 'tests/**', 'data/races.json']
 jobs:
   test:
     runs-on: ubuntu-latest
