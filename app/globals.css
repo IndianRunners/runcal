@@ -758,3 +758,33 @@ h2.sec {
   .ncard { padding: 10px 9px 11px; }
   .nname { font-size: 12px; }
 }
+
+/* Browse index: city and distance links on the home page and cross-links
+   between race, city and distance pages. */
+.browse { padding-bottom: 48px; }
+.browse-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.browse-links a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 1px solid rgba(24, 24, 22, 0.14);
+  border-radius: 999px;
+  font-size: 13.5px;
+  color: inherit;
+  text-decoration: none;
+}
+.browse-links a:hover { border-color: rgba(24, 24, 22, 0.42); }
+.browse-links a span {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.tag { text-decoration: none; }
+.eyebrow a { color: inherit; text-decoration: none; }
+.eyebrow a:hover { text-decoration: underline; }

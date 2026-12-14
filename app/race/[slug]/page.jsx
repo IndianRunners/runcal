@@ -5,6 +5,7 @@ import GoingButton from '@/components/GoingButton';
 import PeopleBlock from '@/components/PeopleBlock';
 import { raceBySlug, races } from '@/lib/data';
 import { longDate, parts } from '@/lib/format';
+import { absolute, DATE_CHECKED, distanceSlug, SITE_NAME, slugify } from '@/lib/site';
 
 export function generateStaticParams() {
   return races.map((race) => ({ slug: race.slug }));
@@ -14,9 +15,24 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const race = raceBySlug(slug);
   if (!race) return {};
+
+  const url = absolute(`/race/${race.slug}/`);
+  const title = `${race.name} ${longDate(race.date)} — ${race.city}`;
+  const description = `${race.name} on ${longDate(race.date)} in ${race.city}. Distances: ${race.distances.join(', ')}. See who is going, who is in your city, and add it to your calendar.`;
+
   return {
-    title: `${race.name} — ${longDate(race.date)} · RunCal`,
-    description: `${race.name}, ${race.city}. ${race.distances.join(', ')}. See who is going and who is in your city.`,
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: SITE_NAME,
+      type: 'website',
+      images: [{ url: absolute('/og.png'), width: 1200, height: 630, alt: `${race.name}, ${race.city}` }],
+    },
+    twitter: { card: 'summary_large_image', title, description, images: [absolute('/og.png')] },
   };
 }
 
@@ -27,8 +43,50 @@ export default async function RacePage({ params }) {
 
   const p = parts(race.date);
 
+  // schema.org Event so a search result can carry the date and the place.
+  // No offers block: no entry price is confirmed for any race on the calendar,
+  // and an invented price is worse than none.
+  const eventLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: race.name,
+    startDate: race.date,
+    endDate: race.date,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    description: race.blurb,
+    url: absolute(`/race/${race.slug}/`),
+    image: [absolute('/og.png')],
+    location: {
+      '@type': 'Place',
+      name: `${race.city}, India`,
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: race.city,
+        ...(race.state ? { addressRegion: race.state } : {}),
+        addressCountry: 'IN',
+      },
+    },
+    organizer: {
+      '@type': 'Organization',
+      name: race.sourceLabel,
+      url: race.sourceUrl,
+    },
+  };
+  const crumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'All races', item: absolute('/') },
+      { '@type': 'ListItem', position: 2, name: race.city, item: absolute(`/city/${slugify(race.city)}/`) },
+      { '@type': 'ListItem', position: 3, name: race.name, item: absolute(`/race/${race.slug}/`) },
+    ],
+  };
+
   return (
     <main className="shell">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
       <Link href="/" className="back">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
           <path d="M8.5 3L4.5 7l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -38,7 +96,7 @@ export default async function RacePage({ params }) {
 
       <header className="race-head">
         <div className="eyebrow">
-          <span>{race.city}</span>
+          <Link href={`/city/${slugify(race.city)}/`}>{race.city}</Link>
           <span className="sep">·</span>
           <span>
             {p.dow} {Number(p.day)} {p.mon} {p.year}
@@ -47,9 +105,9 @@ export default async function RacePage({ params }) {
         <h1 className="race-title">{race.name}</h1>
         <div className="tagrow">
           {race.distances.map((distance) => (
-            <span key={distance} className="tag">
+            <Link key={distance} href={`/distance/${distanceSlug(distance)}/`} className="tag">
               {distance}
-            </span>
+            </Link>
           ))}
           {race.dateStatus === 'provisional' ? <span className="tag warn">Provisional date</span> : null}
         </div>
@@ -129,11 +187,25 @@ export default async function RacePage({ params }) {
               </a>
               <br />
               <span style={{ fontSize: '12.5px', color: 'var(--muted)' }}>
-                Date checked 14 December 2026
+                Date checked {DATE_CHECKED}
               </span>
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2 className="sec">More races</h2>
+        </div>
+        <div className="browse-links">
+          <Link href={`/city/${slugify(race.city)}/`}>All races in {race.city}</Link>
+          {race.distances.map((distance) => (
+            <Link key={distance} href={`/distance/${distanceSlug(distance)}/`}>
+              {distance} races in India
+            </Link>
+          ))}
+        </div>
       </section>
 
       <footer className="foot">
