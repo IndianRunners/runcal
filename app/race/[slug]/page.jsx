@@ -3,8 +3,7 @@ import { notFound } from 'next/navigation';
 import AddToCalendar from '@/components/AddToCalendar';
 import GoingButton from '@/components/GoingButton';
 import PeopleBlock from '@/components/PeopleBlock';
-import ShakeoutCard from '@/components/ShakeoutCard';
-import { raceBySlug, racePeople, races, shakeoutsForRace } from '@/lib/data';
+import { raceBySlug, races } from '@/lib/data';
 import { longDate, parts } from '@/lib/format';
 
 export function generateStaticParams() {
@@ -26,8 +25,6 @@ export default async function RacePage({ params }) {
   const race = raceBySlug(slug);
   if (!race) notFound();
 
-  const people = racePeople[race.slug];
-  const shakeouts = shakeoutsForRace(race.slug);
   const p = parts(race.date);
 
   return (
@@ -68,22 +65,31 @@ export default async function RacePage({ params }) {
         </p>
       </div>
 
-      <PeopleBlock slug={race.slug} people={people} />
+      <PeopleBlock slug={race.slug} />
 
       <section className="section">
         <div className="section-head">
           <h2 className="sec">Shakeouts before this race</h2>
-          <span className="sec-note">{shakeouts.length ? `${shakeouts.length} planned` : 'None yet'}</span>
+          <span className="sec-note">None yet</span>
         </div>
 
-        {shakeouts.map((shakeout) => (
-          <ShakeoutCard key={shakeout.slug} shakeout={shakeout} raceName={null} />
-        ))}
+        <div className="empty-card">
+            <strong>No shakeout yet.</strong>
+            <p>
+              A shakeout is the easy run people do together in their own city in the weeks before a
+              race, so the start line is not the first time anyone meets. Nobody has started one for
+              this race.
+            </p>
+            <p>
+              The first one is usually a runner who just wants company on a long run, and it does not
+              need to be more than a time and a gate.
+            </p>
+        </div>
 
         <div className="ghost-card">
-          <strong>Start a shakeout in your city</strong>
-          Pick a route, a time and a meeting point, and everyone going to this race who lives near
-          you sees it. Creating one is not switched on in this preview yet.
+          <strong>Starting one is not switched on yet</strong>
+          When it is, this is where you would pick a route, a time and a meeting point, and everyone
+          going to this race who lives near you would see it.
         </div>
       </section>
 

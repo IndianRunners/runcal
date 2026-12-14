@@ -24,8 +24,8 @@ Shown in the app under "No date yet" instead of being given a guessed date.
 | Pune International Marathon | 40th edition ran Sun 6 Dec 2026 at Baburao Sanas Ground; 2027 date not announced | https://www.marathonpune.com/ |
 | PBG Satara Hill Half Marathon | 2026 edition run; 2027 date not announced | https://marathonscout.com/races/pbg-satara-hill-half-marathon |
 
-## What is not from a source
+## What is not here
 
-People, notes, shakeouts, hosts and going counts are **sample data** written for this
-preview. They are not real runners and no real meetup is happening. They exist so the
-who's-going layer can be judged before a backend exists.
+No invented content. There are no sample runners, no made-up going counts and no invented
+shakeouts in this repo. The people layer is empty because nobody has used it yet, and the
+race page says so.

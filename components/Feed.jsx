@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useApp } from '@/components/AppState';
-import { races, undatedRaces, racePeople } from '@/lib/data';
-import { avatarClass, initials, monthLabel, parts } from '@/lib/format';
+import { races, undatedRaces } from '@/lib/data';
+import { monthLabel, parts } from '@/lib/format';
 
 const DISTANCE_FILTERS = [
   { key: 'all', label: 'Any distance' },
@@ -15,27 +15,12 @@ const DISTANCE_FILTERS = [
   { key: 'long', label: '25K and up', test: (km) => km > 24 },
 ];
 
-function AvatarStack({ people }) {
-  return (
-    <div className="stack" aria-hidden="true">
-      {people.slice(0, 3).map((person) => (
-        <span key={person.id} className={avatarClass(person.name)}>
-          {initials(person.name)}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 export default function Feed() {
   const { city, going } = useApp();
   const [month, setMonth] = useState('all');
   const [distance, setDistance] = useState('all');
 
-  const sorted = useMemo(
-    () => races.slice().sort((a, b) => (a.date < b.date ? -1 : 1)),
-    [],
-  );
+  const sorted = useMemo(() => races.slice().sort((a, b) => (a.date < b.date ? -1 : 1)), []);
 
   const months = useMemo(() => {
     const seen = [];
@@ -119,7 +104,7 @@ export default function Feed() {
         <span>
           {visible.length} {visible.length === 1 ? 'race' : 'races'}
         </span>
-        <span>Going counts are sample data</span>
+        <span>Dates checked 14 Dec 2026</span>
       </div>
 
       {visible.length === 0 ? (
@@ -127,10 +112,6 @@ export default function Feed() {
       ) : (
         <ol className="racelist">
           {visible.map((race) => {
-            const people = racePeople[race.slug];
-            const isGoing = going.includes(race.slug);
-            const total = people.length + (isGoing ? 1 : 0);
-            const near = people.filter((p) => p.city === city).length + (isGoing ? 1 : 0);
             const p = parts(race.date);
             return (
               <li key={race.slug}>
@@ -153,13 +134,13 @@ export default function Feed() {
                     ) : null}
                   </div>
                   <div className="going">
-                    <AvatarStack people={people} />
-                    <span className="gcount">{total} going</span>
-                    {near > 0 ? (
-                      <span className="near">
-                        {near} in {city}
-                      </span>
-                    ) : null}
+                    {going.includes(race.slug) ? (
+                      <span className="near">You&rsquo;re going</span>
+                    ) : (
+                      <svg className="chev" width="9" height="15" viewBox="0 0 9 15" fill="none" aria-hidden="true">
+                        <path d="M1.5 1.5L7 7.5l-5.5 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
                   </div>
                 </Link>
               </li>
@@ -188,12 +169,12 @@ export default function Feed() {
 
       <footer className="foot">
         <p>
-          RunCal is a calendar for Indian road racing. Dates link to the organiser&rsquo;s own page,
-          and each one was checked on 14 December 2026.
+          RunCal is a calendar for Indian road racing. Every date links to the organiser&rsquo;s own
+          page and was checked on 14 December 2026.
         </p>
         <p>
-          This is a preview build. The people and shakeouts shown are sample data, and a race you
-          mark as going is remembered on this device only.
+          The people layer starts empty because it is empty: nobody has marked a race as going yet.
+          Your own marks are saved on this device, not on a server. You are in {city}.
         </p>
       </footer>
     </main>
