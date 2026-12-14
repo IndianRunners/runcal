@@ -19,12 +19,17 @@ India's certified road races, every local race in your city, and a planner for y
   Races with no announced date sit at the end as *date to be announced*, never at the top.
 - **Race pages.** Date, distances, start times, cut-offs, the registration window, a live
   countdown, last edition's results, the organiser's link, and how many runners are going from
-  each city. A finish-time calculator sets your pace against the published cut-offs.
+  each city. A finish-time calculator sets your pace against the published cut-offs, with
+  even-pace splits. A race-morning card shows temperature, humidity, sunrise and air quality at
+  start time: the forecast inside two weeks, the same date a year earlier before that
+  (Open-Meteo). One-tap WhatsApp share.
   `SportsEvent` structured data on every dated race.
 - **Daily runs.** Plan your own runs, private by default. Open one and it becomes a group run
   others can find, join and share: time, public meeting point, distance, pace, weekly repeat.
   Joiners see first names; everyone else sees a count. A private calendar link keeps Apple,
   Outlook or Google Calendar in step with your runs.
+- **Runner pages.** Pick a page name and `runcal.link/@you` shows the races you are going to
+  and the open runs you host, so friends can join. No page exists until you choose a name.
 - **Reminders.** Tap the bell on a race and get an email when entries open and 7, 3 and 1 day
   before they close. One click to unsubscribe.
 - **Quick search.** Press `/` or `Ctrl/⌘ K` to jump to a race, city or distance.

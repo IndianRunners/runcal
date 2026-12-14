@@ -12,6 +12,8 @@ const config = {
     { source: '/:path((?!blocked\\.txt).*)', has: [{ type: 'header', key: 'user-agent', value: ua }], destination: '/blocked.txt', permanent: false },
     { source: '/deadlines/', destination: '/', permanent: true },
   ],
+  // Runner pages: runcal.link/@handle is served by the one static /runner/ shell.
+  rewrites: [{ source: '/@:handle', destination: '/runner/' }, { source: '/@:handle/', destination: '/runner/' }],
   headers: [
     {
       source: '/(.*)',

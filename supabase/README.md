@@ -16,6 +16,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `20261215000000_delete_account.sql` | `delete_my_account()`. |
 | `20261216000000_daily_runs.sql` | `runs`, `run_joins`, the private calendar feed. |
 | `20261217000000_certifications.sql` | AIMS and World Athletics certifications on races. |
+| `20261218000000_runner_pages.sql` | `profiles.handle` and the public runner page. |
 
 ## What the browser calls
 
@@ -26,6 +27,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `open_runs` (view) | anyone | Open group runs with their next date. |
 | `run_people(run)` | host and joiners | First names of who is coming. Empty for everyone else. |
 | `run_host_name(run)` | anyone | The host's first name, only if their profile is public. |
+| `runner_page(handle)` | anyone | A runner's upcoming races and open runs, only while they keep a handle. |
 | `run_feed(token)` | calendar apps | A runner's runs as iCalendar, keyed by a private token. |
 | `my_calendar_token(reset)` | signed in | Get or replace that token. |
 | `approve_submission`, `reject_submission` | admins | Review queue. |

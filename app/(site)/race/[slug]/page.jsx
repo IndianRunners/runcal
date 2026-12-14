@@ -4,7 +4,9 @@ import { races, raceBySlug, upcoming, BUILD_DAY, SITE } from '@/lib/catalog';
 import { longDate, medDate, parts } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
-import { Countdown, RegTimeline, Going, PaceCalc } from '@/components/race/RaceLive';
+import { Countdown, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
+import Conditions from '@/components/race/Conditions';
+import cities from '@/data/cities.json';
 import { RaceRow } from '@/components/calendar/Calendar';
 import Icon from '@/components/ui/Icon';
 import { row } from '@/lib/catalog';
@@ -112,6 +114,8 @@ export default async function RacePage({ params }) {
             </section>
           )}
 
+          {e?.date && <Conditions city={r.city} coords={cities[r.city] || null} date={e.date} startTimes={e.start_times} buildDay={BUILD_DAY} />}
+
           {show && <PaceCalc distances={show.distances || []} cutoffs={show.cutoffs} />}
 
           <div className="two">
@@ -164,6 +168,7 @@ export default async function RacePage({ params }) {
                   <a className="btn" href={gcal} target="_blank" rel="noopener">Google Cal</a>
                 </div>
               )}
+              <ShareRace name={r.name} when={e?.date ? medDate(e.date) : ''} url={`${SITE}/race/${r.slug}/`} />
             </div>
           </section>
           <Going editionId={e?.id} distances={e?.distances || []} raceName={r.name} past={!e} />
