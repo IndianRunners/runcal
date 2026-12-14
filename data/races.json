@@ -1,0 +1,597 @@
+{
+  "verified_on": "2026-12-14",
+  "about": "Canonical seed for RunCal. Every value was read from the URL in `sources` on verified_on. Unknown values are null and the site shows nothing for them. `npm run seed:sql` turns this into supabase/seed.sql.",
+  "races": [
+    {
+      "slug": "tata-steel-world-25k-kolkata",
+      "name": "Tata Steel World 25K Kolkata",
+      "city": "Kolkata", "state": "West Bengal",
+      "organiser": "Procam International",
+      "official_url": "https://tatasteelworld25k.procam.in/",
+      "results_archive_url": "https://tatasteelworld25k.procam.in/results/race-results",
+      "editions": [
+        {
+          "date": "2026-12-20", "status": "scheduled",
+          "distances": ["25K", "10K", "Ananda Run"],
+          "entry_price": { "25K": 2500, "10K": 1400, "Ananda Run": 499 },
+          "cutoffs": { "25K": "4h 30m" },
+          "start_times": { "25K": "05:34", "10K": "06:55", "Ananda Run": "09:00" },
+          "venue": "Indira Gandhi Sarani / Red Road",
+          "registration_opens": "2026-08-13",
+          "registration_closes": "2026-11-27",
+          "registration_note": "Or earlier when places fill. The organiser reports 25K entries closed.",
+          "source_url": "https://tatasteelworld25k.procam.in/race-categories/25k-run/registration-dates",
+          "source_label": "Procam, 25K registration dates"
+        }
+      ],
+      "sources": {
+        "date": "https://tsw25k.impact360.org.in/ — \"taking place on 20th December 2026\"",
+        "registration": "https://tatasteelworld25k.procam.in/race-categories/25k-run/information — \"Ends on Friday, 27th November 2026, 11:59 PM IST or as soon as running places are filled\"",
+        "prices": "https://tatasteelworld25k.procam.in/race-categories/25k-run/application-fees — domestic ₹2,500 (25K), ₹1,400 (10K), ₹499 (Ananda Run), incl. GST",
+        "cutoff": "https://tatasteelworld25k.procam.in/race-categories/25k-run/start-waves — \"within 4 hr and 30 mins\""
+      }
+    },
+    {
+      "slug": "tata-mumbai-marathon",
+      "name": "Tata Mumbai Marathon",
+      "city": "Mumbai", "state": "Maharashtra",
+      "organiser": "Procam International",
+      "official_url": "https://tatamumbaimarathon.procam.in/",
+      "results_archive_url": "https://tatamumbaimarathon.procam.in/results/race-results",
+      "editions": [
+        {
+          "date": "2027-01-17", "status": "scheduled",
+          "distances": ["42.2K", "21.1K", "10K", "Dream Run"],
+          "entry_price": { "42.2K": 5000, "21.1K": 3500, "10K": 2100, "Dream Run": 1400 },
+          "cutoffs": { "21.1K": "3h 30m", "10K": "1h 30m" },
+          "start_times": {},
+          "venue": null,
+          "registration_opens": "2026-07-31",
+          "registration_closes": "2026-11-05",
+          "registration_note": "Marathon window. Half closed 18 Aug, 10K 11 Aug, Dream Run 13 Sep 2026, each or earlier when full.",
+          "source_url": "https://tatamumbaimarathon.procam.in/race-categories/marathon/registration-date",
+          "source_label": "Procam, marathon registration dates"
+        }
+      ],
+      "sources": {
+        "date": "https://timesofindia.indiatimes.com/city/mumbai/tata-mumbai-marathon-to-return-on-jan-17-registrations-open/articleshow/132785718.cms",
+        "registration": "https://tatamumbaimarathon.procam.in/race-categories/marathon/registration-date — \"Starts on Friday, 31st July 2026\" / \"Thursday, 5th November 2026, 11:59 PM IST or as soon as running places are filled\"",
+        "prices": "…/application-fees per category — domestic ₹5,000 / ₹3,500 / ₹2,100 / ₹1,400",
+        "cutoffs": "…/half-marathon/information \"within 3 hours 30 minutes\"; …/open-10k/information \"within 1 hour 30 mins\" (timing certificate)"
+      }
+    },
+    {
+      "slug": "freshworks-chennai-marathon",
+      "name": "Freshworks Chennai Marathon",
+      "city": "Chennai", "state": "Tamil Nadu",
+      "organiser": "Chennai Runners",
+      "official_url": "https://thechennaimarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-03", "status": "scheduled",
+          "distances": ["42.2K", "32.2K", "21.1K", "10K"],
+          "entry_price": { "10K": 1450 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "The official site showed registration closed on 14 Dec 2026. 10K fee is ₹1,450 + GST.",
+          "source_url": "https://thechennaimarathon.com",
+          "source_label": "The Chennai Marathon"
+        }
+      ],
+      "sources": {
+        "date": "https://thechennaimarathon.com — \"takes place on Sunday, 3 January 2027\"",
+        "distances": "https://www.dtnext.in/news/chennai/freshworks-chennai-marathon-unveils-race-t-shirt-medals",
+        "prices": "https://thechennaimarathon.com — \"the same fee of ₹1,450 + GST\""
+      }
+    },
+    {
+      "slug": "tata-steel-kapilash-half-marathon",
+      "name": "Tata Steel Kapilash Half Marathon",
+      "city": "Kapilash", "state": "Odisha",
+      "organiser": "Tata Steel Meramandali",
+      "official_url": "https://tatasteelruns.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-09", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": { "21.1K": 400, "10K": 300, "5K": 150 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": "2026-12-15",
+          "registration_note": null,
+          "source_url": "https://odishabytes.com/5000-runners-expected-to-compete-in-tata-steel-kapilash-half-marathon-know-how-to-register/amp/",
+          "source_label": "Odisha Bytes"
+        }
+      ],
+      "sources": { "all": "https://odishabytes.com/5000-runners-expected-to-compete-in-tata-steel-kapilash-half-marathon-know-how-to-register/amp/ — \"January 9, 2027\", registration until \"December 15, 2026\", Rs 400 / 300 / 150" }
+    },
+    {
+      "slug": "goa-marathon",
+      "name": "Goa Marathon",
+      "city": "Panaji", "state": "Goa",
+      "organiser": "El Shaddai Charitable Trust",
+      "official_url": "https://www.goamarathon.org",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-24", "status": "scheduled",
+          "distances": ["42.2K", "21.1K", "10K", "5K"],
+          "entry_price": { "42.2K": 2350, "21.1K": 1850, "10K": 1350, "5K": 600 },
+          "cutoffs": {}, "start_times": {},
+          "venue": "SAG Ground, Campal",
+          "registration_opens": null, "registration_closes": "2027-01-15",
+          "registration_note": null,
+          "source_url": "https://www.goamarathon.org",
+          "source_label": "Goa Marathon"
+        }
+      ],
+      "sources": { "all": "https://www.goamarathon.org — \"Sunday, 24 January 2027 · SAG Ground, Campal\", \"Entries close 15 January 2027\", fees ₹2,350 / ₹1,850 / ₹1,350 / ₹600", "organiser": "https://marathon-index.com/races/goa-marathon/" }
+    },
+    {
+      "slug": "sbi-green-marathon-pune",
+      "name": "SBI Green Marathon Pune",
+      "city": "Pune", "state": "Maharashtra",
+      "organiser": "State Bank of India with Mirchi",
+      "official_url": "https://www.greenmarathon.in/cities/pune",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-31", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": { "21.1K": 1770, "10K": 1416, "5K": 1062 },
+          "cutoffs": {},
+          "start_times": { "21.1K": "05:00", "10K": "06:00", "5K": "07:00" },
+          "venue": "PWD Ground",
+          "registration_opens": null, "registration_closes": "2027-01-27",
+          "registration_note": null,
+          "source_url": "https://www.greenmarathon.in/cities/pune",
+          "source_label": "SBI Green Marathon, Pune"
+        }
+      ],
+      "sources": { "date_times": "https://www.greenmarathon.in/cities/pune", "registration_prices": "https://activbharat.com/events/sbi-green-marathon-s7-pune-21812 — \"27 Jan, 2027 Closes On\", 21K ₹1770, 10K ₹1416, 5K ₹1062" }
+    },
+    {
+      "slug": "sbi-green-marathon-bengaluru",
+      "name": "SBI Green Marathon Bengaluru",
+      "city": "Bengaluru", "state": "Karnataka",
+      "organiser": "State Bank of India with Mirchi",
+      "official_url": "https://www.district.in/events/sbi-green-marathon-s7--bengaluru-buy-tickets",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-31", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": { "from": 1062 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://hellobanker.in/sbi-green-marathon-season-7-all-details/",
+          "source_label": "Season 7 schedule; ticket page agrees on Sun 31 Jan"
+        }
+      ],
+      "sources": { "date": "https://hellobanker.in/sbi-green-marathon-season-7-all-details/ — \"Bangalore & Pune: January 31, 2027\"", "price": "district.in ticket page — \"₹1,062 onwards\"" }
+    },
+    {
+      "slug": "punekar-half-marathon",
+      "name": "Punekar Half Marathon",
+      "city": "Pune", "state": "Maharashtra",
+      "organiser": "FITCOVER 360",
+      "official_url": "https://alpharacingsolution.com/e/punekar-half-marathon-2027",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2026-02-01", "status": "completed",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "results_url": "https://alpharacingsolution.com/result/display/1407",
+          "source_url": "https://alpharacingsolution.com/result/display/1407",
+          "source_label": "Alpha Racing Solution results, Punekar HM 2026"
+        },
+        {
+          "date": "2027-02-07", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": { "21.1K": 1500, "10K": 1250, "5K": 850 },
+          "cutoffs": {}, "start_times": {},
+          "venue": "Kharadi",
+          "registration_opens": null, "registration_closes": "2027-01-31", "registration_note": null,
+          "source_url": "https://alpharacingsolution.com/e/punekar-half-marathon-2027",
+          "source_label": "Alpha Racing Solution event page"
+        }
+      ],
+      "sources": { "date": "https://alpharacingsolution.com/e/punekar-half-marathon-2027 — \"Sunday, 7th February 2027. Venue: Kharadi, Pune\"", "registration_prices": "https://alpharacingsolution.com/buy/punekar-half-marathon-2027 — \"Closes 31 Jan 2027\", INR 1,500 / 1,250 / 850", "last_edition": "https://alpharacingsolution.com/result/display/1407 — \"Punekar HM 2026 … 01 Feb 26\"" }
+    },
+    {
+      "slug": "mg-vadodara-international-marathon",
+      "name": "MG Vadodara International Marathon",
+      "city": "Vadodara", "state": "Gujarat",
+      "organiser": "Vadodara International Marathon",
+      "official_url": "https://vadodaramarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-07", "status": "scheduled",
+          "distances": ["42.2K", "21.1K", "10K", "5K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://vadodaramarathon.com",
+          "source_label": "Vadodara Marathon"
+        }
+      ],
+      "sources": { "all": "https://vadodaramarathon.com — \"On 7th February … 14th Edition\"" }
+    },
+    {
+      "slug": "sbi-green-marathon-ahmedabad",
+      "name": "SBI Green Marathon Ahmedabad",
+      "city": "Ahmedabad", "state": "Gujarat",
+      "organiser": "State Bank of India with Mirchi",
+      "official_url": "https://www.district.in/events/sbi-green-marathon-s7--ahmedabad-buy-tickets",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-07", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": { "from": 1062 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://hellobanker.in/sbi-green-marathon-season-7-all-details/",
+          "source_label": "Season 7 schedule; ticket page agrees on Sun 7 Feb"
+        }
+      ],
+      "sources": { "date": "https://hellobanker.in/sbi-green-marathon-season-7-all-details/ — \"Ahmedabad: February 7, 2027\"" }
+    },
+    {
+      "slug": "khordha-road-half-marathon",
+      "name": "Khordha Road Half Marathon",
+      "city": "Bhubaneswar", "state": "Odisha",
+      "organiser": "East Coast Railway Sports Association, Khordha Road Division",
+      "official_url": null,
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-07", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K", "2K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": "2027-01-15", "registration_note": null,
+          "source_url": "https://www.orissapost.com/khordha-road-half-marathon-3-0-feb-7/",
+          "source_label": "Orissa Post"
+        }
+      ],
+      "sources": { "all": "https://www.orissapost.com/khordha-road-half-marathon-3-0-feb-7/ — \"February 7, 2027\", \"registration process will conclude January 15\"" }
+    },
+    {
+      "slug": "federal-bank-kochi-marathon",
+      "name": "Federal Bank Kochi Marathon",
+      "city": "Kochi", "state": "Kerala",
+      "organiser": "CleoSportz",
+      "official_url": "https://www.kochimarathon.in",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-14", "status": "scheduled",
+          "distances": ["42.2K", "21.1K", "10K", "3K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://www.oneindia.com/in-the-news/federal-bank-kochi-marathon-2027-launched-vidarsha-vinod-honoured-012-8238107.html",
+          "source_label": "OneIndia launch report"
+        }
+      ],
+      "sources": { "all": "OneIndia — \"Scheduled to take place on February 14, 2027\"; organiser per kochimarathon.in" }
+    },
+    {
+      "slug": "auroville-marathon",
+      "name": "Auroville Marathon",
+      "city": "Auroville", "state": "Tamil Nadu",
+      "organiser": "Auroville Runners",
+      "official_url": "https://www.aurovillemarathon.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-14", "status": "scheduled",
+          "distances": ["42.2K", "21.1K", "10K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": "2026-12-31",
+          "registration_note": "Closes at 12 noon.",
+          "source_url": "https://www.aurovillemarathon.com",
+          "source_label": "Auroville Marathon"
+        }
+      ],
+      "sources": { "all": "https://www.aurovillemarathon.com — \"Race Day 14th Feb 2027\", \"Registration will be closed on 31st of December (12 noon) 2026\"" }
+    },
+    {
+      "slug": "au-jaipur-marathon",
+      "name": "AU Jaipur Marathon",
+      "city": "Jaipur", "state": "Rajasthan",
+      "organiser": "World Trade Park and Sanskriti Yuva Sanstha",
+      "official_url": "https://marathonjaipur.com",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-14", "status": "scheduled",
+          "distances": ["42.2K", "21.1K", "10K", "6K", "5K"],
+          "entry_price": { "from": 1180 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://www.district.in/events/au-jaipur-marathon-2027-buy-tickets",
+          "source_label": "District ticket page"
+        }
+      ],
+      "sources": { "all": "district.in — \"taking place on 14th February 2027\", \"₹1,180 onwards\"; distances per finishers.com" }
+    },
+    {
+      "slug": "sbi-green-marathon-delhi",
+      "name": "SBI Green Marathon Delhi",
+      "city": "New Delhi", "state": "Delhi",
+      "organiser": "State Bank of India with Mirchi",
+      "official_url": "https://www.district.in/events/sbi-green-marathon-s7--delhi-buy-tickets",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-14", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": { "from": 1062 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://hellobanker.in/sbi-green-marathon-season-7-all-details/",
+          "source_label": "Season 7 schedule; ticket page agrees on Sun 14 Feb"
+        }
+      ],
+      "sources": { "date": "https://hellobanker.in/sbi-green-marathon-season-7-all-details/ — \"Delhi: February 14, 2027\"" }
+    },
+    {
+      "slug": "chandigarh-fast-marathon",
+      "name": "Chandigarh Fast Marathon",
+      "city": "Chandigarh", "state": "Chandigarh",
+      "organiser": null,
+      "official_url": "https://www.indiarunning.com/events/chandigarhfastmarathon-45849",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-14", "status": "scheduled",
+          "distances": ["42.2K", "21.1K"],
+          "entry_price": { "42.2K": 3500, "21.1K": 2500 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "Race weekend is 13–14 Feb. Fees shown are for Indian residents.",
+          "source_url": "https://www.indiarunning.com/events/chandigarhfastmarathon-45849",
+          "source_label": "IndiaRunning listing"
+        }
+      ],
+      "sources": { "all": "indiarunning.com — \"Race Weekend - Feb 13 and Feb 14, 2027\", HM ₹2500, M ₹3500 (Indian residents)" }
+    },
+    {
+      "slug": "tata-ultra-marathon",
+      "name": "Tata Ultra Marathon",
+      "city": "Lonavala", "state": "Maharashtra",
+      "organiser": "Striders",
+      "official_url": "https://tataultra.com/",
+      "results_archive_url": "https://tataultra.com/marathon-winners.html",
+      "editions": [
+        {
+          "date": "2027-02-21", "status": "scheduled",
+          "distances": ["50K", "35K"],
+          "entry_price": {},
+          "cutoffs": { "50K": "8h", "35K": "6h" },
+          "start_times": { "50K": "01:30", "35K": "03:00" },
+          "venue": "Start and finish about 1.3 km from Lonavala railway station",
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "Organiser says registration for the 9th edition opens soon.",
+          "source_url": "https://tataultra.com/race.html",
+          "source_label": "Tata Ultra race details"
+        }
+      ],
+      "sources": { "all": "https://tataultra.com/race.html — flag-off 01:30 / 03:00 on 21 Feb 2027, \"within 8 hours\" / \"within 6 hours\"", "registration": "https://tataultra.com/registration.html" }
+    },
+    {
+      "slug": "namma-hejje-bengaluru-half-marathon",
+      "name": "Namma Hejje Bengaluru Half Marathon",
+      "city": "Bengaluru", "state": "Karnataka",
+      "organiser": "Triptolife Tribe",
+      "official_url": "https://www.district.in/events/namma-hejje-bengaluru-half-marathon-2027-first-edition-feb20-2027-buy-tickets",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-21", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K"],
+          "entry_price": {}, "cutoffs": {},
+          "start_times": { "21.1K": "04:30" },
+          "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://www.district.in/events/namma-hejje-bengaluru-half-marathon-2027-first-edition-feb20-2027-buy-tickets",
+          "source_label": "District ticket page"
+        }
+      ],
+      "sources": { "all": "district.in — \"February 21 | 4:30AM\", first edition 2027" }
+    },
+    {
+      "slug": "cognizant-new-delhi-marathon",
+      "name": "Cognizant New Delhi Marathon",
+      "city": "New Delhi", "state": "Delhi",
+      "organiser": "NEB Sports",
+      "official_url": "https://www.newdelhimarathon.com/",
+      "results_archive_url": "https://mysamay.in/race/results/4fbe9261-c999-4868-9a1e-acd64b0b79f8",
+      "editions": [
+        {
+          "date": "2027-02-28", "status": "scheduled",
+          "distances": ["42.2K", "21.1K", "10K", "5K"],
+          "entry_price": {},
+          "cutoffs": { "42.2K": "6h", "21.1K": "3h 30m", "10K": "1h 30m", "5K": "1h" },
+          "start_times": {},
+          "venue": "Jawaharlal Nehru Stadium",
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "Organiser: usually closes one month before race day, earlier if slots fill. 10K and 5K show as closed.",
+          "source_url": "https://www.newdelhimarathon.com/",
+          "source_label": "New Delhi Marathon"
+        }
+      ],
+      "sources": { "all": "https://www.newdelhimarathon.com/content/home.json — cut-offs, venue; faqs.json — registration wording; navigation.json — 2026 results link" }
+    },
+    {
+      "slug": "chase-delhi-half-marathon",
+      "name": "Chase Delhi Half Marathon",
+      "city": "New Delhi", "state": "Delhi",
+      "organiser": "Chasers Group",
+      "official_url": "https://www.district.in/events/chase-delhi-half-marathon-2027-mar14-2027-buy-tickets",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-03-14", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K", "3K"],
+          "entry_price": { "from": 800 }, "cutoffs": {},
+          "start_times": { "21.1K": "05:30" },
+          "venue": "Dwarka",
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://www.district.in/events/chase-delhi-half-marathon-2027-mar14-2027-buy-tickets",
+          "source_label": "District ticket page"
+        }
+      ],
+      "sources": { "all": "district.in — \"Sunday, 14th March 2027 | Flag-off: 5:30 AM\", \"₹800 onwards\"" }
+    },
+    {
+      "slug": "pune-womens-half-marathon",
+      "name": "Pune Women's Half Marathon",
+      "city": "Pune", "state": "Maharashtra",
+      "organiser": "FreeRunners Charitable Trust",
+      "official_url": "https://alpharacingsolution.com/e/pwhm-2027",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2026-03-15", "status": "completed",
+          "distances": [],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "Run as the Global Women's Half Marathon.",
+          "results_url": "https://alpharacingsolution.com/result/display/1447",
+          "source_url": "https://alpharacingsolution.com/result/display/1447",
+          "source_label": "Alpha Racing Solution results, GWHM 2026"
+        },
+        {
+          "date": "2027-03-21", "status": "scheduled",
+          "distances": ["21.1K", "10K", "5K", "3K"],
+          "entry_price": { "21.1K": 1500, "10K": 1300, "5K": 800, "3K": 600 },
+          "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": "2027-03-14",
+          "registration_note": "Processing charges and GST extra.",
+          "source_url": "https://alpharacingsolution.com/buy/pwhm-2027",
+          "source_label": "Alpha Racing Solution tickets"
+        }
+      ],
+      "sources": { "date": "https://www.racesindia.com/races/global-women-s-half-marathon/2027", "registration_prices": "https://alpharacingsolution.com/buy/pwhm-2027 — \"Closes 14 Mar 2027\"", "last_edition": "https://alpharacingsolution.com/result/display/1447 — \"GWHM 2026 … 15 Mar 26\"" }
+    },
+    {
+      "slug": "white-sand-ultra",
+      "name": "White Sand Ultra",
+      "city": "Dholavira", "state": "Gujarat",
+      "organiser": "The Hell Race",
+      "official_url": "https://thehellrace.com/the-hell-race/white-sand-ultra/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-03-27", "status": "scheduled",
+          "distances": ["217K", "160K", "100K", "50K"],
+          "entry_price": {}, "cutoffs": {},
+          "start_times": { "217K": "16:00" },
+          "venue": null,
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "Runs 27–28 March.",
+          "source_url": "https://thehellrace.com/the-hell-race/white-sand-ultra/",
+          "source_label": "The Hell Race"
+        }
+      ],
+      "sources": { "all": "thehellrace.com — \"RACE START: 4 PM, 27-28 March 2027\"" }
+    },
+    {
+      "slug": "tcs-world-10k-bengaluru",
+      "name": "TCS World 10K Bengaluru",
+      "city": "Bengaluru", "state": "Karnataka",
+      "organiser": "Procam International",
+      "official_url": "https://tcsworld10k.procam.in/",
+      "results_archive_url": "https://tcsworld10k.procam.in/results/race-results",
+      "editions": [
+        {
+          "date": "2027-04-25", "status": "scheduled",
+          "distances": ["10K"],
+          "entry_price": {},
+          "cutoffs": { "10K": "1h 30m" },
+          "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "source_url": "https://www.racesindia.com/races/tcs-world-10k-bengaluru/2027",
+          "source_label": "RacesIndia listing"
+        }
+      ],
+      "sources": { "all": "racesindia.com — date and 1h30m timing cut-off; results tcsworld10k.procam.in" }
+    },
+    {
+      "slug": "nmdc-hyderabad-marathon",
+      "name": "NMDC Hyderabad Marathon",
+      "city": "Hyderabad", "state": "Telangana",
+      "organiser": "Hyderabad Runners Society",
+      "official_url": "https://www.nmdchyderabadmarathon.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2026-08-30", "status": "completed",
+          "distances": ["42.2K", "21.1K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null, "registration_note": null,
+          "results_url": "https://nmdchyderabadmarathon.com/results",
+          "source_url": "https://nmdchyderabadmarathon.com/results",
+          "source_label": "NMDC Hyderabad Marathon results"
+        },
+        {
+          "date": "2027-08-28", "status": "provisional",
+          "distances": ["42.2K", "21.1K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "Date is from the AIMS calendar. The organiser has not published it.",
+          "source_url": "https://aims-worldrunning.org/races/10253.html",
+          "source_label": "AIMS race listing"
+        }
+      ],
+      "sources": { "date": "https://aims-worldrunning.org/races/10253.html", "last_edition": "https://nmdchyderabadmarathon.com/results — heldOn \"30th August 2026\"" }
+    },
+    {
+      "slug": "pune-international-marathon",
+      "name": "Pune International Marathon",
+      "city": "Pune", "state": "Maharashtra",
+      "organiser": "Pune International Marathon Trust",
+      "official_url": "https://www.marathonpune.com/",
+      "results_archive_url": "https://marathonpune.com/punemarathonresults.html",
+      "editions": [
+        {
+          "date": "2026-12-06", "status": "completed",
+          "distances": [],
+          "entry_price": {}, "cutoffs": {}, "start_times": {},
+          "venue": "Baburao Sanas Ground",
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "40th edition. The 2027 date has not been announced.",
+          "results_url": null,
+          "source_url": "https://www.marathonpune.com/",
+          "source_label": "Pune International Marathon"
+        }
+      ],
+      "sources": { "all": "https://www.marathonpune.com/ — 40th edition, 6 December 2026, Baburao Sanas Ground" }
+    },
+    {
+      "slug": "satara-hill-half-marathon",
+      "name": "PBG Satara Hill Half Marathon",
+      "city": "Satara", "state": "Maharashtra",
+      "organiser": "Satara Runners Foundation",
+      "official_url": "https://runsatara.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2026-09-06", "status": "completed",
+          "distances": ["21.1K"],
+          "entry_price": {}, "cutoffs": {}, "start_times": {}, "venue": null,
+          "registration_opens": null, "registration_closes": null,
+          "registration_note": "The 2027 date has not been announced.",
+          "results_url": "https://sportstimingsolutions.in/results?q=eyJlX25hbWUiOiJTYXRhcmEgSGlsbCBIYWxmIE1hcmF0aG9uIDIwMjYiLCJlX2lkIjo5NDIzMH0%3D",
+          "source_url": "https://runsatara.com/editions",
+          "source_label": "Satara Hill Half Marathon editions"
+        }
+      ],
+      "sources": { "all": "https://runsatara.com/editions — \"6 September, 2026\"; results link from runsatara.com \"Results 2026\"" }
+    }
+  ]
+}
