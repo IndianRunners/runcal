@@ -5,6 +5,10 @@
 // neither set (local work without a database)             -> read data/races.json
 // RUNCAL_REQUIRE_DB=1 makes a missing database a build failure.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import nextEnv from '@next/env';
+
+// Same env files Next reads (.env.production on Vercel, .env.local locally).
+nextEnv.loadEnvConfig(new URL('..', import.meta.url).pathname, process.env.NODE_ENV !== 'production' && !process.env.VERCEL);
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

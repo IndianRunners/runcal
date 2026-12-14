@@ -109,7 +109,7 @@ export function Going({ editionId, distances, raceName, past }) {
         </div>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title={user ? `Going to ${raceName}` : 'Sign in to say you are going'}>
-        {!user ? <EmailForm intro="We email you a link. Only your city is counted. Your name is never shown next to the race." /> : (
+        {!user ? <EmailForm intro="Sign in to say you are going. Only your city is counted. Your name is never shown next to the race." /> : (
           <form className="form" onSubmit={submit}>
             {distances.length > 0 && (
               <div className="field"><span>Distance</span>

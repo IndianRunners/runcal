@@ -8,7 +8,7 @@ import { EmailForm } from './SignIn';
 import FollowButton from './FollowButton';
 
 export default function Account({ races, buildDay }) {
-  const { user, ready, follows, profile, saveProfile, signOut, say, enabled } = useSession();
+  const { user, ready, follows, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
   const today = useToday(buildDay);
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
@@ -21,7 +21,7 @@ export default function Account({ races, buildDay }) {
     return (
       <section className="card card-pad" style={{ maxWidth: 440 }}>
         <h2>Sign in</h2>
-        <EmailForm intro="No password. We email you a link." />
+        <EmailForm intro="No password needed." />
       </section>
     );
   }
@@ -67,7 +67,12 @@ export default function Account({ races, buildDay }) {
         <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, only you can read your name and city.</span></label>
         <div className="btn-row">
           <button className="btn primary">Save</button>
-          <button type="button" className="btn ghost" onClick={signOut}>Sign out</button>
+          <button type="button" className="btn" onClick={signOut}>Sign out</button>
+          <button type="button" className="btn ghost danger" onClick={async () => {
+            if (!window.confirm('Delete your account, profile, follows and RSVPs? This cannot be undone.')) return;
+            const { error } = await deleteAccount();
+            if (error) say('Could not delete. Try again.');
+          }}>Delete account</button>
         </div>
       </form>
     </>

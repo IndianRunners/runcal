@@ -110,6 +110,10 @@ npm run test:db                   # RLS, triggers, spam guards, reminder email e
 
 ## Going live (all free tiers, no card)
 
+The site live today reads the older tables (`rsvps.race_slug`, `race_city_counts`). The
+migrations below replace them, so push the migrations and deploy this code in the same
+sitting: run step 1, then trigger the Vercel deploy straight away.
+
 1. **Supabase.** In the hosted project (region `ap-south-1`): `supabase link`, mark the two
    baseline migrations as already applied with
    `supabase migration repair --status applied 20261201000000 20261201000100`, then run
@@ -119,7 +123,9 @@ npm run test:db                   # RLS, triggers, spam guards, reminder email e
    Auth → SMTP and enter Resend's SMTP details; the built-in sender only reaches project
    members. Then run `select vault.create_secret('<resend key>', 'resend_api_key');`
 3. **Auth URLs.** Set the site URL to `https://runcal.link` and add
-   `https://runcal.link/**` as a redirect URL.
+   `https://runcal.link/**` as a redirect URL. For Google sign-in, enable the Google
+   provider under Auth → Providers with an OAuth client from Google Cloud whose redirect
+   URI is `https://<project>.supabase.co/auth/v1/callback`.
 4. **Vercel.** Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
    `RUNCAL_REQUIRE_DB=1`. Create a deploy hook and save it as the GitHub secret
    `VERCEL_DEPLOY_HOOK` for the daily rebuild.

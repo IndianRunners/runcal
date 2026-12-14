@@ -361,5 +361,12 @@ footer.foot a:hover { color: var(--ink); }
   .nav a:nth-child(3) { display: none; }
 }
 .sec { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin: 4px 0 8px; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.btn.danger { color: var(--accent-ink); }
+.prose { display: grid; gap: 14px; max-width: 680px; }
+.prose h2 { font-size: 15px; text-transform: none; letter-spacing: -0.01em; color: var(--ink); margin: 4px 0 -6px; }
+.prose p, .prose li { color: var(--ink-2); font-size: 15px; line-height: 1.6; }
+.prose ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .hp { position: absolute !important; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -41,7 +41,7 @@ export default function SubmitForm({ races }) {
     return (
       <section className="card card-pad" style={{ maxWidth: 440 }}>
         <h2>Sign in first</h2>
-        <EmailForm intro="We email you a link, and tell you when your race is reviewed." />
+        <EmailForm intro="Sign in, and we tell you when your race is reviewed." />
       </section>
     );
   }

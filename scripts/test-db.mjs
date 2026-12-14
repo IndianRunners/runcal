@@ -142,7 +142,14 @@ await admin.from('races').delete().eq('slug', 'test-city-10k');
 await admin.from('follows').delete().eq('user_id', a.id);
 await admin.from('races').update({ claimed_by: null }).eq('id', cal.race_id);
 await admin.auth.admin.deleteUser(a.id);
-await admin.auth.admin.deleteUser(b.id);
+r = await anon.rpc('delete_my_account');
+ok(!!r.error, 'anon cannot call delete_my_account');
+r = await b.c.rpc('delete_my_account');
+ok(!r.error, `a user can delete their own account ${r.error?.message || ''}`);
+const gone = await admin.auth.admin.getUserById(b.id);
+ok(!gone.data?.user, 'the deleted auth user is gone');
+const subsLeft = await admin.from('submissions').select('id').eq('submitted_by', b.id);
+ok(!subsLeft.data?.length, 'their submissions are gone');
 const c4 = await counts();
 ok(Object.keys(c4).length === 0, `deleting accounts clears their counts ${JSON.stringify(c4)}`);
 

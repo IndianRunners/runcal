@@ -78,6 +78,23 @@ export function SessionProvider({ children }) {
     return supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
   }, []);
 
+  // Google: no email to deliver, so no rate limit and no inbox round trip.
+  // Comes back to the same page, so a pending follow completes the same way.
+  const signInWithGoogle = useCallback(async (pendingFollow) => {
+    if (!supabase) return { error: { message: 'Accounts are not switched on for this build.' } };
+    if (pendingFollow) localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow));
+    return supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + window.location.pathname, queryParams: { prompt: 'select_account' } },
+    });
+  }, []);
+
+  const deleteAccount = useCallback(async () => {
+    const { error } = await supabase.rpc('delete_my_account');
+    if (!error) { await supabase.auth.signOut(); say('Your account and everything in it is deleted.'); }
+    return { error };
+  }, [say]);
+
   const toggleFollow = useCallback(async (raceId, name) => {
     if (!user) return false;
     if (follows.has(raceId)) {
@@ -116,8 +133,8 @@ export function SessionProvider({ children }) {
 
   const value = useMemo(() => ({
     enabled: !!supabase, ready, user, follows, rsvps, profile, city, setCity,
-    sendLink, toggleFollow, saveProfile, setRsvp, signOut, say,
-  }), [ready, user, follows, rsvps, profile, city, setCity, sendLink, toggleFollow, saveProfile, setRsvp, signOut, say]);
+    sendLink, signInWithGoogle, deleteAccount, toggleFollow, saveProfile, setRsvp, signOut, say,
+  }), [ready, user, follows, rsvps, profile, city, setCity, sendLink, signInWithGoogle, deleteAccount, toggleFollow, saveProfile, setRsvp, signOut, say]);
 
   return (
     <Ctx.Provider value={value}>

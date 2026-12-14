@@ -9,6 +9,8 @@ export default function sitemap() {
     { url: `${SITE}/deadlines/`, lastModified, changeFrequency: 'daily', priority: 0.9 },
     { url: `${SITE}/results/`, lastModified, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${SITE}/submit/`, lastModified, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${SITE}/privacy/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE}/terms/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE}/embed/`, lastModified, changeFrequency: 'monthly', priority: 0.3 },
     ...races.map((r) => ({ url: `${SITE}/race/${r.slug}/`, lastModified, changeFrequency: 'weekly', priority: r.next ? 0.8 : 0.5 })),
     ...cities.map((c) => ({ url: `${SITE}/city/${c.slug}/`, lastModified, changeFrequency: 'weekly', priority: 0.7 })),
