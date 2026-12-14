@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useApp } from '@/components/AppState';
 
 export default function GoingButton({ slug, onCounted }) {
-  const { city, session, profile, going, toggleGoing, signIn, saveProfile, backendEnabled } = useApp();
+  const { city, session, profile, going, toggleGoing, signIn, signInWithGoogle, saveProfile, backendEnabled } = useApp();
   const [step, setStep] = useState('idle');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -47,8 +47,22 @@ export default function GoingButton({ slug, onCounted }) {
   return (
     <div className="going-box">
       {step === 'email' ? (
+        <div className="inline-form">
+          <button
+            type="button"
+            className="btn btn-primary btn-google"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const { error } = await signInWithGoogle();
+              setBusy(false);
+              if (error) setNote(error);
+            }}
+          >
+            Continue with Google
+          </button>
         <form className="inline-form" onSubmit={sendLink}>
-          <label className="micro" htmlFor="going-email">Your email, for a one-tap sign-in link</label>
+          <label className="micro" htmlFor="going-email">Or get a sign-in link by email</label>
           <input
             id="going-email"
             type="email"
@@ -59,12 +73,13 @@ export default function GoingButton({ slug, onCounted }) {
             autoComplete="email"
           />
           <div className="inline-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>
+            <button type="submit" className="btn btn-ghost" disabled={busy}>
               {busy ? 'Sending…' : 'Send me a link'}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => setStep('idle')}>Cancel</button>
           </div>
         </form>
+        </div>
       ) : step === 'sent' ? (
         <div className="inline-note">
           <strong>Check your inbox.</strong> The link signs you in on this device. Then tap

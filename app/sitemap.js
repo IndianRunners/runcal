@@ -20,6 +20,18 @@ export default function sitemap() {
       changeFrequency: 'weekly',
       priority: 0.8,
     })),
+    {
+      url: absolute('/privacy/'),
+      lastModified,
+      changeFrequency: 'yearly',
+      priority: 0.2,
+    },
+    {
+      url: absolute('/terms/'),
+      lastModified,
+      changeFrequency: 'yearly',
+      priority: 0.2,
+    },
     ...distancesIndex().map((distance) => ({
       url: absolute(`/distance/${distance.slug}/`),
       lastModified,

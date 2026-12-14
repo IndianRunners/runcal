@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { backendEnabled, supabase } from '@/lib/supabase';
 
 const KEY = 'runcal:city';
@@ -12,6 +12,7 @@ export function AppProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [going, setGoing] = useState([]);
   const [ready, setReady] = useState(false);
+  const cityRef = useRef('Pune');
 
   useEffect(() => {
     try {
@@ -23,28 +24,49 @@ export function AppProvider({ children }) {
 
   const setCity = useCallback((next) => {
     setCityState(next);
+    cityRef.current = next;
     try { window.localStorage.setItem(KEY, next); } catch (err) {}
   }, []);
 
-  const loadMine = useCallback(async (userId) => {
-    if (!supabase || !userId) return;
+  const loadMine = useCallback(async (user) => {
+    if (!supabase || !user?.id) return;
     const [{ data: prof }, { data: rows }] = await Promise.all([
-      supabase.from('profiles').select('id, display_name, city').eq('id', userId).maybeSingle(),
-      supabase.from('rsvps').select('race_slug').eq('user_id', userId),
+      supabase.from('profiles').select('id, display_name, city').eq('id', user.id).maybeSingle(),
+      supabase.from('rsvps').select('race_slug').eq('user_id', user.id),
     ]);
-    setProfile(prof || null);
     setGoing((rows || []).map((r) => r.race_slug));
+
+    if (prof) {
+      setProfile(prof);
+      return;
+    }
+
+    // First sign-in: Google gives us a name, so the profile is created here
+    // rather than asking for it again. Anyone without one keeps the name step.
+    const meta = user.user_metadata || {};
+    const raw = (meta.full_name || meta.name || (user.email ? user.email.split('@')[0] : '') || '').trim();
+    const name = raw.slice(0, 40);
+    if (name.length < 2) {
+      setProfile(null);
+      return;
+    }
+    const { data: created } = await supabase
+      .from('profiles')
+      .insert({ id: user.id, display_name: name, city: cityRef.current })
+      .select('id, display_name, city')
+      .maybeSingle();
+    setProfile(created || null);
   }, []);
 
   useEffect(() => {
     if (!backendEnabled) return undefined;
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session || null);
-      if (data.session?.user) loadMine(data.session.user.id);
+      if (data.session?.user) loadMine(data.session.user);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next || null);
-      if (next?.user) loadMine(next.user.id);
+      if (next?.user) loadMine(next.user);
       else { setProfile(null); setGoing([]); }
     });
     return () => sub?.subscription?.unsubscribe();
@@ -55,6 +77,17 @@ export function AppProvider({ children }) {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: { emailRedirectTo: typeof window !== 'undefined' ? window.location.href : undefined },
+    });
+    return { error: error?.message || null };
+  }, []);
+
+  // Google first: no email to deliver, so no rate limit and no inbox round trip.
+  const signInWithGoogle = useCallback(async () => {
+    if (!supabase) return { error: 'The backend is not configured.' };
+    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, queryParams: { prompt: 'select_account' } },
     });
     return { error: error?.message || null };
   }, []);
@@ -92,8 +125,8 @@ export function AppProvider({ children }) {
     city, setCity, ready,
     backendEnabled,
     session, profile, going,
-    signIn, signOut, saveProfile, toggleGoing,
-  }), [city, setCity, ready, session, profile, going, signIn, signOut, saveProfile, toggleGoing]);
+    signIn, signInWithGoogle, signOut, saveProfile, toggleGoing,
+  }), [city, setCity, ready, session, profile, going, signIn, signInWithGoogle, signOut, saveProfile, toggleGoing]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
