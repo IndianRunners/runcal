@@ -1,46 +1,55 @@
 'use client';
 
 import { useApp } from '@/components/AppState';
+import { useRaceCounts } from '@/lib/counts';
 
 export default function PeopleBlock({ slug }) {
-  const { city, going } = useApp();
-  const isGoing = going.includes(slug);
+  const { city, going, session } = useApp();
+  const { total, byCity, people } = useRaceCounts(slug);
+  const mine = going.includes(slug);
+  const near = people.filter((p) => p.city === city);
+  const shown = [...near, ...people.filter((p) => p.city !== city)].slice(0, 8);
+  const count = total;
 
   return (
     <section className="section">
       <div className="section-head">
         <h2 className="sec">Who&rsquo;s going</h2>
-        <span className="sec-note">Your city: {city}</span>
+        <span className="sec-note">{count ? `${count} from ${Object.keys(byCity).length} ${Object.keys(byCity).length === 1 ? 'city' : 'cities'}` : 'Nobody yet'}</span>
       </div>
 
       <div className="countline">
-        <span className="big">{isGoing ? 1 : 0}</span>
+        <span className="big">{count}</span>
         <p>
-          {isGoing ? 'person going' : 'people going'}
+          {count === 1 ? 'person going' : 'people going'}
           <br />
-          <b>{isGoing ? `That is you, from ${city}` : 'Nobody yet'}</b>
+          <b>{byCity[city] ? `${byCity[city]} in ${city}` : `None in ${city} yet`}</b>
         </p>
       </div>
 
-      {isGoing ? (
+      {shown.length ? (
         <ul className="people">
-          <li className="person" data-you="true">
-            <span className="av av-1" aria-hidden="true">
-              YOU
-            </span>
-            <div>
-              <div className="pname">You</div>
-              <div className="pnote">Going</div>
-            </div>
-            <span className="pcity">{city}</span>
-          </li>
+          {shown.map((person, i) => (
+            <li key={`${person.display_name}-${i}`} className="person">
+              <span className="av av-1" aria-hidden="true">
+                {person.display_name.slice(0, 2).toUpperCase()}
+              </span>
+              <div>
+                <div className="pname">{person.display_name}</div>
+                <div className="pnote">Going</div>
+              </div>
+              <span className="pcity">{person.city}</span>
+            </li>
+          ))}
         </ul>
       ) : null}
 
       <p className="note">
-        {isGoing
-          ? 'Saved on this device only, so nobody else can see it yet. Shared counts arrive when RunCal has a backend.'
-          : 'Say you\u2019re going and your name is the only one on this race, which is a fine place to start. The list is saved on this device until there is a shared backend, so you are the one who can see it.'}
+        {mine
+          ? 'You are on this list. It is public: your name and city show to anyone looking at this race.'
+          : session
+            ? 'Tap I\u2019m going to put your name on this race. Your name and city are the only things shown.'
+            : 'Sign in once and your name goes on the race, so the next person from ' + city + ' can see there is someone to run with.'}
       </p>
     </section>
   );

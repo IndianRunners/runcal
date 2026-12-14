@@ -5,3 +5,5 @@ out/
 npm-debug.log*
 .vercel
 *.tsbuildinfo
+
+.env*.local

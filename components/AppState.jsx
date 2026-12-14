@@ -1,61 +1,99 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { backendEnabled, supabase } from '@/lib/supabase';
 
-const KEY = 'runcal:v1';
+const KEY = 'runcal:city';
 const AppContext = createContext(null);
 
-const initial = { city: 'Pune', going: [], joined: [] };
-
 export function AppProvider({ children }) {
-  const [state, setState] = useState(initial);
+  const [city, setCityState] = useState('Pune');
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [going, setGoing] = useState([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(KEY);
-      if (raw) {
-        const saved = JSON.parse(raw);
-        setState({
-          city: typeof saved.city === 'string' ? saved.city : initial.city,
-          going: Array.isArray(saved.going) ? saved.going : [],
-          joined: Array.isArray(saved.joined) ? saved.joined : [],
-        });
-      }
-    } catch (err) {
-      /* first visit or storage blocked: keep the defaults */
-    }
+      const saved = window.localStorage.getItem(KEY);
+      if (saved) setCityState(saved);
+    } catch (err) {}
     setReady(true);
   }, []);
 
-  useEffect(() => {
-    if (!ready) return;
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(state));
-    } catch (err) {
-      /* storage full or blocked: the session still works */
-    }
-  }, [state, ready]);
-
-  const toggle = useCallback((field, slug) => {
-    setState((prev) => {
-      const list = prev[field];
-      const next = list.includes(slug) ? list.filter((x) => x !== slug) : [...list, slug];
-      return { ...prev, [field]: next };
-    });
+  const setCity = useCallback((next) => {
+    setCityState(next);
+    try { window.localStorage.setItem(KEY, next); } catch (err) {}
   }, []);
 
-  const value = useMemo(
-    () => ({
-      city: state.city,
-      going: state.going,
-      joined: state.joined,
-      setCity: (city) => setState((prev) => ({ ...prev, city })),
-      toggleGoing: (slug) => toggle('going', slug),
-      toggleJoin: (slug) => toggle('joined', slug),
-    }),
-    [state, toggle],
-  );
+  const loadMine = useCallback(async (userId) => {
+    if (!supabase || !userId) return;
+    const [{ data: prof }, { data: rows }] = await Promise.all([
+      supabase.from('profiles').select('id, display_name, city').eq('id', userId).maybeSingle(),
+      supabase.from('rsvps').select('race_slug').eq('user_id', userId),
+    ]);
+    setProfile(prof || null);
+    setGoing((rows || []).map((r) => r.race_slug));
+  }, []);
+
+  useEffect(() => {
+    if (!backendEnabled) return undefined;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session || null);
+      if (data.session?.user) loadMine(data.session.user.id);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next || null);
+      if (next?.user) loadMine(next.user.id);
+      else { setProfile(null); setGoing([]); }
+    });
+    return () => sub?.subscription?.unsubscribe();
+  }, [loadMine]);
+
+  const signIn = useCallback(async (email) => {
+    if (!supabase) return { error: 'The backend is not configured.' };
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: typeof window !== 'undefined' ? window.location.href : undefined },
+    });
+    return { error: error?.message || null };
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (supabase) await supabase.auth.signOut();
+  }, []);
+
+  const saveProfile = useCallback(async (displayName, nextCity) => {
+    if (!supabase || !session?.user) return { error: 'Sign in first.' };
+    const { error } = await supabase.from('profiles').upsert({
+      id: session.user.id,
+      display_name: displayName.slice(0, 40),
+      city: nextCity,
+    });
+    if (!error) await loadMine(session.user.id);
+    return { error: error?.message || null };
+  }, [session, loadMine]);
+
+  const toggleGoing = useCallback(async (raceSlug) => {
+    if (!supabase || !session?.user) return { error: 'signin' };
+    const isGoing = going.includes(raceSlug);
+    setGoing((prev) => (isGoing ? prev.filter((s) => s !== raceSlug) : [...prev, raceSlug]));
+    const { error } = isGoing
+      ? await supabase.from('rsvps').delete().eq('user_id', session.user.id).eq('race_slug', raceSlug)
+      : await supabase.from('rsvps').insert({ race_slug: raceSlug, user_id: session.user.id });
+    if (error) {
+      setGoing((prev) => (isGoing ? [...prev, raceSlug] : prev.filter((s) => s !== raceSlug)));
+      return { error: error.message };
+    }
+    return { error: null };
+  }, [going, session]);
+
+  const value = useMemo(() => ({
+    city, setCity, ready,
+    backendEnabled,
+    session, profile, going,
+    signIn, signOut, saveProfile, toggleGoing,
+  }), [city, setCity, ready, session, profile, going, signIn, signOut, saveProfile, toggleGoing]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

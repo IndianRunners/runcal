@@ -659,3 +659,102 @@ h2.sec {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------------------------------------------------------------- backend UI */
+
+.head-right { display: flex; align-items: center; gap: 8px; }
+
+.authchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.authdot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+.statbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.statbar b { color: var(--ink); font-weight: 500; }
+.statbar .sep { opacity: 0.45; }
+
+.nextup { margin-top: 26px; }
+
+.ncards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+.ncard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.ncard:hover { border-color: var(--line-strong); }
+
+.ndate { font-family: var(--font-serif), Georgia, serif; font-size: 20px; line-height: 1; }
+.ndate em { font-style: normal; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-left: 4px; }
+.nname { font-size: 12.5px; font-weight: 500; line-height: 1.25; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nmeta { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ncount { font-size: 11.5px; color: var(--accent); margin-top: 2px; }
+
+.quiet { color: var(--muted); opacity: 0.8; }
+
+.going-box { display: grid; gap: 8px; }
+
+.inline-form { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--card); }
+
+.micro { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+.inline-form input {
+  height: 44px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.inline-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.inline-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.inline-actions .btn { min-height: 46px; font-size: 15px; }
+
+.inline-note { margin: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+.inline-note strong { color: var(--ink); font-weight: 500; }
+.inline-error { margin: 0; font-size: 12.5px; color: #8a3b4a; }
+
+.sheet { position: fixed; inset: 0; z-index: 50; display: grid; place-items: end center; background: rgba(20, 20, 15, 0.35); padding: 16px; }
+.sheet-inner { width: 100%; max-width: 420px; }
+
+@media (min-width: 620px) {
+  .sheet { place-items: center; }
+}
+
+@media (max-width: 420px) {
+  .ncards { gap: 6px; }
+  .ncard { padding: 10px 9px 11px; }
+  .nname { font-size: 12px; }
+}
