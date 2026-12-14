@@ -40,23 +40,32 @@ function group(rows) {
   return [...races.values()];
 }
 
-let races, source;
-if (url && key) {
-  const res = await fetch(`${url}/rest/v1/calendar?select=*&order=date.asc.nullslast,name`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
-  });
-  if (!res.ok) throw new Error(`Supabase calendar read failed: ${res.status} ${await res.text()}`);
-  races = group(await res.json());
-  source = 'supabase';
-} else {
-  if (process.env.RUNCAL_REQUIRE_DB === '1') throw new Error('RUNCAL_REQUIRE_DB is set but Supabase env vars are missing');
+function fromSeed(why) {
+  if (process.env.RUNCAL_REQUIRE_DB === '1') throw new Error(`RUNCAL_REQUIRE_DB is set: ${why}`);
   const seed = JSON.parse(readFileSync(new URL('../data/races.json', import.meta.url)));
-  races = seed.races.map((r) => ({
+  console.warn(`build-data: ${why}; building from data/races.json`);
+  return seed.races.map((r) => ({
     id: null, verified: false, followers: 0, ...r,
     editions: r.editions.map((e) => ({ id: null, results_url: null, verified_on: seed.verified_on, date_status: e.date ? 'confirmed' : 'tba', ...e })),
   }));
-  source = 'seed';
-  console.warn('build-data: Supabase env not set, building from data/races.json');
+}
+
+// The database is the source when it is reachable and migrated. Otherwise the
+// site still builds from the checked-in seed, so a deploy never takes it down.
+let races, source = 'seed';
+if (url && key) {
+  try {
+    const res = await fetch(`${url}/rest/v1/calendar?select=*&order=date.asc.nullslast,name`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) throw new Error(`calendar read failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+    races = group(await res.json());
+    source = 'supabase';
+  } catch (e) {
+    races = fromSeed(`Supabase ${e.message}`);
+  }
+} else {
+  races = fromSeed('Supabase env not set');
 }
 
 writeFileSync(out, JSON.stringify({ built_at: new Date().toISOString(), source, races }, null, 1));
