@@ -33,7 +33,7 @@ while IFS='|' read -r version check; do
   [ -z "$version" ] && continue
   if ! recorded "$version" && [ "$(q "$check")" = t ]; then
     echo "already in place, recording: $version"
-    "$SUPABASE" migration repair --status applied "$version" --db-url "$SUPABASE_DB_URL" >/dev/null
+    "$SUPABASE" migration repair --status applied "$version" --db-url "$SUPABASE_DB_URL" --yes >/dev/null
   fi
 done <<< "$MARKERS"
 
