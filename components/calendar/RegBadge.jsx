@@ -10,9 +10,10 @@ export function useToday(buildDay) {
   return today;
 }
 
-export default function RegBadge({ ed, buildDay, empty = null }) {
+// quiet: say nothing once entries have closed. In a list that is noise, not news.
+export default function RegBadge({ ed, buildDay, empty = null, quiet = false }) {
   const today = useToday(buildDay);
   const s = regState(ed, today);
-  if (!s.label) return empty;
+  if (!s.label || (quiet && s.kind === 'closed')) return empty;
   return <span className={`reg reg-${s.kind}`}>{s.label}</span>;
 }

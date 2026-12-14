@@ -1,7 +1,56 @@
-# Supabase
+# Backend
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+Postgres on Supabase (Mumbai). There is no application server: the browser talks to
+Postgres through Supabase's REST API, and row level security decides what each request may see
+or change. Everything is in `migrations/`, applied in order.
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+## Migrations
 
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+| File | What it adds |
+| --- | --- |
+| `20261201000000_baseline.sql` | The first schema, as it stood on the hosted project. |
+| `20261201000100_races_date_status.sql` | Races without an announced date. |
+| `20261214000000_editions_follows_rls.sql` | `race_editions`, `follows`, per-edition RSVPs, cached city counts, submissions and review, the `calendar` view, admins. |
+| `20261214000100_deadline_reminders.sql` | The daily reminder job: `pg_cron` picks who is due, `pg_net` sends through Resend. |
+| `20261214000200_spam_guards.sql` | Rate limits, link checks, the crawler trap log. |
+| `20261215000000_delete_account.sql` | `delete_my_account()`. |
+| `20261216000000_daily_runs.sql` | `runs`, `run_joins`, the private calendar feed. |
+| `20261217000000_certifications.sql` | AIMS and World Athletics certifications on races. |
+
+## What the browser calls
+
+| Call | Who | Does |
+| --- | --- | --- |
+| `calendar` (view) | anyone | Races joined to their editions. The site reads it once per build. |
+| `edition_city_counts` | anyone | Going counts per city, kept exact by triggers. |
+| `open_runs` (view) | anyone | Open group runs with their next date. |
+| `run_people(run)` | host and joiners | First names of who is coming. Empty for everyone else. |
+| `run_host_name(run)` | anyone | The host's first name, only if their profile is public. |
+| `run_feed(token)` | calendar apps | A runner's runs as iCalendar, keyed by a private token. |
+| `my_calendar_token(reset)` | signed in | Get or replace that token. |
+| `approve_submission`, `reject_submission` | admins | Review queue. |
+| `unsubscribe(token)` | anyone with the link | One-click unsubscribe from reminder emails. |
+| `delete_my_account()` | signed in | Removes the account and everything it owns. |
+| `trap_hit(user_agent)` | anyone | Logs a crawler that followed the hidden link. |
+
+## Rules that hold everywhere
+
+- **Names are private.** RSVPs and joins are readable only by the person who made them (and a
+  run's host). The public sees counts.
+- **Counts are real rows.** `edition_city_counts`, `races.followers` and `runs.joined` are moved
+  only by triggers on the rows they count.
+- **Clients cannot write what they do not own.** Column grants keep counters, owners and
+  timestamps out of reach; policies tie every row to `auth.uid()`.
+- **Secrets live in Vault.** The Resend key is `vault.create_secret('<key>', 'resend_api_key')`.
+  Settings that are not secret are in `private.settings`.
+
+## Working on it
+
+```bash
+supabase start        # local stack in Docker
+supabase db reset     # every migration, then seed.sql
+npm run test:db       # real Auth users against the REST API, the path the browser takes
+```
+
+`seed.sql` is generated from `data/races.json` by `npm run seed:sql`. Do not edit it by hand.
+New migrations get a timestamped file; never edit one that has been applied to the hosted project.

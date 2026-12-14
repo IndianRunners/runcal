@@ -3,9 +3,9 @@
 // runner opens it they land back on this page, signed in, and any pending follow
 // is completed by the SessionProvider.
 import { useEffect, useRef, useState } from 'react';
-import { useSession } from './Session';
-import Icon from './Icon';
-import useHoneypot from './useHoneypot';
+import { useSession } from '@/components/account/Session';
+import Icon from '@/components/ui/Icon';
+import useHoneypot from '@/components/ui/useHoneypot';
 
 export function Sheet({ open, onClose, title, children }) {
   const ref = useRef(null);

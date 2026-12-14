@@ -1,4 +1,4 @@
-import Account from '@/components/Account';
+import Account from '@/components/account/Account';
 import { races, BUILD_DAY } from '@/lib/catalog';
 
 export const metadata = { title: 'Your races', robots: { index: false, follow: false } };

@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import Unsubscribe from '@/components/Unsubscribe';
+import Unsubscribe from '@/components/account/Unsubscribe';
 
 export const metadata = { title: 'Stop reminder emails', robots: { index: false, follow: false } };
 

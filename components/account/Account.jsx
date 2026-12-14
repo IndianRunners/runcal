@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { byDate, medDate, regState } from '@/lib/dates';
-import { useSession } from './Session';
-import { useToday } from './RegBadge';
-import { EmailForm } from './SignIn';
-import FollowButton from './FollowButton';
+import { useSession } from '@/components/account/Session';
+import { useToday } from '@/components/calendar/RegBadge';
+import { EmailForm } from '@/components/account/SignIn';
+import FollowButton from '@/components/calendar/FollowButton';
 
 export default function Account({ races, buildDay }) {
   const { user, ready, follows, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();

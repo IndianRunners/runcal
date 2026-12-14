@@ -2,19 +2,11 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { useSession } from './Session';
-import { EmailForm } from './SignIn';
-import useHoneypot from './useHoneypot';
+import { useSession } from '@/components/account/Session';
+import { EmailForm } from '@/components/account/SignIn';
+import useHoneypot from '@/components/ui/useHoneypot';
 
 // "21.1K: 1500, 10K 1200" -> {"21.1K": 1500, "10K": 1200}
-function parseFees(text) {
-  const out = {};
-  for (const part of text.split(/[,;\n]/)) {
-    const m = /^\s*([\d.]+\s*K|[\w .]+?)\s*[:=-]?\s*₹?\s*([\d,]+)\s*$/i.exec(part);
-    if (m) out[m[1].replace(/\s+/g, '').toUpperCase()] = Number(m[2].replace(/,/g, ''));
-  }
-  return out;
-}
 
 const STATUS = { pending: 'In review', approved: 'Approved', rejected: 'Not approved' };
 
@@ -56,14 +48,14 @@ export default function SubmitForm({ races }) {
       row = { kind: 'new', payload: {
         name: f.name, city: f.city, state: f.state, organiser: f.organiser || null, official_url: f.official_url,
         date: f.date, distances: (f.distances || '').split(/[,\s]+/).filter(Boolean).map((d) => (/^\d+(\.\d+)?$/.test(d) ? `${d}K` : d.toUpperCase())),
-        entry_price: parseFees(f.fees || ''), registration_opens: f.opens || null, registration_closes: f.closes || null,
+        registration_opens: f.opens || null, registration_closes: f.closes || null,
         venue: f.venue || null, is_organiser: !!f.is_organiser, contact: f.contact || null } };
     } else {
       if (!race?.id) { say('Pick a race from the list.'); setBusy(false); return; }
       row = { kind: tab, race_id: race.id, payload: tab === 'claim'
         ? { role: f.role, contact: f.contact, proof_url: f.proof_url || null }
         : { date: f.edition_date, registration_opens: f.opens || null, registration_closes: f.closes || null,
-            entry_price: parseFees(f.fees || ''), results_url: f.results_url || null, note: f.note || null } };
+            results_url: f.results_url || null, note: f.note || null } };
     }
     const { error } = await supabase.from('submissions').insert(row);
     setBusy(false);
@@ -95,7 +87,6 @@ export default function SubmitForm({ races }) {
             </div>
             <label className="field"><span>Official page or registration link</span><input type="url" required placeholder="https://" value={f.official_url || ''} onChange={set('official_url')} /></label>
             <div className="form-grid">
-              <label className="field"><span>Entry fees <small>e.g. 21.1K: 1500, 10K: 1200</small></span><input value={f.fees || ''} onChange={set('fees')} /></label>
               <label className="field"><span>Start venue</span><input value={f.venue || ''} onChange={set('venue')} /></label>
               <label className="field"><span>Organiser</span><input value={f.organiser || ''} onChange={set('organiser')} /></label>
               <label className="field"><span>Contact phone or email</span><input value={f.contact || ''} onChange={set('contact')} /></label>
@@ -119,7 +110,6 @@ export default function SubmitForm({ races }) {
             ) : (
               <div className="form-grid">
                 <label className="field"><span>Edition date</span><input type="date" required value={f.edition_date || ''} onChange={set('edition_date')} /></label>
-                <label className="field"><span>Entry fees</span><input placeholder="21.1K: 1500" value={f.fees || ''} onChange={set('fees')} /></label>
                 <label className="field"><span>Registration opens</span><input type="date" value={f.opens || ''} onChange={set('opens')} /></label>
                 <label className="field"><span>Registration closes</span><input type="date" value={f.closes || ''} onChange={set('closes')} /></label>
                 <label className="field" style={{ gridColumn: '1 / -1' }}><span>Results link</span><input type="url" placeholder="https://" value={f.results_url || ''} onChange={set('results_url')} /></label>

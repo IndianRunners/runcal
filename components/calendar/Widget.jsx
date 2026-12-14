@@ -3,7 +3,7 @@
 // opens RunCal in a new tab, and the footer is the backlink.
 import { useSearchParams } from 'next/navigation';
 import { parts, shortDate } from '@/lib/dates';
-import RegBadge from './RegBadge';
+import RegBadge from '@/components/calendar/RegBadge';
 
 const SITE = 'https://runcal.link';
 

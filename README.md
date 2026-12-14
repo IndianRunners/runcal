@@ -2,15 +2,22 @@
 
 India's certified road races, every local race in your city, and a planner for your daily runs. **[runcal.link](https://runcal.link)**
 
+[![Database tests](https://github.com/IndianRunners/runcal/actions/workflows/db.yml/badge.svg)](https://github.com/IndianRunners/runcal/actions/workflows/db.yml)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-black)](LICENSE)
+
 ![The RunCal calendar](docs/screenshot-desktop.png)
+
+| Race page | Phone | Daily runs |
+| --- | --- | --- |
+| ![A race page](docs/screenshot-race.png) | ![The calendar on a phone](docs/screenshot-phone.png) | ![Daily runs](docs/screenshot-runs.png) |
 
 ## What it does
 
 - **Calendar.** The home page opens on flagship races: those with an AIMS-measured course or a
-  World Athletics label, each badge linking to the listing it was read from. *Near you* lists
-  every race in your city and remembers the city. Search, distance and "entries open" filters.
+  World Athletics label. *Near you* lists every race in your city and remembers the city. Each
+  race shows how many runners are going. Distance and "entries open" filters.
   Races with no announced date sit at the end as *date to be announced*, never at the top.
-- **Race pages.** Date, distances, fee, start times, cut-offs, the registration window, a live
+- **Race pages.** Date, distances, start times, cut-offs, the registration window, a live
   countdown, last edition's results, the organiser's link, and how many runners are going from
   each city. A finish-time calculator sets your pace against the published cut-offs.
   `SportsEvent` structured data on every dated race.
@@ -35,14 +42,14 @@ following a race, marking yourself going and daily runs are the only things that
 stylesheet is inlined in each page, phones get a tab bar and bottom sheets, and dark mode follows
 the device.
 
-- Next.js app router, statically exported, on Vercel's free tier.
-- Supabase Postgres in Mumbai (`ap-south-1`), free tier: Auth, row level security, `pg_cron`
+- Next.js app router, statically exported, on Vercel.
+- Supabase Postgres in Mumbai (`ap-south-1`): Auth, row level security, `pg_cron`
   and `pg_net` for the reminder emails.
 
 | Table | Holds |
 | --- | --- |
 | `races` | name, city, state, organiser, official link, certifications |
-| `race_editions` | date (null when TBA), distances, fees, cut-offs, registration window, results |
+| `race_editions` | date (null when TBA), distances, cut-offs, registration window, results |
 | `profiles` | display name, city, visibility |
 | `rsvps` | who is going, to which edition and distance |
 | `follows` | who wants deadline emails for which race |
@@ -57,9 +64,21 @@ the device.
 are not. Migrations are in `supabase/migrations/`; after pulling new ones run `supabase db push`,
 then `supabase/seed.sql`, then redeploy.
 
+## Where things are
+
+```
+app/            pages and routes (static export)
+components/     calendar · race · runs · account · organisers · ui
+lib/            dates, distances, the build-time catalogue, structured data, iCalendar
+data/           races.json, the checked-in source for the seed, and sources.md
+scripts/        build-data, seed-sql, sync-aims, vercel-config, indexnow
+supabase/       migrations, seed and a guide to the backend (supabase/README.md)
+tests/          database tests: access rules, reminders, daily runs
+```
+
 ## The data
 
-Every date, fee and registration window comes from an organiser page or a named public listing,
+Every date and registration window comes from an organiser page or a named public listing,
 read on 14 December 2026. `data/sources.md` records the URL behind each value. *Date to be
 announced* means the organiser has not published one, and a blank means nobody has published it.
 Nothing is estimated.
@@ -98,5 +117,7 @@ named in `robots.txt` so nothing is ambiguous.
 - Daily runs export to your calendar; they do not read from it, and there is no two-way Google
   Calendar sync.
 - No native app. The site installs to a phone's home screen.
+
+Corrections and new races are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT licence.

@@ -1,6 +1,6 @@
 // End-to-end deadline follow, on the local stack:
 //   email sign-in (magic link) -> follow a race -> daily job -> reminder email -> unsubscribe
-//   supabase start && supabase db reset && node scripts/test-reminders.mjs
+//   supabase start && supabase db reset && node tests/reminders.mjs
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
 

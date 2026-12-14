@@ -5,10 +5,10 @@ import { daysBetween, shortDate, regState, inDays } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { km } from '@/lib/distance';
 import { celebrate } from '@/lib/fx';
-import { useSession } from './Session';
-import { useToday } from './RegBadge';
-import { EmailForm, Sheet } from './SignIn';
-import Icon from './Icon';
+import { useSession } from '@/components/account/Session';
+import { useToday } from '@/components/calendar/RegBadge';
+import { EmailForm, Sheet } from '@/components/account/SignIn';
+import Icon from '@/components/ui/Icon';
 
 // Ticks down to the first start if the organiser published one, else to race day.
 export function Countdown({ date, buildDay, startTimes }) {

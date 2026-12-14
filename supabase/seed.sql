@@ -51,7 +51,7 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
 insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
 select id, '2027-01-03', 'confirmed', array['42.2K','32.2K','21.1K','10K']::text[], '{"10K":1450}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
-  null, null, 'The official site showed registration closed on 14 Dec 2026. 10K fee is ₹1,450 + GST.', null,
+  null, null, 'The official site showed registration closed on 14 Dec 2026.', null,
   'scheduled', 'https://thechennaimarathon.com', 'The Chennai Marathon', '2026-12-14'
 from public.races where slug = 'freshworks-chennai-marathon'
 on conflict (race_id, date) do update set distances = excluded.distances, entry_price = excluded.entry_price,
@@ -311,7 +311,7 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
 insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
 select id, '2027-02-14', 'confirmed', array['42.2K','21.1K']::text[], '{"42.2K":3500,"21.1K":2500}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
-  null, null, 'Race weekend is 13–14 Feb. Fees shown are for Indian residents.', null,
+  null, null, 'Race weekend is 13–14 Feb.', null,
   'scheduled', 'https://www.indiarunning.com/events/chandigarhfastmarathon-45849', 'IndiaRunning listing', '2026-12-14'
 from public.races where slug = 'chandigarh-fast-marathon'
 on conflict (race_id, date) do update set distances = excluded.distances, entry_price = excluded.entry_price,

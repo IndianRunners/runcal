@@ -3,7 +3,7 @@
 // a city, a distance or a section without loading anything.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Icon from './Icon';
+import Icon from '@/components/ui/Icon';
 
 export const openSearch = () => window.dispatchEvent(new Event('runcal:search'));
 

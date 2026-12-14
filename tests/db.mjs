@@ -1,5 +1,5 @@
 // Row level security and trigger tests, run against a local stack:
-//   supabase start && supabase db reset && node scripts/test-db.mjs
+//   supabase start && supabase db reset && node tests/db.mjs
 // Uses real Auth users and the REST API, the same path the browser takes.
 import { createClient } from '@supabase/supabase-js';
 
