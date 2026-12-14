@@ -281,6 +281,7 @@ export default function Runs({ cities }) {
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(null); // null, {} for new, or a run to edit
   const [signIn, setSignIn] = useState(false);
+  const [wantNew, setWantNew] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -307,6 +308,7 @@ export default function Runs({ cities }) {
     const p = new URLSearchParams(window.location.search);
     if (p.get('run')) setSel(p.get('run'));
     if (p.get('tab') === 'mine') setTab('mine');
+    if (p.get('new')) setWantNew(true);
   }, []);
   const show = (id) => {
     setSel(id);
@@ -319,6 +321,13 @@ export default function Runs({ cities }) {
   const openRows = useMemo(() => (open || []).filter((r) => (!city || r.city === city) && (when === 'all' || weekend(r.at) === (when === 'weekend'))), [open, city, when]);
   const known = sel ? [...mine, ...(open || [])].find((r) => r.id === sel) : null;
   const add = () => (user ? setForm({}) : setSignIn(true));
+
+  // Arrived from "Host a run": open the form, or sign-in first.
+  useEffect(() => {
+    if (!wantNew || !ready || off) return;
+    setWantNew(false);
+    if (user) setForm({}); else setSignIn(true);
+  }, [wantNew, ready, user, off]);
 
   if (!enabled || off) {
     return <div className="card card-pad"><p className="muted">Daily runs are being switched on. Check back soon.</p></div>;

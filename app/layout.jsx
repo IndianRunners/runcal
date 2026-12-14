@@ -10,8 +10,8 @@ const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-disp
 
 export const metadata = {
   metadataBase: new URL(SITE),
-  title: { default: 'RunCal · Indian race calendar and registration deadlines', template: '%s · RunCal' },
-  description: 'Every Indian running race in one calendar, with distances, cut-offs and the date registration closes. Follow a race and get an email before entries close.',
+  title: { default: 'RunCal · Indian race calendar: see who’s running, go together', template: '%s · RunCal' },
+  description: 'Every Indian running race in one calendar. See how many runners are going, say you’re going, host a run others can join, and share your season as one link.',
   openGraph: { siteName: 'RunCal', type: 'website', locale: 'en_IN' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   alternates: {

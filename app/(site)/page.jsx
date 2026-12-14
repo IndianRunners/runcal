@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import Calendar from '@/components/calendar/Calendar';
+import HomeRuns from '@/components/runs/HomeRuns';
+import Icon from '@/components/ui/Icon';
 import { upcoming, undated, cities, distances, row, BUILD_DAY } from '@/lib/catalog';
 import { itemList, ld } from '@/lib/seo';
 
@@ -9,9 +11,18 @@ export default function Home() {
     <main className="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={ld(itemList('Upcoming running races in India', upcoming))} />
       <div className="home-head">
-        <h1>Every Indian race, <em>in one calendar.</em></h1>
+        <h1>See who’s running. <em>Go together.</em></h1>
+        <p>Say you’re going to a race, host a run others can join, and share your whole season as one link.</p>
       </div>
-      <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} home />
+      <nav className="start" aria-label="Start here">
+        <a href="#races"><Icon name="users" size={20} /><span><b>I’m going</b><small>Pick a race, see who else is in</small></span></a>
+        <Link href="/runs/?new=1"><Icon name="route" size={20} /><span><b>Host a run</b><small>Daily or weekend, open to join</small></span></Link>
+        <Link href="/account/"><Icon name="share" size={20} /><span><b>Your page</b><small>One link to your races and runs</small></span></Link>
+      </nav>
+      <HomeRuns />
+      <div id="races">
+        <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} home />
+      </div>
       <nav className="browse" aria-label="Browse races">
         <h2>By city</h2>
         <p>{cities.filter((c) => c.count > 0).map((c) => <Link key={c.slug} href={`/city/${c.slug}/`}>{c.name}</Link>)}</p>

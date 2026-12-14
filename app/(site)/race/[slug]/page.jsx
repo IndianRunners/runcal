@@ -95,6 +95,8 @@ export default async function RacePage({ params }) {
             </div>
           </section>
 
+          <Going editionId={e?.id} distances={e?.distances || []} raceName={r.name} past={!e} />
+
           {hasDistTable && (
             <section className="card">
               <div className="tbl-wrap">
@@ -171,7 +173,6 @@ export default async function RacePage({ params }) {
               <ShareRace name={r.name} when={e?.date ? medDate(e.date) : ''} url={`${SITE}/race/${r.slug}/`} />
             </div>
           </section>
-          <Going editionId={e?.id} distances={e?.distances || []} raceName={r.name} past={!e} />
           {e && (
             <div className="mobile-bar">
               <FollowButton raceId={r.id} name={r.name} closes={e.registration_closes} />

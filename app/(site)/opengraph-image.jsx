@@ -14,9 +14,9 @@ export default function Image() {
           <div style={{ width: 40, height: 40, borderRadius: 10, background: '#df4f25', display: 'flex' }} />RunCal
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: 84, fontWeight: 800, letterSpacing: -3, lineHeight: 1.02 }}>
-          <span>Every Indian race,</span><span style={{ color: '#df4f25' }}>and the day entries close.</span>
+          <span>See who’s running.</span><span style={{ color: '#df4f25' }}>Go together.</span>
         </div>
-        <div style={{ fontSize: 32, color: '#444a52', display: 'flex' }}>{`${upcoming.length} upcoming races · follow one, get an email before registration closes`}</div>
+        <div style={{ fontSize: 32, color: '#444a52', display: 'flex' }}>{`${upcoming.length} Indian races · say you’re going · host a run others can join`}</div>
       </div>
     ),
     size,

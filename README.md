@@ -1,6 +1,6 @@
 # RunCal
 
-India's certified road races, every local race in your city, and a planner for your daily runs. **[runcal.link](https://runcal.link)**
+See who's running which Indian race, say you're going, host a run others can join, and share your season as one link. **[runcal.link](https://runcal.link)**
 
 [![Database tests](https://github.com/IndianRunners/runcal/actions/workflows/db.yml/badge.svg)](https://github.com/IndianRunners/runcal/actions/workflows/db.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-black)](LICENSE)
