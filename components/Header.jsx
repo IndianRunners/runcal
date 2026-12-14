@@ -4,12 +4,28 @@ import { usePathname } from 'next/navigation';
 import { useSession } from './Session';
 import { SignInButton } from './SignIn';
 import Icon from './Icon';
+import { openSearch } from './Palette';
 
 const NAV = [
-  ['/', 'Calendar'],
-  ['/deadlines/', 'Deadlines'],
-  ['/results/', 'Results'],
+  ['/', 'Calendar', 'cal'],
+  ['/runs/', 'Runs', 'route'],
+  ['/results/', 'Results', 'trophy'],
 ];
+
+// Phones get the same destinations as a bar under the thumb.
+export function TabBar() {
+  const path = usePathname();
+  const { user } = useSession();
+  const on = (href) => (href === '/' ? path === '/' || path.startsWith('/race/') || path.startsWith('/city/') || path.startsWith('/distance/') : path.startsWith(href));
+  return (
+    <nav className="tabbar" aria-label="Sections">
+      {NAV.map(([href, label, icon]) => (
+        <Link key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}><Icon name={icon} size={22} />{label}</Link>
+      ))}
+      <Link href="/account/" className={on('/account/') ? 'on' : ''}><Icon name="user" size={22} />{user ? 'You' : 'Sign in'}</Link>
+    </nav>
+  );
+}
 
 export default function Header() {
   const path = usePathname();
@@ -22,11 +38,14 @@ export default function Header() {
         </Link>
         <nav className="nav" aria-label="Main">
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className={path === href ? 'on' : ''}>{label}</Link>
+            <Link key={href} href={href} className={(href === '/' ? path === '/' : path.startsWith(href)) ? 'on' : ''}>{label}</Link>
           ))}
         </nav>
         <div className="top-actions">
-          <Link href="/submit/" className="btn small"><Icon name="plus" />Add your race</Link>
+          <button className="btn small ghost search-btn" onClick={openSearch} aria-label="Search races, cities and distances" title="Search ( / )">
+            <Icon name="search" /><span className="hide-sm">Search</span><kbd className="hide-sm">/</kbd>
+          </button>
+          <Link href="/submit/" className="btn small"><Icon name="plus" /><span>Add<span className="hide-sm"> your race</span></span></Link>
           {enabled && ready && (user
             ? <Link href="/account/" className="btn small icon-left"><Icon name="user" /><span className="hide-sm">Account</span></Link>
             : <SignInButton className="btn small dark" />)}

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import Calendar, { Deadlines } from '@/components/Calendar';
+import Calendar from '@/components/Calendar';
 import { cities, cityBySlug, upcoming, races, distances, row, BUILD_DAY } from '@/lib/catalog';
 import { itemList, crumbs, ld } from '@/lib/seo';
 
@@ -31,18 +31,13 @@ export default async function CityPage({ params }) {
         <h1>Running races in {c.name}</h1>
         <p>{rows.length ? `${rows.length} upcoming ${rows.length === 1 ? 'race' : 'races'}, with fees, cut-offs and registration deadlines.` : 'No upcoming race has a confirmed date yet.'}</p>
       </header>
-      <div className="race">
-        <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} lockCity={c.slug} />
-        <aside className="side">
-          <Deadlines rows={rows} buildDay={BUILD_DAY} title={`Deadlines in ${c.name}`} />
-          {past.length > 0 && (
-            <section className="rail-card">
-              <header className="rail-head"><h2>Date not announced</h2></header>
-              <ul className="plain">{past.map((r) => <li key={r.slug}><Link href={`/race/${r.slug}/`}>{r.name}</Link></li>)}</ul>
-            </section>
-          )}
-        </aside>
-      </div>
+      <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} lockCity={c.slug} />
+      {past.length > 0 && (
+        <section className="rail-card" style={{ marginTop: 16 }}>
+          <header className="rail-head"><h2>Date not announced</h2></header>
+          <ul className="plain">{past.map((r) => <li key={r.slug}><Link href={`/race/${r.slug}/`}>{r.name}</Link></li>)}</ul>
+        </section>
+      )}
     </main>
   );
 }

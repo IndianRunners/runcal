@@ -13,6 +13,11 @@
       ],
       "destination": "/blocked.txt",
       "permanent": false
+    },
+    {
+      "source": "/deadlines/",
+      "destination": "/",
+      "permanent": true
     }
   ],
   "headers": [

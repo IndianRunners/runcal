@@ -4,7 +4,7 @@ import { races, raceBySlug, upcoming, BUILD_DAY, SITE } from '@/lib/catalog';
 import { longDate, medDate, parts } from '@/lib/dates';
 import { inr, km } from '@/lib/distance';
 import FollowButton from '@/components/FollowButton';
-import { Countdown, RegTimeline, Going } from '@/components/RaceLive';
+import { Countdown, RegTimeline, Going, PaceCalc } from '@/components/RaceLive';
 import { RaceRow } from '@/components/Calendar';
 import Icon from '@/components/Icon';
 import { row } from '@/lib/catalog';
@@ -70,6 +70,11 @@ export default async function RacePage({ params }) {
             <h1>
               {r.name}
               {r.verified && <span className="badge-v" title="This race is managed by its organiser"><Icon name="badge" size={13} />Verified organiser</span>}
+              {r.certified.map((c) => (
+                <a key={c.body} className="badge-v cert-link" href={c.source_url} target="_blank" rel="noopener noreferrer" title="Open the certifying body's listing">
+                  <Icon name="badge" size={13} />{c.body}{c.label ? ` ${c.label}` : ''}
+                </a>
+              ))}
             </h1>
             <div className="race-meta">
               <span><Icon name="cal" />{longDate(e?.date || null)}</span>
@@ -108,6 +113,8 @@ export default async function RacePage({ params }) {
             </section>
           )}
 
+          {show && <PaceCalc distances={show.distances || []} cutoffs={show.cutoffs} />}
+
           <div className="two">
             <section className="card card-pad">
               <h2>Getting there</h2>
@@ -143,7 +150,7 @@ export default async function RacePage({ params }) {
 
         <aside className="side">
           <section className="card card-pad" style={{ display: 'grid', gap: 14 }}>
-            {e?.date && <Countdown date={e.date} buildDay={BUILD_DAY} />}
+            {e?.date && <Countdown date={e.date} buildDay={BUILD_DAY} startTimes={e.start_times} />}
             <div>
               <h2 style={{ marginBottom: 6 }}>Registration</h2>
               {e ? <RegTimeline ed={e} buildDay={BUILD_DAY} /> : <p className="muted">Opens when the organiser announces the next edition.</p>}

@@ -74,7 +74,7 @@ export function SessionProvider({ children }) {
   const sendLink = useCallback(async (email, pendingFollow) => {
     if (!supabase) return { error: { message: 'Accounts are not switched on for this build.' } };
     if (pendingFollow) localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow));
-    const redirect = window.location.origin + window.location.pathname;
+    const redirect = window.location.origin + window.location.pathname + window.location.search;
     return supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect } });
   }, []);
 
@@ -85,7 +85,7 @@ export function SessionProvider({ children }) {
     if (pendingFollow) localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow));
     return supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin + window.location.pathname, queryParams: { prompt: 'select_account' } },
+      options: { redirectTo: window.location.origin + window.location.pathname + window.location.search, queryParams: { prompt: 'select_account' } },
     });
   }, []);
 

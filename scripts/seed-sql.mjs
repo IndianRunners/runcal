@@ -15,11 +15,11 @@ const out = [
 ];
 for (const r of src.races) {
   out.push(
-    `insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url)
-values (${[r.slug, r.name, r.city, r.state, r.organiser, r.official_url, r.results_archive_url].map(q).join(', ')})
+    `insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications)
+values (${[r.slug, r.name, r.city, r.state, r.organiser, r.official_url, r.results_archive_url].map(q).join(', ')}, ${js(r.certified || [])})
 on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
   organiser = excluded.organiser, official_url = excluded.official_url,
-  results_archive_url = excluded.results_archive_url, updated_at = now();`
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, updated_at = now();`
   );
   for (const e of r.editions) {
     out.push(

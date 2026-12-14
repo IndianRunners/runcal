@@ -23,7 +23,7 @@ function group(rows) {
         id: r.race_id, slug: r.slug, name: r.name, city: r.city, state: r.state,
         organiser: r.organiser, official_url: r.official_url,
         results_archive_url: r.results_archive_url, verified: !!r.verified,
-        followers: r.followers || 0, editions: [],
+        followers: r.followers || 0, certified: r.certifications || [], editions: [],
       });
     }
     races.get(r.slug).editions.push({
@@ -45,7 +45,7 @@ function fromSeed(why) {
   const seed = JSON.parse(readFileSync(new URL('../data/races.json', import.meta.url)));
   console.warn(`build-data: ${why}; building from data/races.json`);
   return seed.races.map((r) => ({
-    id: null, verified: false, followers: 0, ...r,
+    id: null, verified: false, followers: 0, certified: [], ...r,
     editions: r.editions.map((e) => ({ id: null, results_url: null, verified_on: seed.verified_on, date_status: e.date ? 'confirmed' : 'tba', ...e })),
   }));
 }

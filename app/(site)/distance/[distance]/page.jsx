@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import Calendar, { Deadlines } from '@/components/Calendar';
+import Calendar from '@/components/Calendar';
 import { cities, distances, distanceBySlug, upcoming, row, BUILD_DAY } from '@/lib/catalog';
 import { itemList, crumbs, ld } from '@/lib/seo';
 
@@ -30,10 +30,7 @@ export default async function DistancePage({ params }) {
         <h1>{d.title} in India</h1>
         <p>{rows.length} upcoming, sorted by date. Other distances: {distances.filter((x) => x.slug !== d.slug && x.count).map((x, i) => <span key={x.slug}>{i ? ', ' : ''}<Link href={`/distance/${x.slug}/`} style={{ textDecoration: 'underline' }}>{x.title.toLowerCase()}</Link></span>)}.</p>
       </header>
-      <div className="race">
-        <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} lockDistance={d.slug} />
-        <aside className="side"><Deadlines rows={rows} buildDay={BUILD_DAY} /></aside>
-      </div>
+      <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} lockDistance={d.slug} />
     </main>
   );
 }

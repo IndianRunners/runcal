@@ -32,7 +32,7 @@ export default function Widget({ rows, buildDay }) {
       })}
       <div className="embed-foot">
         <span>Race calendar by <a href={`${SITE}/${utm}`} target="_blank" rel="noopener">RunCal</a></span>
-        <a href={`${SITE}/deadlines/${utm}`} target="_blank" rel="noopener">Deadlines</a>
+        <a href={`${SITE}/${utm}`} target="_blank" rel="noopener">All races</a>
       </div>
     </div>
   );

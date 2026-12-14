@@ -21,6 +21,9 @@ export const metadata = {
   },
   keywords: ['running races India', 'marathon calendar India', 'half marathon', '10K', 'race registration deadline', 'marathons 2027'],
   category: 'sports',
+  icons: { apple: '/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'RunCal', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
   // Search console verification, set in Vercel env when each console is set up.
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || undefined,
@@ -29,7 +32,13 @@ export const metadata = {
   },
 };
 
-export const viewport = { themeColor: '#f6f5f1', width: 'device-width', initialScale: 1 };
+export const viewport = {
+  width: 'device-width', initialScale: 1, viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f6f5f1' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e1012' },
+  ],
+};
 
 export default function RootLayout({ children }) {
   return (

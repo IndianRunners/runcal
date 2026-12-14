@@ -1,18 +1,26 @@
 # RunCal
 
-Every Indian race, and the day entries close. **[runcal.link](https://runcal.link)**
+India's certified road races, every local race in your city, and a planner for your daily runs. **[runcal.link](https://runcal.link)**
 
 ![The RunCal calendar](docs/screenshot-desktop.png)
 
 ## What it does
 
-- **Calendar.** Search, city and distance filters, an "entries open" filter, and a closing-soon
-  rail. Races with no announced date sit at the end as *date to be announced*, never at the top.
-- **Race pages.** Date, distances, fee, start times, cut-offs, the registration window with a
+- **Calendar.** The home page opens on flagship races: those with an AIMS-measured course or a
+  World Athletics label, each badge linking to the listing it was read from. *Near you* lists
+  every race in your city and remembers the city. Search, distance and "entries open" filters.
+  Races with no announced date sit at the end as *date to be announced*, never at the top.
+- **Race pages.** Date, distances, fee, start times, cut-offs, the registration window, a live
   countdown, last edition's results, the organiser's link, and how many runners are going from
-  each city. `SportsEvent` structured data on every dated race.
-- **Deadline reminders.** Follow a race and get an email when entries open and 7, 3 and 1 day
+  each city. A finish-time calculator sets your pace against the published cut-offs.
+  `SportsEvent` structured data on every dated race.
+- **Daily runs.** Plan your own runs, private by default. Open one and it becomes a group run
+  others can find, join and share: time, public meeting point, distance, pace, weekly repeat.
+  Joiners see first names; everyone else sees a count. A private calendar link keeps Apple,
+  Outlook or Google Calendar in step with your runs.
+- **Reminders.** Tap the bell on a race and get an email when entries open and 7, 3 and 1 day
   before they close. One click to unsubscribe.
+- **Quick search.** Press `/` or `Ctrl/⌘ K` to jump to a race, city or distance.
 - **Add to calendar.** An `.ics` per race and one for the whole calendar.
 - **Add a race.** Anyone can submit a race, claim a listing or send a correction. Everything
   goes to a review queue before it appears.
@@ -23,7 +31,9 @@ Every Indian race, and the day entries close. **[runcal.link](https://runcal.lin
 
 Static on purpose. `scripts/build-data.mjs` reads the `calendar` view from Supabase once at
 build time, and every page is prerendered HTML, so browsing never touches the database. Sign-in,
-following a race and marking yourself going are the only things that do.
+following a race, marking yourself going and daily runs are the only things that do. The
+stylesheet is inlined in each page, phones get a tab bar and bottom sheets, and dark mode follows
+the device.
 
 - Next.js app router, statically exported, on Vercel's free tier.
 - Supabase Postgres in Mumbai (`ap-south-1`), free tier: Auth, row level security, `pg_cron`
@@ -31,7 +41,7 @@ following a race and marking yourself going are the only things that do.
 
 | Table | Holds |
 | --- | --- |
-| `races` | name, city, state, organiser, official link |
+| `races` | name, city, state, organiser, official link, certifications |
 | `race_editions` | date (null when TBA), distances, fees, cut-offs, registration window, results |
 | `profiles` | display name, city, visibility |
 | `rsvps` | who is going, to which edition and distance |
@@ -39,9 +49,13 @@ following a race and marking yourself going are the only things that do.
 | `edition_city_counts` | going counts per city, kept exact by triggers |
 | `submissions` | submitted races, claims and corrections, awaiting review |
 | `deadline_notices` | which reminders have gone out, so nobody gets one twice |
+| `runs` | a run: time, place, distance, pace, weekly repeat, private or open |
+| `run_joins` | who joined an open run |
+| `calendar_tokens` | each runner's private calendar link |
 
 `calendar` is a view over races and editions. RLS is on every table: counts are public, names
-are not. Migrations are in `supabase/migrations/`.
+are not. Migrations are in `supabase/migrations/`; after pulling new ones run `supabase db push`,
+then `supabase/seed.sql`, then redeploy.
 
 ## The data
 
@@ -49,6 +63,11 @@ Every date, fee and registration window comes from an organiser page or a named 
 read on 14 December 2026. `data/sources.md` records the URL behind each value. *Date to be
 announced* means the organiser has not published one, and a blank means nobody has published it.
 Nothing is estimated.
+
+`node scripts/sync-aims.mjs` reads the AIMS calendar and reports Indian races missing from
+`data/races.json` and dates that differ. It writes nothing: a person checks the organiser's page
+first. World Athletics labels are the 2026 season's. The Athletics Federation of India's approved
+list stops at 2022, so no race carries an AFI entry.
 
 ## Run it
 
@@ -59,6 +78,8 @@ npm run dev      # http://localhost:3000, built from data/races.json if no datab
 
 With a local database (Docker): `supabase start`, `supabase db reset`, then copy `.env.example`
 to `.env.local` and fill in the two public values from `supabase status`.
+
+`npm run test:db` runs the row level security, reminder and daily-runs tests against it.
 
 `npm run seed:sql` regenerates `supabase/seed.sql` and `data/sources.md` from `data/races.json`.
 
@@ -74,6 +95,8 @@ named in `robots.txt` so nothing is ambiguous.
   sends nothing.
 - Results are links to the timing partner, not tables of times.
 - No organiser dashboard. Submissions are reviewed by hand.
-- No native app.
+- Daily runs export to your calendar; they do not read from it, and there is no two-way Google
+  Calendar sync.
+- No native app. The site installs to a phone's home screen.
 
 MIT licence.
