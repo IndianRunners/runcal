@@ -13,7 +13,8 @@ export default function Account({ races, buildDay }) {
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [pub, setPub] = useState(false);
-  useEffect(() => { setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); }, [profile]);
+  const [handle, setHandle] = useState('');
+  useEffect(() => { setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); setHandle(profile?.handle || ''); }, [profile]);
 
   if (!enabled) return <p className="muted">Accounts are not switched on for this build.</p>;
   if (!ready) return null;
@@ -56,14 +57,25 @@ export default function Account({ races, buildDay }) {
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();
-        const { error } = await saveProfile({ display_name: name.trim(), city: city.trim(), visibility: pub ? 'public' : 'private' });
-        say(error ? 'Name and city need 2 to 40 characters.' : 'Saved.');
+        const { error } = await saveProfile({ display_name: name.trim(), city: city.trim(), visibility: pub ? 'public' : 'private', handle: handle || null });
+        say(!error ? 'Saved.' : error.code === '23505' ? `@${handle} is taken. Try another.` : /handle/.test(error.message) ? 'A page name is 3 to 20 letters, digits or underscores.' : 'Name and city need 2 to 40 characters.');
       }}>
         <h2>Profile</h2>
         <div className="form-grid">
           <label className="field"><span>Name</span><input required minLength={2} maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>
           <label className="field"><span>City <small>counted on races you go to</small></span><input required minLength={2} maxLength={40} value={city} onChange={(e) => setCity(e.target.value)} /></label>
         </div>
+        <label className="field">
+          <span>Your page <small>optional. Shows your name, city, the races you are going to and your open runs. Leave empty to have no page.</small></span>
+          <span className="handle-in"><i>runcal.link/@</i><input maxLength={20} pattern="[a-z0-9_]{3,20}" placeholder="yourname" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} /></span>
+        </label>
+        {profile?.handle && (
+          <div className="btn-row">
+            <Link className="btn" href={`/runner/?h=${profile.handle}`}>Open my page</Link>
+            <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`My running calendar\nhttps://runcal.link/@${profile.handle}`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+          </div>
+        )}
         <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, only you can read your name and city.</span></label>
         <div className="btn-row">
           <button className="btn primary">Save</button>

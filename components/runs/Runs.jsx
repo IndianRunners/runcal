@@ -50,7 +50,7 @@ function RunRow({ r, onOpen }) {
   );
 }
 
-function RunList({ rows, onOpen, empty }) {
+export function RunList({ rows, onOpen, empty }) {
   const days = useMemo(() => {
     const m = new Map();
     for (const r of rows) { const k = dayKey(r.at); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
@@ -224,6 +224,7 @@ function RunDetail({ id, known, onClose, onEdit, onChanged }) {
         <div className="actions-2">
           {r.map_url ? <a className="btn" href={r.map_url} target="_blank" rel="noopener noreferrer"><Icon name="pin" />Map</a>
             : <button className="btn" onClick={download}><Icon name="cal" />Add to calendar</button>}
+          {r.visibility === 'open' && <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`${r.title}, ${longWhen(r.at)}\n${shareUrl(id)}`)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
           {r.visibility === 'open' ? <button className="btn" onClick={share}><Icon name="share" />Share</button>
             : <button className="btn" onClick={() => onEdit(r)}><Icon name="edit" />Edit</button>}
         </div>
@@ -276,6 +277,7 @@ export default function Runs({ cities }) {
   const [mine, setMine] = useState([]);
   const [off, setOff] = useState(false);
   const [city, setCity] = useState('');
+  const [when, setWhen] = useState('all');
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(null); // null, {} for new, or a run to edit
   const [signIn, setSignIn] = useState(false);
@@ -312,7 +314,9 @@ export default function Runs({ cities }) {
   };
 
   const openCities = useMemo(() => [...new Set((open || []).map((r) => r.city).filter(Boolean))].sort(), [open]);
-  const openRows = useMemo(() => (open || []).filter((r) => !city || r.city === city), [open, city]);
+  // Saturday or Sunday in India, whatever the visitor's own time zone.
+  const weekend = (t) => [0, 6].includes(new Date(t + 198e5).getUTCDay());
+  const openRows = useMemo(() => (open || []).filter((r) => (!city || r.city === city) && (when === 'all' || weekend(r.at) === (when === 'weekend'))), [open, city, when]);
   const known = sel ? [...mine, ...(open || [])].find((r) => r.id === sel) : null;
   const add = () => (user ? setForm({}) : setSignIn(true));
 
@@ -328,6 +332,13 @@ export default function Runs({ cities }) {
             <button role="tab" aria-selected={tab === 'open'} className={tab === 'open' ? 'on' : ''} onClick={() => setTab('open')}>Open runs</button>
             <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>My runs{mine.length > 0 && <span className="count">{mine.length}</span>}</button>
           </div>
+          {tab === 'open' && (
+            <div className="seg" role="group" aria-label="Days">
+              {[['all', 'Any day'], ['weekday', 'Weekdays'], ['weekend', 'Weekend']].map(([k, label]) => (
+                <button key={k} className={when === k ? 'on' : ''} aria-pressed={when === k} onClick={() => setWhen(k)}>{label}</button>
+              ))}
+            </div>
+          )}
           {tab === 'open' && openCities.length > 1 && (
             <select className="select" value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
               <option value="">All cities</option>
@@ -339,7 +350,7 @@ export default function Runs({ cities }) {
         <div className="list" role="tabpanel">
           {tab === 'open' && (open === null
             ? <div className="empty-state"><p>Loading runs…</p></div>
-            : <RunList rows={openRows} onOpen={show} empty={<><p>No open runs yet{city ? ` in ${city}` : ''}.</p><button className="btn small" onClick={add}>Host the first one</button></>} />)}
+            : <RunList rows={openRows} onOpen={show} empty={<><p>No open runs {when === 'weekend' ? 'this weekend' : when === 'weekday' ? 'on weekdays' : 'yet'}{city ? ` in ${city}` : ''}.</p><button className="btn small" onClick={add}>Host the first one</button></>} />)}
           {tab === 'mine' && (!user
             ? <div className="pad signin-inline"><EmailForm intro="Sign in to plan runs and link them to your calendar." /></div>
             : <RunList rows={mine} onOpen={show} empty={<><p>Nothing planned.</p><button className="btn small" onClick={add}>Add a run</button></>} />)}

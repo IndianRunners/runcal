@@ -20,6 +20,16 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    {
+      "source": "/@:handle",
+      "destination": "/runner/"
+    },
+    {
+      "source": "/@:handle/",
+      "destination": "/runner/"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

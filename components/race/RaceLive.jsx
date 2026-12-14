@@ -62,6 +62,10 @@ export function PaceCalc({ distances, cutoffs }) {
   useEffect(() => { const v = Number(localStorage.getItem(PACE_KEY)); if (v >= 180 && v <= 600) setPace(v); }, []);
   const rows = distances.map((d) => ({ d, km: km(d) })).filter((x) => x.km).sort((a, b) => b.km - a.km);
   if (!rows.length) return null;
+  const longest = rows[0].km;
+  const marks = [];
+  for (let k = 5; k < longest; k += 5) marks.push(k);
+  marks.push(longest);
   const change = (v) => { setPace(v); try { localStorage.setItem(PACE_KEY, String(v)); } catch {} };
   return (
     <section className="card card-pad pace">
@@ -85,7 +89,33 @@ export function PaceCalc({ distances, cutoffs }) {
           );
         })}
       </ul>
+      {marks.length > 1 && (
+        <details className="splits">
+          <summary>Even-pace splits</summary>
+          <ol>
+            {marks.map((k) => <li key={k}><span>{k === longest ? 'Finish' : `${k} km`}</span><b>{hms(pace * k)}</b></li>)}
+          </ol>
+        </details>
+      )}
     </section>
+  );
+}
+
+// WhatsApp is where Indian running groups plan their season.
+export function ShareRace({ name, when, url }) {
+  const { say } = useSession();
+  const text = `${name}${when ? `, ${when}` : ''}\n${url}`;
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: name, text: `${name}${when ? `, ${when}` : ''}`, url });
+      else { await navigator.clipboard.writeText(url); say('Link copied.'); }
+    } catch {}
+  };
+  return (
+    <div className="actions-2">
+      <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>
+      <button className="btn" onClick={share}><Icon name="share" />Share</button>
+    </div>
   );
 }
 

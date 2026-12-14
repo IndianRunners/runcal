@@ -165,6 +165,34 @@ for (let i = 0; i < 11; i++) {
 }
 ok(limited, 'runs are rate limited per runner');
 
+// Runner pages: public only once the runner picks a handle.
+r = await anon.rpc('runner_page', { p_handle: 'meera' });
+ok(!r.error && r.data === null, 'no page exists before a handle is chosen');
+r = await host.c.from('profiles').update({ handle: 'Me' }).eq('user_id', host.id);
+ok(!!r.error, 'a handle is 3 to 20 lowercase letters, digits or underscores');
+r = await host.c.from('profiles').update({ handle: 'admin' }).eq('user_id', host.id);
+ok(!!r.error, 'reserved handles are refused');
+r = await host.c.from('profiles').update({ handle: 'meera' }).eq('user_id', host.id);
+ok(!r.error, `a runner picks a handle ${r.error?.message || ''}`);
+r = await ann.c.from('profiles').update({ handle: 'meera' }).eq('user_id', ann.id);
+ok(!!r.error, 'a handle belongs to one runner');
+{
+  const ed = (await admin.from('race_editions').select('id, distances, race_id').gte('date', new Date().toISOString().slice(0, 10)).limit(1).single()).data;
+  await host.c.from('rsvps').insert({ user_id: host.id, edition_id: ed.id, distance: ed.distances[0] });
+  const wk = (await host.c.from('runs').insert({ title: 'Sunday hills', starts_at: inDays(4), city: 'Pune', meeting_point: 'Vetal Tekdi gate', visibility: 'open' }).select().single()).data;
+  r = await anon.rpc('runner_page', { p_handle: 'Meera' });
+  const pg = r.data;
+  ok(pg && pg.name === 'Meera Rao' && pg.city === 'Pune', 'anon reads the page by handle, any letter case');
+  ok(pg && pg.races.length === 1 && pg.races[0].distance === ed.distances[0], 'the page lists the races the runner is going to');
+  ok(pg && wk && pg.runs.some((x) => x.id === wk.id), 'and the open runs they host');
+  ok(pg && !pg.runs.some((x) => x.id === priv.id), 'never a private run');
+  ok(pg && !JSON.stringify(pg).includes(host.id), 'the page carries no user id');
+  await host.c.from('profiles').update({ handle: null }).eq('user_id', host.id);
+  r = await anon.rpc('runner_page', { p_handle: 'meera' });
+  ok(r.data === null, 'clearing the handle takes the page down');
+  await host.c.from('profiles').update({ handle: 'meera' }).eq('user_id', host.id);
+}
+
 // Deleting an account takes its runs and joins with it.
 await host.c.rpc('delete_my_account');
 r = await admin.from('runs').select('id').eq('host_id', host.id);
