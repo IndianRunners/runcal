@@ -10,9 +10,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2026-12-20', array['25K','10K','Ananda Run']::text[], '{"25K":2500,"10K":1400,"Ananda Run":499}'::jsonb, '{"25K":"4h 30m"}'::jsonb, '{"25K":"05:34","10K":"06:55","Ananda Run":"09:00"}'::jsonb, 'Indira Gandhi Sarani / Red Road',
+select id, '2026-12-20', 'confirmed', array['25K','10K','Ananda Run']::text[], '{"25K":2500,"10K":1400,"Ananda Run":499}'::jsonb, '{"25K":"4h 30m"}'::jsonb, '{"25K":"05:34","10K":"06:55","Ananda Run":"09:00"}'::jsonb, 'Indira Gandhi Sarani / Red Road',
   '2026-08-13', '2026-11-27', 'Or earlier when places fill. The organiser reports 25K entries closed.', null,
   'scheduled', 'https://tatasteelworld25k.procam.in/race-categories/25k-run/registration-dates', 'Procam, 25K registration dates', '2026-12-14'
 from public.races where slug = 'tata-steel-world-25k-kolkata'
@@ -29,9 +29,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-01-17', array['42.2K','21.1K','10K','Dream Run']::text[], '{"42.2K":5000,"21.1K":3500,"10K":2100,"Dream Run":1400}'::jsonb, '{"21.1K":"3h 30m","10K":"1h 30m"}'::jsonb, '{}'::jsonb, null,
+select id, '2027-01-17', 'confirmed', array['42.2K','21.1K','10K','Dream Run']::text[], '{"42.2K":5000,"21.1K":3500,"10K":2100,"Dream Run":1400}'::jsonb, '{"21.1K":"3h 30m","10K":"1h 30m"}'::jsonb, '{}'::jsonb, null,
   '2026-07-31', '2026-11-05', 'Marathon window. Half closed 18 Aug, 10K 11 Aug, Dream Run 13 Sep 2026, each or earlier when full.', null,
   'scheduled', 'https://tatamumbaimarathon.procam.in/race-categories/marathon/registration-date', 'Procam, marathon registration dates', '2026-12-14'
 from public.races where slug = 'tata-mumbai-marathon'
@@ -48,9 +48,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-01-03', array['42.2K','32.2K','21.1K','10K']::text[], '{"10K":1450}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-01-03', 'confirmed', array['42.2K','32.2K','21.1K','10K']::text[], '{"10K":1450}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, 'The official site showed registration closed on 14 Dec 2026. 10K fee is ₹1,450 + GST.', null,
   'scheduled', 'https://thechennaimarathon.com', 'The Chennai Marathon', '2026-12-14'
 from public.races where slug = 'freshworks-chennai-marathon'
@@ -67,9 +67,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-01-09', array['21.1K','10K','5K']::text[], '{"21.1K":400,"10K":300,"5K":150}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-01-09', 'confirmed', array['21.1K','10K','5K']::text[], '{"21.1K":400,"10K":300,"5K":150}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, '2026-12-15', null, null,
   'scheduled', 'https://odishabytes.com/5000-runners-expected-to-compete-in-tata-steel-kapilash-half-marathon-know-how-to-register/amp/', 'Odisha Bytes', '2026-12-14'
 from public.races where slug = 'tata-steel-kapilash-half-marathon'
@@ -86,9 +86,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-01-24', array['42.2K','21.1K','10K','5K']::text[], '{"42.2K":2350,"21.1K":1850,"10K":1350,"5K":600}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'SAG Ground, Campal',
+select id, '2027-01-24', 'confirmed', array['42.2K','21.1K','10K','5K']::text[], '{"42.2K":2350,"21.1K":1850,"10K":1350,"5K":600}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'SAG Ground, Campal',
   null, '2027-01-15', null, null,
   'scheduled', 'https://www.goamarathon.org', 'Goa Marathon', '2026-12-14'
 from public.races where slug = 'goa-marathon'
@@ -105,9 +105,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-01-31', array['21.1K','10K','5K']::text[], '{"21.1K":1770,"10K":1416,"5K":1062}'::jsonb, '{}'::jsonb, '{"21.1K":"05:00","10K":"06:00","5K":"07:00"}'::jsonb, 'PWD Ground',
+select id, '2027-01-31', 'confirmed', array['21.1K','10K','5K']::text[], '{"21.1K":1770,"10K":1416,"5K":1062}'::jsonb, '{}'::jsonb, '{"21.1K":"05:00","10K":"06:00","5K":"07:00"}'::jsonb, 'PWD Ground',
   null, '2027-01-27', null, null,
   'scheduled', 'https://www.greenmarathon.in/cities/pune', 'SBI Green Marathon, Pune', '2026-12-14'
 from public.races where slug = 'sbi-green-marathon-pune'
@@ -124,9 +124,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-01-31', array['21.1K','10K','5K']::text[], '{"from":1062}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-01-31', 'confirmed', array['21.1K','10K','5K']::text[], '{"from":1062}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://hellobanker.in/sbi-green-marathon-season-7-all-details/', 'Season 7 schedule; ticket page agrees on Sun 31 Jan', '2026-12-14'
 from public.races where slug = 'sbi-green-marathon-bengaluru'
@@ -143,9 +143,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2026-02-01', array['21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2026-02-01', 'confirmed', array['21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, 'https://alpharacingsolution.com/result/display/1407',
   'completed', 'https://alpharacingsolution.com/result/display/1407', 'Alpha Racing Solution results, Punekar HM 2026', '2026-12-14'
 from public.races where slug = 'punekar-half-marathon'
@@ -156,9 +156,9 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
   updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-07', array['21.1K','10K','5K']::text[], '{"21.1K":1500,"10K":1250,"5K":850}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'Kharadi',
+select id, '2027-02-07', 'confirmed', array['21.1K','10K','5K']::text[], '{"21.1K":1500,"10K":1250,"5K":850}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'Kharadi',
   null, '2027-01-31', null, null,
   'scheduled', 'https://alpharacingsolution.com/e/punekar-half-marathon-2027', 'Alpha Racing Solution event page', '2026-12-14'
 from public.races where slug = 'punekar-half-marathon'
@@ -175,9 +175,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-07', array['42.2K','21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-07', 'confirmed', array['42.2K','21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://vadodaramarathon.com', 'Vadodara Marathon', '2026-12-14'
 from public.races where slug = 'mg-vadodara-international-marathon'
@@ -194,9 +194,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-07', array['21.1K','10K','5K']::text[], '{"from":1062}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-07', 'confirmed', array['21.1K','10K','5K']::text[], '{"from":1062}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://hellobanker.in/sbi-green-marathon-season-7-all-details/', 'Season 7 schedule; ticket page agrees on Sun 7 Feb', '2026-12-14'
 from public.races where slug = 'sbi-green-marathon-ahmedabad'
@@ -213,9 +213,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-07', array['21.1K','10K','5K','2K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-07', 'confirmed', array['21.1K','10K','5K','2K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, '2027-01-15', null, null,
   'scheduled', 'https://www.orissapost.com/khordha-road-half-marathon-3-0-feb-7/', 'Orissa Post', '2026-12-14'
 from public.races where slug = 'khordha-road-half-marathon'
@@ -232,9 +232,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-14', array['42.2K','21.1K','10K','3K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-14', 'confirmed', array['42.2K','21.1K','10K','3K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://www.oneindia.com/in-the-news/federal-bank-kochi-marathon-2027-launched-vidarsha-vinod-honoured-012-8238107.html', 'OneIndia launch report', '2026-12-14'
 from public.races where slug = 'federal-bank-kochi-marathon'
@@ -251,9 +251,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-14', array['42.2K','21.1K','10K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-14', 'confirmed', array['42.2K','21.1K','10K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, '2026-12-31', 'Closes at 12 noon.', null,
   'scheduled', 'https://www.aurovillemarathon.com', 'Auroville Marathon', '2026-12-14'
 from public.races where slug = 'auroville-marathon'
@@ -270,9 +270,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-14', array['42.2K','21.1K','10K','6K','5K']::text[], '{"from":1180}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-14', 'confirmed', array['42.2K','21.1K','10K','6K','5K']::text[], '{"from":1180}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://www.district.in/events/au-jaipur-marathon-2027-buy-tickets', 'District ticket page', '2026-12-14'
 from public.races where slug = 'au-jaipur-marathon'
@@ -289,9 +289,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-14', array['21.1K','10K','5K']::text[], '{"from":1062}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-14', 'confirmed', array['21.1K','10K','5K']::text[], '{"from":1062}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://hellobanker.in/sbi-green-marathon-season-7-all-details/', 'Season 7 schedule; ticket page agrees on Sun 14 Feb', '2026-12-14'
 from public.races where slug = 'sbi-green-marathon-delhi'
@@ -308,9 +308,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-14', array['42.2K','21.1K']::text[], '{"42.2K":3500,"21.1K":2500}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-02-14', 'confirmed', array['42.2K','21.1K']::text[], '{"42.2K":3500,"21.1K":2500}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, 'Race weekend is 13–14 Feb. Fees shown are for Indian residents.', null,
   'scheduled', 'https://www.indiarunning.com/events/chandigarhfastmarathon-45849', 'IndiaRunning listing', '2026-12-14'
 from public.races where slug = 'chandigarh-fast-marathon'
@@ -327,9 +327,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-21', array['50K','35K']::text[], '{}'::jsonb, '{"50K":"8h","35K":"6h"}'::jsonb, '{"50K":"01:30","35K":"03:00"}'::jsonb, 'Start and finish about 1.3 km from Lonavala railway station',
+select id, '2027-02-21', 'confirmed', array['50K','35K']::text[], '{}'::jsonb, '{"50K":"8h","35K":"6h"}'::jsonb, '{"50K":"01:30","35K":"03:00"}'::jsonb, 'Start and finish about 1.3 km from Lonavala railway station',
   null, null, 'Organiser says registration for the 9th edition opens soon.', null,
   'scheduled', 'https://tataultra.com/race.html', 'Tata Ultra race details', '2026-12-14'
 from public.races where slug = 'tata-ultra-marathon'
@@ -346,9 +346,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-21', array['21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{"21.1K":"04:30"}'::jsonb, null,
+select id, '2027-02-21', 'confirmed', array['21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{"21.1K":"04:30"}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://www.district.in/events/namma-hejje-bengaluru-half-marathon-2027-first-edition-feb20-2027-buy-tickets', 'District ticket page', '2026-12-14'
 from public.races where slug = 'namma-hejje-bengaluru-half-marathon'
@@ -365,9 +365,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-02-28', array['42.2K','21.1K','10K','5K']::text[], '{}'::jsonb, '{"42.2K":"6h","21.1K":"3h 30m","10K":"1h 30m","5K":"1h"}'::jsonb, '{}'::jsonb, 'Jawaharlal Nehru Stadium',
+select id, '2027-02-28', 'confirmed', array['42.2K','21.1K','10K','5K']::text[], '{}'::jsonb, '{"42.2K":"6h","21.1K":"3h 30m","10K":"1h 30m","5K":"1h"}'::jsonb, '{}'::jsonb, 'Jawaharlal Nehru Stadium',
   null, null, 'Organiser: usually closes one month before race day, earlier if slots fill. 10K and 5K show as closed.', null,
   'scheduled', 'https://www.newdelhimarathon.com/', 'New Delhi Marathon', '2026-12-14'
 from public.races where slug = 'cognizant-new-delhi-marathon'
@@ -384,9 +384,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-03-14', array['21.1K','10K','5K','3K']::text[], '{"from":800}'::jsonb, '{}'::jsonb, '{"21.1K":"05:30"}'::jsonb, 'Dwarka',
+select id, '2027-03-14', 'confirmed', array['21.1K','10K','5K','3K']::text[], '{"from":800}'::jsonb, '{}'::jsonb, '{"21.1K":"05:30"}'::jsonb, 'Dwarka',
   null, null, null, null,
   'scheduled', 'https://www.district.in/events/chase-delhi-half-marathon-2027-mar14-2027-buy-tickets', 'District ticket page', '2026-12-14'
 from public.races where slug = 'chase-delhi-half-marathon'
@@ -403,9 +403,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2026-03-15', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2026-03-15', 'confirmed', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, 'Run as the Global Women''s Half Marathon.', 'https://alpharacingsolution.com/result/display/1447',
   'completed', 'https://alpharacingsolution.com/result/display/1447', 'Alpha Racing Solution results, GWHM 2026', '2026-12-14'
 from public.races where slug = 'pune-womens-half-marathon'
@@ -416,9 +416,9 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
   updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-03-21', array['21.1K','10K','5K','3K']::text[], '{"21.1K":1500,"10K":1300,"5K":800,"3K":600}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-03-21', 'confirmed', array['21.1K','10K','5K','3K']::text[], '{"21.1K":1500,"10K":1300,"5K":800,"3K":600}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, '2027-03-14', 'Processing charges and GST extra.', null,
   'scheduled', 'https://alpharacingsolution.com/buy/pwhm-2027', 'Alpha Racing Solution tickets', '2026-12-14'
 from public.races where slug = 'pune-womens-half-marathon'
@@ -435,9 +435,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-03-27', array['217K','160K','100K','50K']::text[], '{}'::jsonb, '{}'::jsonb, '{"217K":"16:00"}'::jsonb, null,
+select id, '2027-03-27', 'confirmed', array['217K','160K','100K','50K']::text[], '{}'::jsonb, '{}'::jsonb, '{"217K":"16:00"}'::jsonb, null,
   null, null, 'Runs 27–28 March.', null,
   'scheduled', 'https://thehellrace.com/the-hell-race/white-sand-ultra/', 'The Hell Race', '2026-12-14'
 from public.races where slug = 'white-sand-ultra'
@@ -454,9 +454,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-04-25', array['10K']::text[], '{}'::jsonb, '{"10K":"1h 30m"}'::jsonb, '{}'::jsonb, null,
+select id, '2027-04-25', 'confirmed', array['10K']::text[], '{}'::jsonb, '{"10K":"1h 30m"}'::jsonb, '{}'::jsonb, null,
   null, null, null, null,
   'scheduled', 'https://www.racesindia.com/races/tcs-world-10k-bengaluru/2027', 'RacesIndia listing', '2026-12-14'
 from public.races where slug = 'tcs-world-10k-bengaluru'
@@ -473,9 +473,9 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2026-08-30', array['42.2K','21.1K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2026-08-30', 'confirmed', array['42.2K','21.1K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, null, 'https://nmdchyderabadmarathon.com/results',
   'completed', 'https://nmdchyderabadmarathon.com/results', 'NMDC Hyderabad Marathon results', '2026-12-14'
 from public.races where slug = 'nmdc-hyderabad-marathon'
@@ -486,9 +486,9 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
   updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2027-08-28', array['42.2K','21.1K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+select id, '2027-08-28', 'confirmed', array['42.2K','21.1K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
   null, null, 'Date is from the AIMS calendar. The organiser has not published it.', null,
   'provisional', 'https://aims-worldrunning.org/races/10253.html', 'AIMS race listing', '2026-12-14'
 from public.races where slug = 'nmdc-hyderabad-marathon'
@@ -505,13 +505,26 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2026-12-06', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'Baburao Sanas Ground',
-  null, null, '40th edition. The 2027 date has not been announced.', null,
+select id, '2026-12-06', 'confirmed', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'Baburao Sanas Ground',
+  null, null, '40th edition.', null,
   'completed', 'https://www.marathonpune.com/', 'Pune International Marathon', '2026-12-14'
 from public.races where slug = 'pune-international-marathon'
 on conflict (race_id, date) do update set distances = excluded.distances, entry_price = excluded.entry_price,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
+  registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
+  registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, null, 'tba', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, null, null,
+  'scheduled', 'https://www.marathonpune.com/', 'Pune International Marathon', '2026-12-14'
+from public.races where slug = 'pune-international-marathon'
+on conflict (race_id) where date is null do update set distances = excluded.distances, entry_price = excluded.entry_price,
   cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
   registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
   registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
@@ -524,13 +537,26 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, updated_at = now();
 
-insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, '2026-09-06', array['21.1K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
-  null, null, 'The 2027 date has not been announced.', 'https://sportstimingsolutions.in/results?q=eyJlX25hbWUiOiJTYXRhcmEgSGlsbCBIYWxmIE1hcmF0aG9uIDIwMjYiLCJlX2lkIjo5NDIzMH0%3D',
+select id, '2026-09-06', 'confirmed', array['21.1K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, null, 'https://sportstimingsolutions.in/results?q=eyJlX25hbWUiOiJTYXRhcmEgSGlsbCBIYWxmIE1hcmF0aG9uIDIwMjYiLCJlX2lkIjo5NDIzMH0%3D',
   'completed', 'https://runsatara.com/editions', 'Satara Hill Half Marathon editions', '2026-12-14'
 from public.races where slug = 'satara-hill-half-marathon'
 on conflict (race_id, date) do update set distances = excluded.distances, entry_price = excluded.entry_price,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
+  registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
+  registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, null, 'tba', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, null, null,
+  'scheduled', 'https://runsatara.com/editions', 'Satara Hill Half Marathon editions', '2026-12-14'
+from public.races where slug = 'satara-hill-half-marathon'
+on conflict (race_id) where date is null do update set distances = excluded.distances, entry_price = excluded.entry_price,
   cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
   registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
   registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,

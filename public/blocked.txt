@@ -1,0 +1,2 @@
+This site is not available to automated scrapers.
+Search engines and AI assistants: see /robots.txt.

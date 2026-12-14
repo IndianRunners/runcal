@@ -35,7 +35,7 @@ language sql stable security definer set search_path = public as $$
   with due as (
     select e.id as edition_id, e.race_id, 'opens'::text as kind
     from race_editions e
-    where e.registration_opens = p_today and e.status <> 'cancelled' and e.date >= p_today
+    where e.registration_opens = p_today and e.status <> 'cancelled' and (e.date is null or e.date >= p_today)
     union all
     select e.id, e.race_id,
       case e.registration_closes - p_today when 7 then 'closes_7d' when 3 then 'closes_3d' else 'closes_1d' end
@@ -62,6 +62,7 @@ declare
   page text;
   unsub text;
   enroll text;
+  race_day text;
 begin
   select ra.name, ra.slug, ra.official_url, e.date, e.registration_closes, e.registration_opens,
          e.registration_note
@@ -79,10 +80,11 @@ begin
   page := site || '/race/' || r.slug || '/';
   unsub := site || '/unsubscribe/?t=' || p_token;
   enroll := coalesce(r.official_url, page);
+  race_day := coalesce(to_char(r.date, 'FMDay, FMDD Mon YYYY'), 'date to be announced');
 
   return jsonb_build_object(
     'subject', subject,
-    'text', lead || E'\n\nRace day: ' || to_char(r.date, 'FMDay, FMDD Mon YYYY') ||
+    'text', lead || E'\n\nRace day: ' || race_day ||
       coalesce(E'\n' || r.registration_note, '') ||
       E'\n\nRegister: ' || enroll || E'\nRace page: ' || page ||
       E'\n\nYou follow this race on RunCal. Stop these emails: ' || unsub,
@@ -90,7 +92,7 @@ begin
       '<div style="font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#14161a;max-width:520px">' ||
       '<p style="font-size:18px;font-weight:600;margin:0 0 12px">' || subject || '</p>' ||
       '<p style="margin:0 0 8px">' || lead || '</p>' ||
-      '<p style="margin:0 0 20px;color:#5b616b">Race day: ' || to_char(r.date, 'FMDay, FMDD Mon YYYY') ||
+      '<p style="margin:0 0 20px;color:#5b616b">Race day: ' || race_day ||
       coalesce('<br>' || r.registration_note, '') || '</p>' ||
       '<p style="margin:0 0 24px"><a href="' || enroll || '" style="background:#e4572e;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600">Register</a>' ||
       '&nbsp;&nbsp;<a href="' || page || '" style="color:#14161a">Race page</a></p>' ||

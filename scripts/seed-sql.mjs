@@ -23,13 +23,13 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   );
   for (const e of r.editions) {
     out.push(
-      `insert into public.race_editions (race_id, date, distances, entry_price, cutoffs, start_times, venue,
+      `insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, ${q(e.date)}, ${arr(e.distances)}, ${js(e.entry_price)}, ${js(e.cutoffs)}, ${js(e.start_times)}, ${q(e.venue)},
+select id, ${q(e.date)}, ${q(e.date ? 'confirmed' : 'tba')}, ${arr(e.distances)}, ${js(e.entry_price)}, ${js(e.cutoffs)}, ${js(e.start_times)}, ${q(e.venue)},
   ${q(e.registration_opens)}, ${q(e.registration_closes)}, ${q(e.registration_note)}, ${q(e.results_url)},
   ${q(e.status)}, ${q(e.source_url)}, ${q(e.source_label)}, ${q(src.verified_on)}
 from public.races where slug = ${q(r.slug)}
-on conflict (race_id, date) do update set distances = excluded.distances, entry_price = excluded.entry_price,
+on conflict ${e.date ? '(race_id, date)' : '(race_id) where date is null'} do update set distances = excluded.distances, entry_price = excluded.entry_price,
   cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
   registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
   registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
@@ -40,4 +40,17 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
 }
 out.push('commit;', '');
 writeFileSync(new URL('../supabase/seed.sql', import.meta.url), out.join('\n\n'));
+// data/sources.md: where every value came from, for people checking the data.
+const md = [
+  '# Where every value comes from', '',
+  `Generated from \`data/races.json\`. Each value was read from the source below on ${src.verified_on}.`,
+  'If a date moves, the organiser\'s page is right, not this file. A blank on the site means the value is not published.', '',
+];
+for (const r of src.races) {
+  md.push(`## ${r.name}`, '');
+  for (const e of r.editions) md.push(`- ${e.date || 'Next edition, date to be announced'} (${e.status}): ${e.source_label || ''} ${e.source_url || ''}`.trim());
+  for (const [k, v] of Object.entries(r.sources || {})) md.push(`- ${k}: ${v}`);
+  md.push('');
+}
+writeFileSync(new URL('../data/sources.md', import.meta.url), md.join('\n'));
 console.log(`seed.sql: ${src.races.length} races, ${src.races.reduce((n, r) => n + r.editions.length, 0)} editions`);

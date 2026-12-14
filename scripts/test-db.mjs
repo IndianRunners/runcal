@@ -31,6 +31,11 @@ const { data: cal } = await anon.from('calendar').select('*').eq('slug', 'goa-ma
 ok(cal && cal.date === '2027-01-24', 'anon reads the calendar view');
 const edition = cal.edition_id;
 
+const { data: ordered } = await anon.from('calendar').select('slug, date, date_status').order('date', { ascending: true, nullsFirst: false });
+const firstTba = ordered.findIndex((x) => x.date === null);
+ok(firstTba > 0 && ordered.slice(firstTba).every((x) => x.date === null && x.date_status === 'tba'), 'TBA editions sort after every dated edition');
+
+
 const { data: raceRow, error: claimedErr } = await anon.from('races').select('claimed_by').limit(1);
 ok(claimedErr || !raceRow, 'anon cannot read races.claimed_by');
 
@@ -114,6 +119,23 @@ r = await b.c.from('submissions').insert({ kind: 'new', payload: {
 r = await a.c.rpc('approve_submission', { p_id: r.data.id });
 const { data: newRace } = await anon.from('calendar').select('slug, verified, distances').eq('slug', 'test-city-10k').single();
 ok(newRace && newRace.verified && newRace.distances.length === 2, 'approved new race lands in the calendar, verified');
+
+// Spam guards
+r = await a.c.from('profiles').update({ display_name: 'Cheap pills www.spam.example' }).eq('user_id', a.id).select();
+ok(!!r.error, 'a link in a display name is rejected');
+let limited = false;
+for (let i = 0; i < 6; i++) {
+  const x = await b.c.from('submissions').insert({ kind: 'claim', race_id: cal.race_id, payload: { role: 'spam ' + i } });
+  if (x.error && /too many/.test(x.error.message)) limited = true;
+}
+ok(limited, 'submissions are rate limited per account');
+r = await anon.rpc('trap_hit', { p_user_agent: 'BadBot/1.0' });
+ok(!r.error, 'the crawler trap logs a hit');
+const { data: trapsAnon } = await anon.from('bot_traps').select('*');
+ok(!trapsAnon || trapsAnon.length === 0, 'anon cannot read the trap log');
+const { data: trapsAdmin } = await a.c.from('bot_traps').select('*');
+ok(trapsAdmin?.[0]?.user_agent === 'BadBot/1.0', 'admin sees trapped user agents');
+await admin.from('bot_traps').delete().neq('hits', -1);
 
 // clean up the test race so the build does not pick it up
 await admin.from('races').delete().eq('slug', 'test-city-10k');

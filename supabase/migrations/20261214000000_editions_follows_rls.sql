@@ -49,7 +49,9 @@ alter table public.races add constraint races_slug_format
 create table public.race_editions (
   id uuid primary key default gen_random_uuid(),
   race_id uuid not null references public.races(id) on delete cascade,
-  date date not null,
+  -- null while the organiser has not announced it (date_status = 'tba').
+  date date,
+  date_status text not null default 'confirmed' check (date_status in ('confirmed', 'tba')),
   distances text[] not null default '{}',
   -- Entry price in INR keyed by distance label, e.g. {"42.2K": 2350}. Only real numbers.
   entry_price jsonb not null default '{}'::jsonb,
@@ -75,19 +77,27 @@ create table public.race_editions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (race_id, date),
+  check ((date_status = 'tba') = (date is null)),
   check (registration_closes is null or registration_opens is null
          or registration_closes >= registration_opens)
 );
-create index race_editions_date_idx on public.race_editions (date);
+create index race_editions_date_idx on public.race_editions (date asc nulls last);
+-- At most one undated edition per race.
+create unique index race_editions_one_tba on public.race_editions (race_id) where date is null;
 create index race_editions_closes_idx on public.race_editions (registration_closes)
   where registration_closes is not null;
 
 -- Move the baseline's per-race date into an edition, then drop it from races.
-insert into public.race_editions (race_id, date, distances, source_url)
-select id, race_date, distances, source_url from public.races;
+-- A 'tba' race becomes an undated edition, so it stays on the calendar.
+insert into public.race_editions (race_id, date, date_status, distances, source_url)
+select id, case when date_status = 'tba' then null else race_date end,
+       case when date_status = 'tba' or race_date is null then 'tba' else 'confirmed' end,
+       distances, source_url
+from public.races;
 
 alter table public.races
   drop column race_date,
+  drop column date_status,
   drop column distances,
   drop column source_url;
 
@@ -379,7 +389,7 @@ create or replace view public.calendar as
 select
   r.id as race_id, r.slug, r.name, r.city, r.state, r.organiser, r.official_url,
   r.results_archive_url, (r.claimed_by is not null) as verified, r.followers,
-  e.id as edition_id, e.date, e.distances, e.entry_price, e.cutoffs, e.start_times,
+  e.id as edition_id, e.date, e.date_status, e.distances, e.entry_price, e.cutoffs, e.start_times,
   e.venue, e.registration_opens, e.registration_closes, e.registration_note, e.results_url, e.status,
   e.source_url, e.source_label, e.verified_on
 from public.races r

@@ -1,0 +1,36 @@
+// Writes vercel.json from lib/bots.js so the edge block list and robots.txt agree.
+// Run after editing the bot lists: node scripts/vercel-config.mjs
+import { writeFileSync } from 'node:fs';
+import { BLOCKED, PRIVATE } from '../lib/bots.js';
+
+const ua = `(?i).*(${BLOCKED.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')).join('|')}).*`;
+const config = {
+  $schema: 'https://openapi.vercel.sh/vercel.json',
+  trailingSlash: true,
+  // Redirects run before static files, so a blocked crawler never reaches a page.
+  redirects: [
+    { source: '/:path((?!blocked\\.txt).*)', has: [{ type: 'header', key: 'user-agent', value: ua }], destination: '/blocked.txt', permanent: false },
+  ],
+  headers: [
+    {
+      source: '/(.*)',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
+        { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      ],
+    },
+    // The widget is meant to be framed by other sites.
+    { source: '/widget/(.*)', headers: [{ key: 'X-Frame-Options', value: 'ALLOWALL' }, { key: 'Content-Security-Policy', value: 'frame-ancestors *' }] },
+    ...PRIVATE.map((p) => ({ source: `${p}(.*)`, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] })),
+    { source: '/(.*).ics', headers: [{ key: 'Content-Type', value: 'text/calendar; charset=utf-8' }, { key: 'Cache-Control', value: 'public, max-age=3600' }] },
+    { source: '/:path*/opengraph-image-:hash', headers: [{ key: 'Content-Type', value: 'image/png' }] },
+    { source: '/opengraph-image-:hash', headers: [{ key: 'Content-Type', value: 'image/png' }] },
+    { source: '/llms(.*).txt', headers: [{ key: 'Content-Type', value: 'text/plain; charset=utf-8' }] },
+    { source: '/widget.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }, { key: 'Access-Control-Allow-Origin', value: '*' }] },
+  ],
+};
+writeFileSync(new URL('../vercel.json', import.meta.url), JSON.stringify(config, null, 2) + '\n');
+console.log('vercel.json written,', BLOCKED.length, 'blocked agents');

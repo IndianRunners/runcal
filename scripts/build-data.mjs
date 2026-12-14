@@ -1,0 +1,59 @@
+// Build step: read the calendar from Supabase once and write it to JSON.
+// Every page is rendered from that file, so browsing never touches the database.
+//
+// NEXT_PUBLIC_SUPABASE_URL + NEXT_PUBLIC_SUPABASE_ANON_KEY  -> read the `calendar` view
+// neither set (local work without a database)             -> read data/races.json
+// RUNCAL_REQUIRE_DB=1 makes a missing database a build failure.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const out = new URL('../data/generated/calendar.json', import.meta.url);
+mkdirSync(new URL('../data/generated/', import.meta.url), { recursive: true });
+
+function group(rows) {
+  const races = new Map();
+  for (const r of rows) {
+    if (!races.has(r.slug)) {
+      races.set(r.slug, {
+        id: r.race_id, slug: r.slug, name: r.name, city: r.city, state: r.state,
+        organiser: r.organiser, official_url: r.official_url,
+        results_archive_url: r.results_archive_url, verified: !!r.verified,
+        followers: r.followers || 0, editions: [],
+      });
+    }
+    races.get(r.slug).editions.push({
+      id: r.edition_id, date: r.date, date_status: r.date_status || (r.date ? 'confirmed' : 'tba'), distances: r.distances || [], entry_price: r.entry_price || {},
+      cutoffs: r.cutoffs || {}, start_times: r.start_times || {}, venue: r.venue,
+      registration_opens: r.registration_opens, registration_closes: r.registration_closes,
+      registration_note: r.registration_note, results_url: r.results_url || null, status: r.status,
+      source_url: r.source_url, source_label: r.source_label, verified_on: r.verified_on,
+    });
+  }
+  // Undated editions last: a 'tba' edition is the next one, after any dated history.
+  const byDate = (a, b) => (a.date === b.date ? 0 : a.date === null ? 1 : b.date === null ? -1 : a.date.localeCompare(b.date));
+  for (const r of races.values()) r.editions.sort(byDate);
+  return [...races.values()];
+}
+
+let races, source;
+if (url && key) {
+  const res = await fetch(`${url}/rest/v1/calendar?select=*&order=date.asc.nullslast,name`, {
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  if (!res.ok) throw new Error(`Supabase calendar read failed: ${res.status} ${await res.text()}`);
+  races = group(await res.json());
+  source = 'supabase';
+} else {
+  if (process.env.RUNCAL_REQUIRE_DB === '1') throw new Error('RUNCAL_REQUIRE_DB is set but Supabase env vars are missing');
+  const seed = JSON.parse(readFileSync(new URL('../data/races.json', import.meta.url)));
+  races = seed.races.map((r) => ({
+    id: null, verified: false, followers: 0, ...r,
+    editions: r.editions.map((e) => ({ id: null, results_url: null, verified_on: seed.verified_on, date_status: e.date ? 'confirmed' : 'tba', ...e })),
+  }));
+  source = 'seed';
+  console.warn('build-data: Supabase env not set, building from data/races.json');
+}
+
+writeFileSync(out, JSON.stringify({ built_at: new Date().toISOString(), source, races }, null, 1));
+console.log(`build-data: ${races.length} races from ${source}`);

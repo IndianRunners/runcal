@@ -5,3 +5,7 @@ out/
 npm-debug.log*
 .vercel
 *.tsbuildinfo
+data/generated/
+.env*.local
+supabase/.temp/
+!.env.example
