@@ -29,8 +29,8 @@ const config = {
     { source: '/widget/(.*)', headers: [{ key: 'X-Frame-Options', value: 'ALLOWALL' }, { key: 'Content-Security-Policy', value: 'frame-ancestors *' }] },
     ...PRIVATE.map((p) => ({ source: `${p}(.*)`, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] })),
     { source: '/(.*).ics', headers: [{ key: 'Content-Type', value: 'text/calendar; charset=utf-8' }, { key: 'Cache-Control', value: 'public, max-age=3600' }] },
-    { source: '/:path*/opengraph-image-:hash', headers: [{ key: 'Content-Type', value: 'image/png' }] },
-    { source: '/opengraph-image-:hash', headers: [{ key: 'Content-Type', value: 'image/png' }] },
+    // Preview images have no file extension, and are reached with a trailing slash.
+    { source: '/(.*)opengraph-image-(.*)', headers: [{ key: 'Content-Type', value: 'image/png' }, { key: 'Cache-Control', value: 'public, max-age=86400' }] },
     { source: '/llms(.*).txt', headers: [{ key: 'Content-Type', value: 'text/plain; charset=utf-8' }] },
     { source: '/widget.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }, { key: 'Access-Control-Allow-Origin', value: '*' }] },
   ],
