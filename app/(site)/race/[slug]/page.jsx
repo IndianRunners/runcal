@@ -1,0 +1,180 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { races, raceBySlug, upcoming, BUILD_DAY, SITE } from '@/lib/catalog';
+import { longDate, medDate, parts } from '@/lib/dates';
+import { inr, km } from '@/lib/distance';
+import FollowButton from '@/components/FollowButton';
+import { Countdown, RegTimeline, Going } from '@/components/RaceLive';
+import { RaceRow } from '@/components/Calendar';
+import Icon from '@/components/Icon';
+import { row } from '@/lib/catalog';
+import { eventLd, crumbs, ld } from '@/lib/seo';
+
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return races.map((r) => ({ slug: r.slug }));
+}
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const r = raceBySlug(slug);
+  if (!r) return {};
+  const e = r.next || r.last;
+  const when = medDate(r.next?.date || null);
+  const desc = [
+    `${r.name}, ${r.city}.`,
+    `${when}.`,
+    e?.distances?.length ? `${e.distances.join(', ')}.` : '',
+    r.next?.registration_closes ? `Entries close ${medDate(r.next.registration_closes)}.` : '',
+    'Fees, cut-offs, registration dates and results.',
+  ].filter(Boolean).join(' ');
+  return {
+    title: r.next?.date ? `${r.name} ${parts(r.next.date).year}: date, registration, fees` : `${r.name}: next date, registration, results`,
+    description: desc,
+    alternates: { canonical: `/race/${r.slug}/` },
+    openGraph: { title: r.name, description: desc, url: `/race/${r.slug}/` },
+  };
+}
+
+const order = (d) => { const k = km(d); return k === null ? -1 : k; };
+
+export default async function RacePage({ params }) {
+  const { slug } = await params;
+  const r = raceBySlug(slug);
+  if (!r) notFound();
+  const e = r.next;
+  const last = r.last;
+  const show = e || last;
+  const dists = [...(show?.distances || [])].sort((a, b) => order(b) - order(a));
+  const hasDistTable = dists.length > 0 && dists.some((d) => show.entry_price?.[d] || show.cutoffs?.[d] || show.start_times?.[d]);
+  const where = [show?.venue, r.city, r.state].filter(Boolean).join(', ');
+  const mapQ = encodeURIComponent([show?.venue, r.city, r.state, 'India'].filter(Boolean).join(', '));
+  const nearby = upcoming.filter((x) => x.slug !== r.slug && x.citySlug === r.citySlug).slice(0, 3);
+  const event = eventLd(r);
+  const gcal = e?.date ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(r.name)}&dates=${e.date.replace(/-/g, '')}/${e.date.replace(/-/g, '')}&location=${mapQ}&details=${encodeURIComponent(`${SITE}/race/${r.slug}/`)}` : null;
+  const lastResults = last?.results_url || r.results_archive_url;
+
+  return (
+    <main className="page">
+      {event && <script type="application/ld+json" dangerouslySetInnerHTML={ld({ '@context': 'https://schema.org', ...event })} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={ld(crumbs([['Calendar', '/'], [r.city, `/city/${r.citySlug}/`], [r.name, `/race/${r.slug}/`]]))} />
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <Link href="/">Calendar</Link><span>/</span>
+        <Link href={`/city/${r.citySlug}/`}>{r.city}</Link><span>/</span>
+        <span>{r.name}</span>
+      </nav>
+
+      <div className="race" style={{ marginTop: 10 }}>
+        <div className="race-main">
+          <section className="card race-hero">
+            <h1>
+              {r.name}
+              {r.verified && <span className="badge-v" title="This race is managed by its organiser"><Icon name="badge" size={13} />Verified organiser</span>}
+            </h1>
+            <div className="race-meta">
+              <span><Icon name="cal" />{longDate(e?.date || null)}</span>
+              <span><Icon name="pin" />{where}</span>
+              {r.organiser && <span><Icon name="users" />{r.organiser}</span>}
+            </div>
+            {e?.status === 'provisional' && <p className="note">Provisional date. {e.registration_note}</p>}
+            {(!e || !e.date) && last?.registration_note && <p className="note">Last edition: {last.registration_note}</p>}
+            <div className="facts-wrap">
+              <dl className="facts">
+                <div className="fact"><dt>Race day</dt><dd>{e?.date ? medDate(e.date) : 'To be announced'}</dd></div>
+                <div className="fact"><dt>Distances</dt><dd>{dists.length ? dists.join(' · ') : '—'}</dd></div>
+                <div className="fact"><dt>Entry from</dt><dd>{(() => { const v = Object.values(show?.entry_price || {}); return v.length ? inr(Math.min(...v)) : '—'; })()}</dd></div>
+                <div className="fact"><dt>Entries close</dt><dd>{e?.registration_closes ? medDate(e.registration_closes) : '—'}</dd></div>
+              </dl>
+            </div>
+          </section>
+
+          {hasDistTable && (
+            <section className="card">
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead><tr><th>Distance</th><th className="num">Entry fee</th><th>Start</th><th>Cut-off</th></tr></thead>
+                  <tbody>
+                    {dists.map((d) => (
+                      <tr key={d}>
+                        <td>{d}</td>
+                        <td className="num">{show.entry_price?.[d] ? inr(show.entry_price[d]) : '—'}</td>
+                        <td>{show.start_times?.[d] || '—'}</td>
+                        <td>{show.cutoffs?.[d] || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          <div className="two">
+            <section className="card card-pad">
+              <h2>Getting there</h2>
+              <dl className="kv" style={{ marginBottom: 12 }}>
+                <dt>Start</dt><dd>{show?.venue || 'Venue not published yet'}</dd>
+                <dt>City</dt><dd>{r.city}, {r.state}</dd>
+              </dl>
+              <div className="btn-row">
+                <a className="btn" href={`https://www.google.com/maps/dir/?api=1&destination=${mapQ}`} target="_blank" rel="noopener"><Icon name="route" />Directions</a>
+                <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`hotels near ${[show?.venue, r.city].filter(Boolean).join(', ')}`)}`} target="_blank" rel="noopener">Stays nearby</a>
+              </div>
+            </section>
+            <section className="card card-pad">
+              <h2>Results</h2>
+              {last ? (
+                <dl className="kv" style={{ marginBottom: 12 }}>
+                  <dt>Last edition</dt><dd>{medDate(last.date)}</dd>
+                </dl>
+              ) : <p className="muted" style={{ marginBottom: 12 }}>{lastResults ? 'Past editions on the organiser’s results page.' : 'No results published for a past edition yet.'}</p>}
+              {lastResults && (
+                <a className="btn" href={lastResults} target="_blank" rel="noopener"><Icon name="trophy" />{last?.results_url ? `${parts(last.date).year} results` : 'Results archive'}</a>
+              )}
+            </section>
+          </div>
+
+          {nearby.length > 0 && (
+            <section className="card cal static">
+              <h3 className="month-head">Also in {r.city}</h3>
+              <div className="list">{nearby.map((x) => <RaceRow key={x.slug} r={row(x)} buildDay={BUILD_DAY} showCity={false} />)}</div>
+            </section>
+          )}
+        </div>
+
+        <aside className="side">
+          <section className="card card-pad" style={{ display: 'grid', gap: 14 }}>
+            {e?.date && <Countdown date={e.date} buildDay={BUILD_DAY} />}
+            <div>
+              <h2 style={{ marginBottom: 6 }}>Registration</h2>
+              {e ? <RegTimeline ed={e} buildDay={BUILD_DAY} /> : <p className="muted">Opens when the organiser announces the next edition.</p>}
+              {e?.registration_note && e.status !== 'provisional' && <p className="note" style={{ marginTop: 10 }}>{e.registration_note}</p>}
+            </div>
+            <div className="actions">
+              <FollowButton raceId={r.id} name={r.name} closes={e?.registration_closes} />
+              {r.official_url && <a className="btn dark" href={r.official_url} target="_blank" rel="noopener">Official site<Icon name="ext" size={14} /></a>}
+              {e?.date && (
+                <div className="actions-2">
+                  <a className="btn" href={`/race/${r.slug}/calendar.ics`} download={`${r.slug}.ics`}><Icon name="cal" />Calendar</a>
+                  <a className="btn" href={gcal} target="_blank" rel="noopener">Google Cal</a>
+                </div>
+              )}
+            </div>
+          </section>
+          <Going editionId={e?.id} distances={e?.distances || []} raceName={r.name} past={!e} />
+          {e && (
+            <div className="mobile-bar">
+              <FollowButton raceId={r.id} name={r.name} closes={e.registration_closes} />
+              {r.official_url && <a className="btn dark" href={r.official_url} target="_blank" rel="noopener">Official site</a>}
+            </div>
+          )}
+          {show?.source_url && (
+            <p className="src">
+              Details checked {show.verified_on ? medDate(show.verified_on) : ''} against <a href={show.source_url} target="_blank" rel="noopener">{show.source_label || 'the source'}</a>.
+              {' '}<Link href={`/submit/?race=${r.slug}`}>Correct or claim this race</Link>
+            </p>
+          )}
+        </aside>
+      </div>
+    </main>
+  );
+}

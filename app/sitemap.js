@@ -1,42 +1,19 @@
-import { races } from '@/lib/data';
-import { absolute, citiesIndex, distancesIndex } from '@/lib/site';
+import { races, cities, distances, SITE, BUILT_AT } from '@/lib/catalog';
 
 export const dynamic = 'force-static';
 
 export default function sitemap() {
-  const lastModified = new Date();
-
+  const lastModified = BUILT_AT;
   return [
-    { url: absolute('/'), lastModified, changeFrequency: 'weekly', priority: 1 },
-    ...races.map((race) => ({
-      url: absolute(`/race/${race.slug}/`),
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    })),
-    ...citiesIndex().map((city) => ({
-      url: absolute(`/city/${city.slug}/`),
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    })),
-    {
-      url: absolute('/privacy/'),
-      lastModified,
-      changeFrequency: 'yearly',
-      priority: 0.2,
-    },
-    {
-      url: absolute('/terms/'),
-      lastModified,
-      changeFrequency: 'yearly',
-      priority: 0.2,
-    },
-    ...distancesIndex().map((distance) => ({
-      url: absolute(`/distance/${distance.slug}/`),
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    })),
+    { url: `${SITE}/`, lastModified, changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE}/deadlines/`, lastModified, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE}/results/`, lastModified, changeFrequency: 'weekly', priority: 0.5 },
+    { url: `${SITE}/submit/`, lastModified, changeFrequency: 'monthly', priority: 0.4 },
+    { url: `${SITE}/privacy/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE}/terms/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE}/embed/`, lastModified, changeFrequency: 'monthly', priority: 0.3 },
+    ...races.map((r) => ({ url: `${SITE}/race/${r.slug}/`, lastModified, changeFrequency: 'weekly', priority: r.next ? 0.8 : 0.5 })),
+    ...cities.map((c) => ({ url: `${SITE}/city/${c.slug}/`, lastModified, changeFrequency: 'weekly', priority: 0.7 })),
+    ...distances.filter((d) => d.count).map((d) => ({ url: `${SITE}/distance/${d.slug}/`, lastModified, changeFrequency: 'weekly', priority: 0.7 })),
   ];
 }

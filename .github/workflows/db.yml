@@ -1,0 +1,23 @@
+# Applies every migration to a fresh local Supabase and runs the RLS,
+# trigger, spam-guard and deadline-reminder tests.
+name: Database tests
+on:
+  push:
+    paths: ['supabase/**', 'scripts/test-*.mjs', 'data/races.json']
+  pull_request:
+    paths: ['supabase/**', 'scripts/test-*.mjs', 'data/races.json']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+      - run: supabase start -x studio,imgproxy,vector,logflare,realtime,storage-api,supavisor,postgres-meta,edge-runtime
+      - name: Run tests
+        run: |
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          export SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          npm run test:db

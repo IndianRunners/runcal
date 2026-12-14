@@ -1,37 +1,18 @@
-import { SITE_URL } from '@/lib/site';
+import { SITE } from '@/lib/catalog';
+import { SEARCH, AI, BLOCKED, PRIVATE } from '@/lib/bots';
 
 export const dynamic = 'force-static';
-
-// Every crawler is welcome, including the answer-engine bots. There is no
-// private or admin route in this app, so nothing is disallowed.
-const CRAWLERS = [
-  'GPTBot',
-  'OAI-SearchBot',
-  'ChatGPT-User',
-  'ClaudeBot',
-  'Claude-User',
-  'anthropic-ai',
-  'PerplexityBot',
-  'Perplexity-User',
-  'Google-Extended',
-  'Applebot-Extended',
-  'CCBot',
-  'meta-externalagent',
-  'cohere-ai',
-  'YouBot',
-  'Diffbot',
-  'Googlebot',
-  'Bingbot',
-  'DuckDuckBot',
-];
 
 export default function robots() {
   return {
     rules: [
-      { userAgent: '*', allow: '/' },
-      ...CRAWLERS.map((bot) => ({ userAgent: bot, allow: '/' })),
+      { userAgent: SEARCH, allow: '/', disallow: PRIVATE },
+      { userAgent: AI, allow: '/', disallow: PRIVATE },
+      { userAgent: BLOCKED, disallow: '/' },
+      // Everyone else: the public site, gently.
+      { userAgent: '*', allow: '/', disallow: PRIVATE, crawlDelay: 5 },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
+    sitemap: `${SITE}/sitemap.xml`,
+    host: SITE,
   };
 }

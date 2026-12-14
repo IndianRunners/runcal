@@ -1,41 +1,30 @@
-import { races } from '@/lib/data';
-import { absolute, citiesIndex, distancesIndex, DATE_CHECKED } from '@/lib/site';
-import { longDate } from '@/lib/format';
+// llms.txt: a plain map of the site for AI assistants (https://llmstxt.org).
+import { upcoming, cities, distances, SITE, BUILT_AT } from '@/lib/catalog';
+import { medDate } from '@/lib/dates';
 
 export const dynamic = 'force-static';
 
 export function GET() {
-  const body = [
-    '# RunCal',
-    '',
-    '> A race calendar for India with the people layer: every race, who is going, who is in your city, and a calendar file for each one.',
-    '',
-    `Canonical host: ${absolute('/')}`,
-    '',
-    '## Races',
-    ...races.map(
-      (race) =>
-        `- [${race.name}](${absolute(`/race/${race.slug}/`)}): ${longDate(race.date)}, ${race.city}, ${race.distances.join(', ')}`,
-    ),
-    '',
-    '## Cities',
-    ...citiesIndex().map(
-      (city) => `- [${city.name}](${absolute(`/city/${city.slug}/`)}): ${city.count} ${city.count === 1 ? 'race' : 'races'}`,
-    ),
-    '',
-    '## Distances',
-    ...distancesIndex().map(
-      (distance) => `- [${distance.name}](${absolute(`/distance/${distance.slug}/`)}): ${distance.races.length} races`,
-    ),
-    '',
-    '## Notes',
-    `- Every date links to the organiser page it was checked against, checked ${DATE_CHECKED}.`,
-    '- Dates that are not confirmed by an organiser page are labelled provisional or left off the calendar rather than guessed.',
-    '- Browsing needs no account. Signing in is only for marking a race as going.',
-    '',
-  ].join('\n');
+  const body = `# RunCal
 
-  return new Response(body, {
-    headers: { 'content-type': 'text/plain; charset=utf-8' },
-  });
+> RunCal is a calendar of running races in India: marathons, half marathons, 10Ks, 5Ks and ultras, with race dates, distances, entry fees, cut-offs and registration open and close dates. Runners follow a race to get an email before registration closes. Every value is read from the organiser or a named public source; unknown values are left blank, never estimated.
+
+Updated ${BUILT_AT.slice(0, 10)}. Full facts for every race: ${SITE}/llms-full.txt
+
+## Key pages
+- [Race calendar](${SITE}/): every upcoming race by date
+- [Registration deadlines](${SITE}/deadlines/): when entries open and close
+- [Results archive](${SITE}/results/): official results of past editions
+- [Calendar feed (.ics)](${SITE}/calendar.ics): subscribe in any calendar app
+
+## Upcoming races
+${upcoming.map((r) => `- [${r.name}](${SITE}/race/${r.slug}/): ${medDate(r.next.date)}, ${r.city}${r.next.distances.length ? `, ${r.next.distances.join(' / ')}` : ''}`).join('\n')}
+
+## Races by city
+${cities.filter((c) => c.count).map((c) => `- [${c.name}](${SITE}/city/${c.slug}/)`).join('\n')}
+
+## Races by distance
+${distances.filter((d) => d.count).map((d) => `- [${d.title}](${SITE}/distance/${d.slug}/)`).join('\n')}
+`;
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }

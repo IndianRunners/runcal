@@ -1,0 +1,18 @@
+# Rebuild the static site every morning so the calendar picks up database changes
+# and "closes in N days" is right in the HTML, then ping IndexNow.
+name: Daily rebuild
+on:
+  schedule:
+    - cron: '35 0 * * *' # 06:05 IST
+  workflow_dispatch:
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Vercel deploy hook
+        run: curl -fsS -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"
+      - name: Wait for the deploy
+        run: sleep 240
+      - name: IndexNow
+        run: node scripts/indexnow.mjs

@@ -1,31 +1,35 @@
 'use client';
-
 import Link from 'next/link';
-import { cities } from '@/lib/data';
-import { useApp } from '@/components/AppState';
-import AuthBar from '@/components/AuthBar';
+import { usePathname } from 'next/navigation';
+import { useSession } from './Session';
+import { SignInButton } from './SignIn';
+import Icon from './Icon';
+
+const NAV = [
+  ['/', 'Calendar'],
+  ['/deadlines/', 'Deadlines'],
+  ['/results/', 'Results'],
+];
 
 export default function Header() {
-  const { city, setCity } = useApp();
-
+  const path = usePathname();
+  const { user, enabled, ready } = useSession();
   return (
-    <header className="site-head">
-      <div className="shell">
+    <header className="top">
+      <div className="top-in">
         <Link href="/" className="brand" aria-label="RunCal home">
-          RunCal<i>.</i>
+          <span className="brand-mark" aria-hidden="true" />RunCal
         </Link>
-        <div className="head-right">
-        <AuthBar />
-        <label className="citypick" title="Your city decides who counts as near you">
-          <span className="dot" aria-hidden="true" />
-          <select value={city} onChange={(event) => setCity(event.target.value)} aria-label="Your city">
-            {cities.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <nav className="nav" aria-label="Main">
+          {NAV.map(([href, label]) => (
+            <Link key={href} href={href} className={path === href ? 'on' : ''}>{label}</Link>
+          ))}
+        </nav>
+        <div className="top-actions">
+          <Link href="/submit/" className="btn small"><Icon name="plus" />Add your race</Link>
+          {enabled && ready && (user
+            ? <Link href="/account/" className="btn small icon-left"><Icon name="user" /><span className="hide-sm">Account</span></Link>
+            : <SignInButton className="btn small dark" />)}
         </div>
       </div>
     </header>

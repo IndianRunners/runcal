@@ -17,5 +17,5 @@ jobs:
           curl --fail --silent --show-error \
             -H "apikey: ${{ vars.SUPABASE_ANON_KEY }}" \
             -H "Authorization: Bearer ${{ vars.SUPABASE_ANON_KEY }}" \
-            "${{ vars.SUPABASE_URL }}/rest/v1/race_city_counts?select=race_slug&limit=1" > /dev/null
+            "${{ vars.SUPABASE_URL }}/rest/v1/calendar?select=slug&limit=1" > /dev/null
           echo "kept warm"
