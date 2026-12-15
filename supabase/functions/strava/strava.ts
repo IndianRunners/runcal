@@ -78,6 +78,9 @@ export const canReadActivities = (t: Tokens) => {
 export type Activity = {
   id: number; name: string; sport_type?: string; type?: string;
   start_date: string; distance: number; moving_time: number; splits_metric?: unknown;
+  // The summary already carries the route shape; we keep it so the browser can
+  // draw the run without another request.
+  map?: { summary_polyline?: string | null };
 };
 
 // One page, newest first. One read against the limit.
