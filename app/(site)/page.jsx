@@ -6,7 +6,7 @@ import { upcoming, undated, cities, distances, months, row, BUILD_DAY, SEASON } 
 import { itemList, ld } from '@/lib/seo';
 
 const title = `RunCal · India’s Marathon & Race Calendar ${SEASON}`;
-const description = `Every marathon, half marathon, 10K and ultra in India for ${SEASON}: race dates, registration deadlines and who is going. Join group runs and race-week shakeout runs, and share your season as one link.`;
+const description = `India’s flagship marathons and big-city races for ${SEASON}: race dates, registration deadlines and who is going. Join group runs and race-week shakeout runs, and share your season as one link.`;
 export const metadata = {
   title: { absolute: title },
   description,

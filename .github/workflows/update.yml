@@ -1,12 +1,13 @@
-# Rebuild the static site every morning so the calendar picks up database changes
-# and "closes in N days" is right in the HTML, then ping IndexNow.
-name: Daily rebuild
+# Every 8 hours: check the race data against its sources, then rebuild the
+# site from the database so dates, entry status and counts are current, and
+# ping IndexNow. The check only reports; it never edits a race.
+name: Race update
 on:
   schedule:
-    - cron: '35 0 * * *' # 06:05 IST
+    - cron: '35 0,8,16 * * *' # 06:05, 14:05 and 22:05 IST
   workflow_dispatch:
 jobs:
-  rebuild:
+  update:
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -18,6 +19,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check race data
+        run: node scripts/check-races.mjs >> "$GITHUB_STEP_SUMMARY"
+        continue-on-error: true
       - run: npm install --global vercel@latest
       - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
