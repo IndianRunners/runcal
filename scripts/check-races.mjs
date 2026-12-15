@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
 const flagship = new Set(read('flagship.json').slugs);
-const cities = new Set(read('run-cities.json').cities);
+const rc = read('run-cities.json');
+const cities = new Set([...rc.cities, ...rc.races_also]);
 const races = read('races.json').races.filter((r) => flagship.has(r.slug) || cities.has(r.city));
 const offline = process.argv.includes('--offline');
 const today = new Date(Date.now() + 198e5).toISOString().slice(0, 10); // the day in India

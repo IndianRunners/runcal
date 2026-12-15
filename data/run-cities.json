@@ -1,3 +1,17 @@
 {
-  "cities": ["Mumbai", "New Delhi", "Bengaluru", "Hyderabad", "Chennai", "Kolkata", "Pune", "Ahmedabad"]
+  "cities": [
+    "Mumbai",
+    "New Delhi",
+    "Bengaluru",
+    "Hyderabad",
+    "Chennai",
+    "Kolkata",
+    "Pune",
+    "Ahmedabad"
+  ],
+  "races_also": [
+    "Jaipur",
+    "Panaji",
+    "Vasco da Gama"
+  ]
 }
