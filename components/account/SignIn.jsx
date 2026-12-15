@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import useHoneypot from '@/components/ui/useHoneypot';
-import { goToStrava } from '@/components/runs/Strava';
+import { startStrava } from '@/components/runs/Strava';
 
 export function Sheet({ open, onClose, title, children }) {
   const ref = useRef(null);
@@ -35,6 +35,7 @@ export function EmailForm({ intro, pendingFollow, cta = 'Email me a sign-in link
   const { sendLink, signInWithGoogle, enabled } = useSession();
   const [email, setEmail] = useState('');
   const [state, setState] = useState('idle');
+  const [fallback, setFallback] = useState(null);
   const [err, setErr] = useState('');
   const hp = useHoneypot();
 
@@ -64,10 +65,19 @@ export function EmailForm({ intro, pendingFollow, cta = 'Email me a sign-in link
       {intro && <p className="muted">{intro}</p>}
       {hp.field}
       <button type="button" className="btn primary block" onClick={async () => {
-        try { await goToStrava('signup'); } catch (e) { setErr(e.message || 'Could not reach Strava.'); }
+        try {
+          const r = await startStrava('signup');
+          if (r.mobile) {
+            setFallback(r.web);
+            setTimeout(() => { window.location.href = r.url; }, 400);
+          } else {
+            window.location.href = r.url;
+          }
+        } catch (e) { setErr(e.message || 'Could not reach Strava.'); }
       }}>
         <Icon name="route" size={16} /> Sign up with Strava
       </button>
+      {fallback && <p className="muted" style={{ margin: '6px 0 0' }}>Nothing happened? <a href={fallback}>Continue in the browser</a>.</p>}
       <div className="or"><span>or</span></div>
       <button type="button" className="btn block" onClick={async () => {
         const { error } = await signInWithGoogle(pendingFollow);

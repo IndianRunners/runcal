@@ -40,14 +40,15 @@ async function callFn(action) {
 
 // Sign up, or connect from an account that already exists. Both end at the
 // same place: a session for a runner whose Strava is linked to them.
-export async function goToStrava(action) {
+export async function startStrava(action) {
   if (!FN) throw new Error('Strava is not switched on for this build.');
   if (action === 'signup') {
-    window.location.href = stravaUrl('signup', isMobileDevice() ? { mobile: '1' } : {});
-    return;
+    const res = await fetch(stravaUrl('signup', isMobileDevice() ? { mobile: '1' } : {}));
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `Strava returned ${res.status}`);
+    return body; // { url, web, mobile }: the caller decides how to open it
   }
-  const r = await callFn('connect');
-  window.location.href = r.url;
+  return await callFn('connect');
 }
 
 // The one line under the button, so a runner can see the link is live.

@@ -43,61 +43,6 @@ const onPhone = (req: Request, url: URL) => {
 };
 const inApp = (req: Request) => IN_APP.test(req.headers.get('user-agent') ?? '');
 
-// A visible handoff: try the app, and leave a plain link on the page that
-// always works, for the browsers where the intent never fires.
-const handoffPage = (mobileUrl: string, webUrl: string) => new Response(
-  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Opening Strava</title>
-<body style="font:16px system-ui,sans-serif;margin:0;padding:32px 20px;color:#1c1c1c;background:#fdfaf6">
-<h1 style="font-size:22px;margin:0 0 8px">Opening the Strava app</h1>
-<p style="margin:0 0 18px;color:#5a5a5a">Approve RunCal in the Strava app and you will come straight back here.</p>
-<p style="margin:0 0 24px"><a href="${webUrl}" style="display:inline-block;background:#f2531b;color:#fff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:600">Continue in the browser instead</a></p>
-<p style="margin:0;color:#8a8a8a;font-size:14px">If nothing happened, the app may not be installed, or this browser may be blocking it. The button above always works.</p>
-<script>setTimeout(function(){ if (!document.hidden) { location.href = ${JSON.stringify(mobileUrl)}; } }, 900);</script>
-</body>`,
-  { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
-);
-const SECRET = () => Deno.env.get('STRAVA_CLIENT_SECRET') ?? '';
-
-// The sign-up round trip starts with nobody signed in, so it cannot leave a row
-// keyed to a user. The state is signed with the client secret instead: no
-// storage, nothing to guess, and a tampered state is refused.
-const enc = new TextEncoder();
-async function hmac(msg: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', enc.encode(SECRET()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(msg));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-const signState = async (purpose: string) => {
-  const nonce = crypto.randomUUID();
-  return `${purpose}.${nonce}.${await hmac(`${purpose}.${nonce}`)}`;
-};
-async function checkState(state: string): Promise<string | null> {
-  const [purpose, nonce, sig] = state.split('.');
-  if (!purpose || !nonce || !sig) return null;
-  return (await hmac(`${purpose}.${nonce}`)) === sig ? purpose : null;
-}
-
-const REDIRECT = () => Deno.env.get('STRAVA_REDIRECT_URI') ?? 'https://runcal.link/runs/?strava=connected';
-const SITE = () => Deno.env.get('SITE_URL') ?? 'https://runcal.link';
-// The site calls connect and sync from the browser, so those responses have to
-// carry CORS headers. Only the two origins the site is served from are allowed,
-// and the answer still depends on the caller's own token: CORS says who may
-// read a response, never who may act.
-const ALLOWED = ['https://runcal.link', 'https://www.runcal.link', 'http://localhost:3000'];
-
-const cors = (req: Request): Record<string, string> => {
-  const origin = req.headers.get('origin') ?? '';
-  const headers: Record<string, string> = {
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
-    'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
-    'access-control-max-age': '86400',
-    vary: 'origin',
-  };
-  if (ALLOWED.includes(origin)) headers['access-control-allow-origin'] = origin;
-  return headers;
-};
-
 const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) },
 });
@@ -160,8 +105,8 @@ Deno.serve(async (req) => {
     const state = await signState('signup');
     const redirect = `${SITE()}/runs/?strava=signup`;
     const web = authorizeUrl(redirect, state, SCOPE, false);
-    if (!onPhone(req, url) || inApp(req)) return Response.redirect(web, 302);
-    return handoffPage(authorizeUrl(redirect, state, SCOPE, true), web);
+    const mobile = onPhone(req, url) && !inApp(req);
+    return json(req, { url: mobile ? authorizeUrl(redirect, state, SCOPE, true) : web, web, mobile });
   }
 
   if (action === 'signup_callback') {
