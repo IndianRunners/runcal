@@ -6,6 +6,12 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Pages are built from the database, so build again once a database deploy
+  # has landed: a merge that adds races would otherwise ship without them.
+  workflow_run:
+    workflows: [Database deploy]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -14,6 +20,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
