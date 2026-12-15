@@ -10,6 +10,10 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { medDate, daysBetween, todayIST } from '@/lib/dates';
 
+// The window starts at a timestamp; the runner reads a date, and the date they
+// remember is the one on their own clock, not UTC's.
+const istDay = (iso) => new Date(Date.parse(iso) + 330 * 60000).toISOString().slice(0, 10);
+
 // The server already refuses to talk to Strava more than once every ten
 // minutes, so a cached read for the same window costs nothing and a reload
 // never spends rate limit.
@@ -241,7 +245,8 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
   if (!user || !enabled || !since || !stats) return null;
 
   const daysToGo = date ? daysBetween(todayIST(), date) : null;
-  const sinceLabel = `since you added it on ${medDate(since.slice(0, 10))}`;
+  const sinceDay = istDay(since);
+  const sinceLabel = `since you added it on ${medDate(sinceDay)}`;
   const maxWeek = Math.max(1, ...stats.weeks.map((w) => w.km));
 
   const save = () => {
@@ -278,7 +283,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
 
       {stats.count === 0 ? (
         <p className="road-empty">
-          No runs logged since you added this race on {medDate(since.slice(0, 10))}. Nothing to show until you run.
+          No runs logged since you added this race on {medDate(sinceDay)}. Nothing to show until you run.
         </p>
       ) : (
         <>
@@ -302,7 +307,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
             ))}
           </div>
           <p className="road-note muted">
-            Your own runs since {medDate(since.slice(0, 10))}, one bar per week.
+            Your own runs since {medDate(sinceDay)}, one bar per week.
           </p>
 
           <div className="road-actions">
