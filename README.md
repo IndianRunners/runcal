@@ -81,7 +81,7 @@ tests/          database tests: access rules, reminders, daily runs, Strava
 | --- | --- | --- |
 | Deploy | every merge to `main`, and after a database deploy | Builds the site and ships it to Vercel. |
 | Database deploy | merges that touch migrations or the seed | Applies pending migrations, then loads the races. |
-| Daily rebuild | 06:05 IST | Rebuilds so "closes in N days" is right, then pings IndexNow. |
+| Race update | Every 8 hours | Checks the race data against its sources and reports what needs a look, rebuilds from the database, then pings IndexNow. |
 | Database tests | changes to `supabase/`, `tests/` or the race data | Runs every migration on a fresh database, then the access-rule tests. |
 | Function tests | changes to `supabase/functions/` | Tests the Strava function against a stub. |
 | keep-warm | every three days | One small read so the database is not paused. |
