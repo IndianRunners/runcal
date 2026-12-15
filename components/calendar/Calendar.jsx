@@ -126,7 +126,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
       {split && (
         <p className="scope-note">
           {near ? (myCity ? `Every race in ${myCity.name}, big and small.` : 'Every race in your city, big and small.')
-            : 'India’s AIMS and World Athletics certified races, the ones runners travel for.'}
+            : 'The big-city marquee races and the destination races runners travel for.'}
         </p>
       )}
       <div className="cal-filters">

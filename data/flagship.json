@@ -1,0 +1,20 @@
+{
+  "about": "Races on the home page: the marquee race or two of each tier-1 city, and the destination races runners travel for. Everything else is listed under its city.",
+  "slugs": [
+    "tata-mumbai-marathon",
+    "indianoil-wnc-navy-half-marathon",
+    "vedanta-delhi-half-marathon",
+    "cognizant-new-delhi-marathon",
+    "indian-navy-half-marathon-delhi",
+    "tcs-world-10k-bengaluru",
+    "wipro-bengaluru-marathon",
+    "tata-steel-world-25k-kolkata",
+    "nmdc-hyderabad-marathon",
+    "bajaj-pune-marathon",
+    "freshworks-chennai-marathon",
+    "adani-ahmedabad-marathon",
+    "ladakh-marathon",
+    "kashmir-marathon",
+    "pangong-frozen-lake-marathon"
+  ]
+}
