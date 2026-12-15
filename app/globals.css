@@ -349,12 +349,16 @@ footer.foot .credits a { text-decoration: underline; text-underline-offset: 2px;
 .invite > b { font-size: 14px; }
 .btn.strava { background: #fc4c02; border-color: #fc4c02; color: #fff; }
 .home-head p a { text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
-.guide { counter-reset: step; display: grid; gap: 12px; }
-.guide section { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 16px; }
-.guide section::before { counter-increment: step; content: counter(step); grid-row: span 3; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-bg); color: var(--accent-ink); font-weight: 700; display: grid; place-items: center; }
-.guide h2 { font-size: 16px; }
-.guide p { color: var(--ink-2); font-size: 14.5px; grid-column: 2; }
-.guide .btn-row { grid-column: 2; margin-top: 6px; }
+.guide { display: grid; gap: 10px; }
+.guide section { display: grid; gap: 5px; padding: 14px 16px; }
+.guide h3 { font-size: 15.5px; font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.guide p { color: var(--ink-2); font-size: 14.5px; }
+.guide .how { color: var(--muted); font-size: 13.5px; }
+.guide .how b { color: var(--ink-2); font-weight: 600; }
+.guide .btn-row { margin-top: 4px; }
+.guide-h { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 2px 10px; scroll-margin-top: calc(var(--top) + 12px); }
+.guide-jump { display: flex; gap: 8px; flex-wrap: wrap; }
+.guide-jump a { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--surface); font-size: 13.5px; font-weight: 550; color: var(--ink-2); }
 .btn.wa { background: #1faa59; border-color: #1faa59; color: #fff; }
 .btn small { font-weight: 450; color: var(--muted); font-size: 12px; margin-left: 4px; }
 .shake-for { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }

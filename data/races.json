@@ -1022,9 +1022,8 @@
           "source_label": "Pune International Marathon"
         },
         {
-          "date": null,
-          "date_status": "tba",
-          "status": "scheduled",
+          "date": "2027-12-05",
+          "status": "provisional",
           "distances": [],
           "entry_price": {},
           "cutoffs": {},
@@ -1032,9 +1031,9 @@
           "venue": null,
           "registration_opens": null,
           "registration_closes": null,
-          "registration_note": null,
-          "source_url": "https://www.marathonpune.com/",
-          "source_label": "Pune International Marathon"
+          "registration_note": "Date is from the AIMS calendar. The organiser has not published it.",
+          "source_url": "https://www.aims-worldrunning.org/races/917.html",
+          "source_label": "AIMS race listing"
         }
       ],
       "sources": {
