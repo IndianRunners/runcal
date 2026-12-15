@@ -1,0 +1,16 @@
+# The Strava function talks to a stub in its tests, so the whole path is
+# covered before the real client id and secret exist.
+name: Function tests
+on:
+  push:
+    paths: ['supabase/functions/**', '.github/workflows/functions.yml']
+  pull_request:
+    paths: ['supabase/functions/**', '.github/workflows/functions.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - run: deno test --allow-env supabase/functions/strava/

@@ -1,0 +1,91 @@
+// Strava, part two: the OAuth exchange, the token refresh and the cached
+// activity pull. Everything here runs inside the Supabase project, so the
+// client secret lives in the function's secret store and the service role key
+// never leaves it. Nothing in the browser calls Strava.
+//
+// STRAVA_API_BASE exists so the tests can point the whole thing at a stub.
+
+export const API_BASE = () => Deno.env.get('STRAVA_API_BASE') ?? 'https://www.strava.com';
+export const CLIENT_ID = () => Deno.env.get('STRAVA_CLIENT_ID') ?? '';
+const CLIENT_SECRET = () => Deno.env.get('STRAVA_CLIENT_SECRET') ?? '';
+
+// 100 reads / 15 min, 1,000 a day. One pull of 30 activities is one read.
+export const MIN_SYNC_GAP_MS = 10 * 60 * 1000;
+
+export function authorizeUrl(redirect: string, state: string, scope = 'read,activity:read'): string {
+  const u = new URL('/oauth/authorize', API_BASE());
+  u.searchParams.set('client_id', CLIENT_ID());
+  u.searchParams.set('redirect_uri', redirect);
+  u.searchParams.set('response_type', 'code');
+  u.searchParams.set('approval_prompt', 'auto');
+  u.searchParams.set('scope', scope);
+  u.searchParams.set('state', state);
+  return u.toString();
+}
+
+export type Tokens = { access_token: string; refresh_token: string; expires_at: number; scope?: string };
+
+export async function exchangeCode(code: string): Promise<Tokens> {
+  const res = await fetch(new URL('/oauth/token', API_BASE()), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      client_id: CLIENT_ID(), client_secret: CLIENT_SECRET(),
+      code, grant_type: 'authorization_code',
+    }),
+  });
+  if (!res.ok) throw new Error(`token exchange failed: ${res.status}`);
+  const j = await res.json();
+  return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, scope: j.scope };
+}
+
+export async function refreshTokens(refreshToken: string): Promise<Tokens> {
+  const res = await fetch(new URL('/oauth/token', API_BASE()), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      client_id: CLIENT_ID(), client_secret: CLIENT_SECRET(),
+      refresh_token: refreshToken, grant_type: 'refresh_token',
+    }),
+  });
+  if (!res.ok) throw new Error(`refresh failed: ${res.status}`);
+  const j = await res.json();
+  return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, scope: j.scope };
+}
+
+// What was actually granted, not what was asked for.
+export function grantedScopes(t: Tokens): string[] {
+  return (t.scope ?? '').split(/[,\s]+/).filter(Boolean);
+}
+export const canReadActivities = (t: Tokens) => grantedScopes(t).includes('activity:read');
+
+export type Activity = {
+  id: number; name: string; sport_type?: string; type?: string;
+  start_date: string; distance: number; moving_time: number; splits_metric?: unknown;
+};
+
+// One page, newest first. One read against the limit.
+export async function pullActivities(accessToken: string, perPage = 30): Promise<Activity[]> {
+  const u = new URL('/api/v3/athlete/activities', API_BASE());
+  u.searchParams.set('per_page', String(perPage));
+  u.searchParams.set('page', '1');
+  const res = await fetch(u, { headers: { authorization: `Bearer ${accessToken}` } });
+  if (res.status === 429) throw new Error('strava rate limit reached, try again in 15 minutes');
+  if (!res.ok) throw new Error(`activity pull failed: ${res.status}`);
+  return await res.json();
+}
+
+export const isRun = (a: Activity) => ['Run', 'VirtualRun', 'TrailRun'].includes(a.sport_type ?? a.type ?? '');
+
+export function toRow(userId: string, a: Activity) {
+  return {
+    user_id: userId,
+    strava_activity_id: a.id,
+    sport_type: a.sport_type ?? a.type ?? 'Run',
+    name: a.name,
+    started_at: a.start_date,
+    distance_m: Math.round((a.distance ?? 0) * 10) / 10,
+    moving_time_s: a.moving_time ?? 0,
+    splits: a.splits_metric ?? null,
+  };
+}
