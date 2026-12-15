@@ -1,22 +1,30 @@
+import Link from 'next/link';
 import Runs from '@/components/runs/Runs';
 import { StravaReturn } from '@/components/runs/Strava';
-import { cities } from '@/lib/catalog';
+import { upcoming, slugify } from '@/lib/catalog';
+import { RUN_CITIES } from '@/lib/runs';
 
 export const metadata = {
-  title: 'Daily runs: plan your week, find a group run',
-  description: 'Plan your runs, link them to your calendar, and find open group runs near you. Private unless you open a run for others to join.',
+  title: 'Group runs and shakeout runs in India: join one or host your own',
+  description: `Open group runs in ${RUN_CITIES.slice(0, -1).join(', ')} and ${RUN_CITIES.at(-1)}, and shakeout runs in race week. Join in one tap, host in a minute, invite friends on WhatsApp.`,
   alternates: { canonical: '/runs/' },
 };
+
+export const runRaces = () => upcoming.filter((r) => r.next.date).map((r) => ({ slug: r.slug, name: r.name, city: r.city, date: r.next.date }));
 
 export default function RunsPage() {
   return (
     <main className="page">
       <header className="page-head">
-        <h1>Daily runs</h1>
-        <p>Plan your week and link it to your calendar. Keep a run to yourself, or open it so others can join.</p>
+        <h1>Runs</h1>
+        <p>Join an open run or host your own. Shakeout runs open two weeks before every race.</p>
       </header>
       <StravaReturn />
-      <Runs cities={cities.map((c) => c.name)} />
+      <Runs races={runRaces()} />
+      <nav className="browse" aria-label="Runs by city">
+        <h2>Runs by city</h2>
+        <p>{RUN_CITIES.map((c) => <Link key={c} href={`/runs/${slugify(c)}/`}>{c}</Link>)}<Link href="/shakeout-runs/">Shakeout runs</Link></p>
+      </nav>
     </main>
   );
 }
