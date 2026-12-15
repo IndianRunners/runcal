@@ -146,7 +146,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 ## Pune International Marathon
 
 - 2026-12-06 (completed): Pune International Marathon https://www.marathonpune.com/
-- Next edition, date to be announced (scheduled): Pune International Marathon https://www.marathonpune.com/
+- 2027-12-05 (provisional): AIMS race listing https://www.aims-worldrunning.org/races/917.html
 - all: https://www.marathonpune.com/ — 40th edition, 6 December 2026, Baburao Sanas Ground
 
 ## PBG Satara Hill Half Marathon

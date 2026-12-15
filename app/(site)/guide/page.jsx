@@ -3,47 +3,81 @@ import { ld } from '@/lib/seo';
 import { RUN_CITIES } from '@/lib/runs';
 
 export const metadata = {
-  title: 'How RunCal works: find a race, go together, host a run',
-  description: 'A short guide to RunCal: find a race, say you are going, get a reminder before entries close, join or host a group run, host a race-week shakeout, and share your season as one link.',
+  title: 'How RunCal works: every feature, on the site and with Strava',
+  description: 'The full guide to RunCal: find a race, say you are going, get reminders, join or host group runs and shakeout runs, share your page, and what connecting Strava adds.',
   alternates: { canonical: '/guide/' },
 };
 
-const STEPS = [
-  ['Find your race', 'The calendar opens on India’s flagship races. Tap “In your city”, pick your state and then your city, and you see every race there. Search finds any race, city or distance.',
-    [['/', 'Open the calendar']]],
-  ['Say “I’m going”', 'Open a race and tap I’m going. You see how many runners are going and which cities they come from. Only your city is counted; your name is never shown next to a race.', []],
-  ['Never miss entries closing', 'Tap the bell on a race to follow it. We email you before registration closes. Add the race to your phone calendar from its page.', []],
-  ['Join a run', `Runs lists open group runs in ${RUN_CITIES.join(', ')}. Tap one to see the time and meeting point, then Join this run. It lands in your calendar.`,
-    [['/runs/', 'See open runs']]],
-  ['Host a run', 'Tap Host a run, pick a kind of run, a day, a time and a meeting point, and paste a Google Maps link if you have one. Then send the ready-made invite on WhatsApp.',
-    [['/runs/?new=1', 'Host a run']]],
-  ['Shakeout runs in race week', 'Two weeks before a flagship race, its page opens for shakeout runs: short, easy group runs before race day. Host one or join one. Not running? Join as a volunteer for water, photos or pacing.',
-    [['/shakeout-runs/', 'About shakeout runs']]],
-  ['Your page, one link', 'On your account, pick a page name. Your races and open runs live at one link you can put in your bio or send to friends.',
-    [['/account/', 'Set up your page']]],
-  ['Sign in your way', 'Use Strava, Google or an email link. No password. With Strava connected, the runs you actually ran show up for you to tick off against your races.', []],
+// [title, what it does, where to tap, [link, label]]
+const SITE = [
+  ['Find your race', 'The calendar opens on India’s flagship races. Each row shows the date, the city, the distances, the certification and whether entries are open.',
+    'Tap “In your city”, pick your state and then your city, to see every race there. The chips filter by distance. Search finds any race, city or distance.', ['/', 'Open the calendar']],
+  ['The race page', 'Everything about one race: date, distances, start times and cut-offs, when entries open and close, a countdown, race-morning weather and air quality, a finish-time calculator with splits, directions and places to stay.',
+    'Tap any race in the calendar.', null],
+  ['Say “I’m going”', 'See how many runners are going and which cities they are coming from. Only your city is counted. Your name is never shown next to a race.',
+    'On a race page, tap I’m going and pick your distance.', null],
+  ['Reminders before entries close', 'Follow a race and we email you before registration closes. Nothing else is sent.',
+    'Tap the bell on a race row, or Remind me on its page. Add to calendar puts race day in your phone.', null],
+  ['Join a run', `Open group runs hosted by runners in ${RUN_CITIES.join(', ')}. Each shows the time, meeting point, distance and how many have joined.`,
+    'Open Runs, tap a run, then Join this run. Use Weekdays, Weekend or the city filter to narrow the list.', ['/runs/', 'See open runs']],
+  ['Host a run', 'Hosting takes a minute. Pick a kind of run, a day, a time and a meeting point. Paste a Google Maps link, or pin where you are standing. You see who joined by first name.',
+    'Tap Host a run. When it is live, send the ready-made invite on WhatsApp.', ['/runs/?new=1', 'Host a run']],
+  ['Shakeout runs', 'A short, easy group run in the days before a flagship race. Hosting opens two weeks before race day, and the form arrives filled in.',
+    'On a flagship race page in its last two weeks, tap Host one, or tap a shakeout to join it.', ['/shakeout-runs/', 'About shakeout runs']],
+  ['Volunteer', 'Not running? Join a run as a volunteer for water, photos, pacing or sweeping. The host sees who is helping, and volunteers never take a runner’s place.',
+    'Open a run and tap Volunteer to help.', null],
+  ['Your runs in your calendar', 'One private link puts every run you host or join into Google, Apple or Outlook calendar, and keeps it up to date.',
+    'Open Runs, then My runs, then Your calendar.', ['/runs/?tab=mine', 'My runs']],
+  ['Your page, one link', 'Pick a page name and your races and open runs live at one link for your bio or your running group.',
+    'Open your account, choose a page name, then share it.', ['/account/', 'Set up your page']],
 ];
+
+const STRAVA = [
+  ['Sign in with Strava', 'One tap on the orange Strava button and you have a RunCal account. No password. On a phone it opens the Strava app to approve.',
+    'Tap Strava at the top of any page. Already signed in another way? Connect Strava from your account.'],
+  ['Your Strava runs, only for you', 'RunCal reads your own runs. They are shown to you alone, never to other runners.',
+    'They appear on your own page after you connect.'],
+  ['Tick off the race you ran', 'When one of your Strava runs matches a race you said you were going to, you can mark it as run.',
+    'On your page, tap “This is … , tick it off” next to the run.'],
+  ['Road to your race', 'On a race you are going to, see what you have actually run since you added it: your own numbers from Strava. It reports; it does not coach or predict.',
+    'Open the race page while signed in with Strava.'],
+  ['Pune covered', 'A map of the squares of Pune you have run through, built from your own Strava routes.',
+    'Open Runs, then My runs.'],
+  ['Countdown in your Strava activity', 'If you allow it, each new Strava activity gets one line with the days left to your next race. Whatever you wrote in the description stays as it is.',
+    'Allow “edit activities” when Strava asks. Without it, nothing is written.'],
+  ['Disconnect any time', 'Disconnecting removes your Strava runs from RunCal.',
+    'Open your account and tap Disconnect under Strava.'],
+];
+
+const Block = ({ items }) => (
+  <div className="guide">
+    {items.map(([title, what, how, link]) => (
+      <section className="card" key={title}>
+        <h3>{title}</h3>
+        <p>{what}</p>
+        <p className="how"><b>How:</b> {how}</p>
+        {link && <div className="btn-row"><Link className="btn small" href={link[0]}>{link[1]}</Link></div>}
+      </section>
+    ))}
+  </div>
+);
 
 export default function Guide() {
   return (
     <main className="page page-narrow">
       <script type="application/ld+json" dangerouslySetInnerHTML={ld({
         '@context': 'https://schema.org', '@type': 'HowTo', name: 'How to use RunCal',
-        step: STEPS.map(([name, text], i) => ({ '@type': 'HowToStep', position: i + 1, name, text })),
+        step: [...SITE, ...STRAVA].map(([name, what, how], i) => ({ '@type': 'HowToStep', position: i + 1, name, text: `${what} ${how}` })),
       })} />
       <header className="page-head">
         <h1>How RunCal works</h1>
-        <p>See who’s running, and go together. Eight things you can do, in the order most runners do them.</p>
+        <p>See who’s running, and go together. Every feature, what it does and where to tap.</p>
       </header>
-      <div className="guide">
-        {STEPS.map(([title, text, links]) => (
-          <section className="card" key={title}>
-            <h2>{title}</h2>
-            <p>{text}</p>
-            {links.length > 0 && <div className="btn-row">{links.map(([href, label]) => <Link key={href} className="btn small" href={href}>{label}</Link>)}</div>}
-          </section>
-        ))}
-      </div>
+      <nav className="guide-jump" aria-label="On this page"><a href="#site">On the website</a><a href="#strava">With Strava</a></nav>
+      <h2 id="site" className="guide-h">On the website</h2>
+      <Block items={SITE} />
+      <h2 id="strava" className="guide-h">With Strava</h2>
+      <Block items={STRAVA} />
       <p className="src" style={{ marginTop: 16 }}>Organising a race? <Link href="/submit/">Add or claim it</Link>. Something not working? Write to <a href="mailto:hello@aakashkamdi.com">hello@aakashkamdi.com</a>.</p>
     </main>
   );

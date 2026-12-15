@@ -520,11 +520,11 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
 
 insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
-select id, null, 'tba', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
-  null, null, null, null,
-  'scheduled', 'https://www.marathonpune.com/', 'Pune International Marathon', '2026-12-14'
+select id, '2027-12-05', 'confirmed', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, 'Date is from the AIMS calendar. The organiser has not published it.', null,
+  'provisional', 'https://www.aims-worldrunning.org/races/917.html', 'AIMS race listing', '2026-12-14'
 from public.races where slug = 'pune-international-marathon'
-on conflict (race_id) where date is null do update set distances = excluded.distances, entry_price = excluded.entry_price,
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = excluded.entry_price,
   cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
   registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
   registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
