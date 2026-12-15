@@ -631,3 +631,21 @@ main { animation: enter .28s cubic-bezier(.2, .8, .2, 1); }
 
 .scope-note { margin: 0; padding: 10px 16px 0; color: var(--muted); font-size: 13.5px; }
 .empty-state .select { margin-top: 10px; }
+
+/* The road to a race: what the runner has actually done, in the width of a
+   phone screen, so it reads as one screenshot without scrolling. */
+.road { display: grid; gap: 12px; }
+.road-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.road-head h2 { margin: 0; font-size: 19px; }
+.road-days { font-size: 13px; font-weight: 650; color: var(--accent-ink); background: var(--accent-bg); padding: 3px 9px; border-radius: 99px; }
+.road-empty { margin: 0; color: var(--ink-2); }
+.road-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.road-facts > div { background: var(--sunk); border-radius: var(--radius-sm); padding: 9px 11px; min-width: 0; }
+.road-facts dt { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.road-facts dd { margin: 2px 0 0; font-size: 17px; font-weight: 650; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.road-bars { display: flex; align-items: flex-end; gap: 4px; height: 64px; padding: 0 2px; border-bottom: 1px solid var(--line); }
+.road-bar { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; }
+.road-bar i { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
+.road-bar i[data-empty="1"] { background: var(--line-2); }
+.road-note { margin: 0; font-size: 12px; }
+.road-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

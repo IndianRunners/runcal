@@ -7,6 +7,7 @@ import FollowButton from '@/components/calendar/FollowButton';
 import { Countdown, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
 import Conditions from '@/components/race/Conditions';
 import Shakeouts from '@/components/runs/Shakeouts';
+import RoadToRace from '@/components/runs/RoadToRace';
 import cities from '@/data/cities.json';
 import { RaceRow } from '@/components/calendar/Calendar';
 import Icon from '@/components/ui/Icon';
@@ -99,6 +100,8 @@ export default async function RacePage({ params }) {
           </section>
 
           <Going editionId={e?.id} distances={e?.distances || []} raceName={r.name} past={!e} />
+
+          <RoadToRace raceId={r.id} editionId={e?.id} slug={r.slug} name={r.name} date={e?.date || null} />
 
           {e?.date && <Shakeouts slug={r.slug} name={r.name} date={e.date} />}
 

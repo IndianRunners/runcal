@@ -103,5 +103,8 @@ export function toRow(userId: string, a: Activity) {
     distance_m: Math.round((a.distance ?? 0) * 10) / 10,
     moving_time_s: a.moving_time ?? 0,
     splits: a.splits_metric ?? null,
+    // The summary already carries the route shape, so keeping it costs no
+    // extra request. The share card draws it.
+    summary_polyline: a.map?.summary_polyline ?? null,
   };
 }
