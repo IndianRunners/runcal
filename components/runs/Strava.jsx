@@ -152,8 +152,7 @@ export function StravaReturn() {
     }
     if (done === 'signed' && t) {
       supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' }).then(({ error }) => {
-        window.history.replaceState({}, '', '/runs/?strava=connected');
-        if (error) { setNote('Signed in to Strava, but the session did not start. Try again.'); return; }
+        if (error) { setNote(`Signed in to Strava, but the session did not start: ${error.message}`); return; }
         window.location.replace('/runs/?strava=connected');
       });
       return;

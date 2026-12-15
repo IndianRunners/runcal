@@ -65,7 +65,12 @@ export async function refreshTokens(refreshToken: string): Promise<Tokens> {
 export function grantedScopes(t: Tokens): string[] {
   return (t.scope ?? '').split(/[,\s]+/).filter(Boolean);
 }
-export const canReadActivities = (t: Tokens) => grantedScopes(t).includes('activity:read');
+// read_all is the wider read grant and it does not imply the plain one as a
+// token, so accept either: both let us read the runner's own activities.
+export const canReadActivities = (t: Tokens) => {
+  const s = grantedScopes(t);
+  return s.includes('activity:read') || s.includes('activity:read_all');
+};
 
 export type Activity = {
   id: number; name: string; sport_type?: string; type?: string;

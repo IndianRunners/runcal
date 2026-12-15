@@ -125,9 +125,11 @@ Deno.serve(async (req) => {
 
   // Strava first: the athlete id is the account. No email is asked for and none
   // is sent; the address is derived and the session is issued server side.
+  // A plain navigation from the sign-in form, so go straight to Strava rather
+  // than handing the browser a JSON body to parse.
   if (action === 'signup') {
     const state = await signState('signup');
-    return json(req, { url: authorizeUrl(`${SITE()}/runs/?strava=signup`, state, SCOPE) });
+    return Response.redirect(authorizeUrl(`${SITE()}/runs/?strava=signup`, state, SCOPE), 302);
   }
 
   if (action === 'signup_callback') {
