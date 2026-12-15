@@ -10,14 +10,14 @@ export const metadata = {
   alternates: { canonical: '/runs/' },
 };
 
-export const runRaces = () => upcoming.filter((r) => r.next.date).map((r) => ({ slug: r.slug, name: r.name, city: r.city, date: r.next.date }));
+export const runRaces = () => upcoming.filter((r) => r.next.date).map((r) => ({ slug: r.slug, name: r.name, city: r.city, date: r.next.date, flagship: r.flagship }));
 
 export default function RunsPage() {
   return (
     <main className="page">
       <header className="page-head">
         <h1>Runs</h1>
-        <p>Join an open run or host your own. Shakeout runs open two weeks before every race.</p>
+        <p>Join an open run or host your own. Shakeout runs open two weeks before every flagship race.</p>
       </header>
       <StravaReturn />
       <Runs races={runRaces()} />

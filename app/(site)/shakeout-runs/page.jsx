@@ -6,20 +6,20 @@ import { ld } from '@/lib/seo';
 
 export const metadata = {
   title: 'Shakeout runs in India: what they are, and how to join or host one',
-  description: 'A shakeout run is a short, easy group run in the days before a race. See when shakeout runs open for every Indian marathon, join one, or host your own.',
+  description: 'A shakeout run is a short, easy group run in the days before a race. See when shakeout runs open for India’s flagship marathons, join one, or host your own.',
   alternates: { canonical: '/shakeout-runs/' },
 };
 
 const FAQ = [
   ['What is a shakeout run?', 'A short, easy run in the days before a race, most often the morning before race day. It keeps the legs loose and settles the nerves. It is not a workout.'],
   ['How far is a shakeout run?', 'A few kilometres at a pace you can chat at. Most group shakeouts are around 5 km, with a walk option.'],
-  ['When can I host a shakeout run on RunCal?', 'Hosting opens two weeks before race day and stays open until race day. The run has to happen in those two weeks.'],
+  ['When can I host a shakeout run on RunCal?', 'For flagship races: the big-city marquee races and the destination races runners travel for. Hosting opens two weeks before race day and stays open until race day.'],
   ['Who can join?', 'Anyone. Shakeout runs are open, so every runner going to the race can see the time and meeting point and join in one tap.'],
   ['How do I help without running?', 'Join as a volunteer. Hosts need people for water, photos, pacing a group and sweeping at the back.'],
 ];
 
 export default function ShakeoutGuide() {
-  const races = upcoming.filter((r) => r.next.date).slice(0, 10);
+  const races = upcoming.filter((r) => r.next.date && r.flagship);
   return (
     <main className="page">
       <script type="application/ld+json" dangerouslySetInnerHTML={ld({
