@@ -8,7 +8,7 @@ import { shortDate } from '@/lib/dates';
 // Everything quick search can jump to. k is the lower-case text it matches on.
 const index = [
   { t: 'page', n: 'Calendar', h: '/' }, { t: 'page', n: 'Daily runs', h: '/runs/' },
-  { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
+  { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'How RunCal works', h: '/guide/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
   ...RUN_CITIES.map((c) => ({ t: 'page', n: `Runs in ${c}`, h: `/runs/${slugify(c)}/` })),
   ...races.map((r) => ({ t: 'race', n: r.name, s: [r.city, r.next?.date ? shortDate(r.next.date) : null].filter(Boolean).join(' · '), h: `/race/${r.slug}/` })),
   ...cities.filter((c) => c.count > 0).map((c) => ({ t: 'city', n: `Races in ${c.name}`, s: `${c.count}`, h: `/city/${c.slug}/` })),
@@ -20,6 +20,7 @@ const CREDITS = {
   maker: { name: 'Aakash Kamdi', url: null },
   backer: { name: 'PunRunners', url: null },
 };
+const CONTACT = 'hello@aakashkamdi.com';
 const Credit = ({ lead, name, url }) => (
   <span>{lead} {url ? <a href={url} target="_blank" rel="noopener">{name}</a> : <b>{name}</b>}</span>
 );
@@ -31,6 +32,7 @@ export default function SiteLayout({ children }) {
       {children}
       <footer className="foot">
         <nav aria-label="Site">
+          <Link href="/guide/">How it works</Link>
           <Link href="/runs/">Runs</Link>
           <Link href="/shakeout-runs/">Shakeout runs</Link>
           <Link href="/submit/">For organisers</Link>
@@ -41,6 +43,7 @@ export default function SiteLayout({ children }) {
         <p className="credits">
           <Credit {...CREDITS.maker} lead="Created by" />
           <Credit {...CREDITS.backer} lead="Powered by" />
+          <span>Any issue? <a href={`mailto:${CONTACT}`}>{CONTACT}</a></span>
         </p>
         {/* Crawler trap: invisible, nofollow, and disallowed in robots.txt. */}
         <a href="/trap/" rel="nofollow" className="hp" tabIndex={-1} aria-hidden="true">Archive index</a>
