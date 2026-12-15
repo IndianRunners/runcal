@@ -2,15 +2,16 @@ import Link from 'next/link';
 import Calendar from '@/components/calendar/Calendar';
 import HomeRuns from '@/components/runs/HomeRuns';
 import Icon from '@/components/ui/Icon';
-import { upcoming, undated, cities, distances, row, BUILD_DAY } from '@/lib/catalog';
+import { upcoming, undated, cities, distances, row, BUILD_DAY, SEASON } from '@/lib/catalog';
 import { itemList, ld } from '@/lib/seo';
 
-// Search title: the years the calendar covers, read from the race dates.
-const years = [...new Set(upcoming.filter((r) => r.next.date).map((r) => r.next.date.slice(0, 4)))].sort();
-const span = years.length > 1 ? `${years[0]}-${years.at(-1).slice(2)}` : years[0] || '';
+const title = `RunCal · India’s Marathon & Race Calendar ${SEASON}`;
+const description = `Every marathon, half marathon, 10K and ultra in India for ${SEASON}: race dates, registration deadlines and who is going. Join group runs and race-week shakeout runs, and share your season as one link.`;
 export const metadata = {
-  title: { absolute: `Marathon calendar India ${span}: races, dates, registration · RunCal` },
-  description: `${upcoming.length} marathons, half marathons, 10Ks and ultras in India for ${span}, with race dates and registration deadlines. See who is going, join group runs and shakeout runs, and share your season.`,
+  title: { absolute: title },
+  description,
+  openGraph: { title, description, url: '/', siteName: 'RunCal', locale: 'en_IN', type: 'website' },
+  twitter: { card: 'summary_large_image', title, description },
 };
 
 export default function Home() {

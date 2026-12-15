@@ -3,7 +3,7 @@
 // runs anyone can join. Lists load live; nothing here is built ahead of time.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { nextAt, paceRange, pace, parsePace, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText } from '@/lib/runs';
+import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText } from '@/lib/runs';
 import { todayIST } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { EmailForm, Sheet } from '@/components/account/SignIn';
@@ -19,6 +19,7 @@ const friendly = (m = '') =>
       : /over/.test(m) ? 'This run is over.'
         : /too many/.test(m) ? 'That is a lot of runs for one day. Try again tomorrow.'
           : /shakeout: opens/.test(m) ? 'Shakeout runs open two weeks before race day.'
+            : /shakeout: flagship/.test(m) ? 'Shakeout runs are for flagship races only.'
             : /shakeout:/.test(m) ? 'A shakeout run happens in the two weeks before race day.'
               : /open runs:/.test(m) ? 'Pick one of the listed cities for an open run.'
           : /runs_check|check constraint/.test(m) ? 'Check the details: no links in the text, and an open run needs a meeting point.'
@@ -30,7 +31,6 @@ function Tags({ r }) {
     <span className="run-tags">
       {r.kind === 'shakeout' && <span className="dist shake">Shakeout</span>}
       {r.distance_km != null && <span className="dist">{km(r.distance_km)}</span>}
-      {paceRange(r) && <span className="dist">{paceRange(r)}</span>}
       {r.repeats_weekly && <span className="dist"><Icon name="repeat" size={11} />Weekly</span>}
     </span>
   );
@@ -79,6 +79,8 @@ const TEMPLATES = [
   ['Hill repeats', { distance_km: 6, duration_min: 60 }],
 ];
 const TIMES = [['05:30', '5:30 am'], ['06:00', '6:00 am'], ['06:30', '6:30 am'], ['07:00', '7:00 am'], ['18:30', '6:30 pm']];
+// The same test the database applies to a map link.
+const MAP_LINK = /^https:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+\/|maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?openstreetmap\.org\/)/i;
 const LINES = ['All paces welcome', 'No one left behind', 'Beginners welcome', 'Bring water', 'Coffee after'];
 // Today, tomorrow and the coming weekend, as quick picks.
 function quickDays() {
@@ -131,7 +133,7 @@ export function RunForm({ run, races = [], preset, onDone }) {
     title: run?.title || '', date: localDay(start),
     time: run ? `${pad(start.getHours())}:${pad(start.getMinutes())}` : '06:00',
     duration_min: run?.duration_min || 60, repeats_weekly: run?.repeats_weekly || false,
-    distance_km: run?.distance_km ?? '', pace_from: run?.pace_from_s ? pace(run.pace_from_s) : '', pace_to: run?.pace_to_s ? pace(run.pace_to_s) : '',
+    distance_km: run?.distance_km ?? '',
     open: run ? run.visibility === 'open' : !!preset?.open, city: run?.city || preset?.city || (RUN_CITIES.includes(myCity) ? myCity : ''), meeting_point: run?.meeting_point || '',
     map_url: run?.map_url || '', capacity: run?.capacity ?? '', notes: run?.notes || '',
     ...(!run && preset?.race ? shake(preset.race) : {}),
@@ -139,7 +141,7 @@ export function RunForm({ run, races = [], preset, onDone }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const set = (k) => (e) => { setErr(''); setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }); };
   const isShake = f.kind === 'shakeout';
   const race = isShake ? races.find((x) => x.slug === f.race_slug) : null;
   const days = useMemo(quickDays, []);
@@ -148,10 +150,16 @@ export function RunForm({ run, races = [], preset, onDone }) {
     if (!navigator.geolocation) return setPin('This browser cannot share a location. Paste a map link instead.');
     setPin('Finding you…');
     navigator.geolocation.getCurrentPosition(
-      (p) => { setF((x) => ({ ...x, map_url: `https://www.google.com/maps?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}` })); setPin(''); },
+      (p) => { setF((x) => ({ ...x, map_url: `https://www.google.com/maps?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}` })); setPin('Pinned where you are standing.'); },
       () => setPin('Could not get your location. Paste a map link instead.'),
       { enableHighAccuracy: true, timeout: 10000 },
     );
+  };
+  const paste = async () => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim();
+      if (MAP_LINK.test(t)) { setF((x) => ({ ...x, map_url: t })); setPin(''); } else setPin('The clipboard has no Google Maps link. Copy one from Google Maps first.');
+    } catch { setPin('Could not read the clipboard. Long-press the box and paste.'); }
   };
   const addLine = (line) => setF((x) => (x.notes.includes(line) ? x : { ...x, notes: [x.notes.trim().replace(/\.$/, ''), line].filter(Boolean).join('. ').slice(0, 500) }));
 
@@ -161,15 +169,13 @@ export function RunForm({ run, races = [], preset, onDone }) {
     if (isBot()) { onDone(); return; }
     const at = new Date(`${f.date}T${f.time}`);
     if (Number.isNaN(at.getTime())) return setErr('Pick a date and a time.');
-    const from = f.pace_from ? parsePace(f.pace_from) : null, to = f.pace_to ? parsePace(f.pace_to) : null;
-    if ((f.pace_from && !from) || (f.pace_to && !to)) return setErr('Write pace as minutes:seconds per km, like 6:30.');
+    if (f.map_url.trim() && !MAP_LINK.test(f.map_url.trim())) return setErr('That is not a Google Maps link. In Google Maps tap Share, then Copy link, and paste it here.');
     if (f.open && !f.meeting_point.trim()) return setErr('Say where to meet.');
     if (f.open && !isShake && !f.city) return setErr('Pick a city.');
     if (isShake && !race && !run) return setErr('Pick the race this shakeout is for.');
     const row = {
       title: f.title.trim(), starts_at: at.toISOString(), duration_min: Number(f.duration_min), repeats_weekly: isShake ? false : f.repeats_weekly,
       distance_km: f.distance_km === '' ? null : Number(f.distance_km),
-      pace_from_s: from && to ? Math.min(from, to) : from || to, pace_to_s: from && to ? Math.max(from, to) : null,
       visibility: f.open ? 'open' : 'private', city: f.city.trim() || null, meeting_point: f.meeting_point.trim() || null,
       map_url: f.map_url.trim() || null, capacity: f.capacity === '' ? null : Number(f.capacity), notes: f.notes.trim() || null,
     };
@@ -228,11 +234,18 @@ export function RunForm({ run, races = [], preset, onDone }) {
               </select>
             )}
         </div>
-        <div className="picks">
-          <button type="button" className={f.map_url ? 'on' : ''} onClick={locate}><Icon name="pin" size={14} />{f.map_url ? 'Map pin added' : 'I am there now: pin this spot'}</button>
-          {f.map_url && <button type="button" onClick={() => setF({ ...f, map_url: '' })}>Remove pin</button>}
+        <div className="map-block">
+          <span><Icon name="pin" size={14} />Google Maps link<em>optional</em></span>
+          <input type="url" inputMode="url" aria-label="Google Maps link" value={f.map_url} onChange={set('map_url')} placeholder="Paste the link from Google Maps" />
+          <div className="picks">
+            <button type="button" onClick={paste}><Icon name="copy" size={14} />Paste</button>
+            <a className="pick" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([f.meeting_point, f.city, 'India'].filter(Boolean).join(', '))}`} target="_blank" rel="noopener noreferrer"><Icon name="ext" size={14} />Find it in Google Maps</a>
+            <button type="button" onClick={locate}><Icon name="pin" size={14} />I am there now</button>
+            {f.map_url && <button type="button" onClick={() => setF({ ...f, map_url: '' })}>Clear</button>}
+          </div>
+          <small>{pin || 'In Google Maps: open the spot, tap Share, Copy link. With no link, the Map button searches for the meeting point.'}</small>
         </div>
-        <small>{pin || (f.open ? 'A public place, never a home address. With no pin, the Map button searches for the meeting point.' : '')}</small>
+        {f.open && <small>A public place, never a home address.</small>}
       </div>
 
       <div className="field"><span>Details</span>
@@ -249,16 +262,13 @@ export function RunForm({ run, races = [], preset, onDone }) {
         </label>
       </div>
 
-      <details className="more-opts" open={!!(run && (run.pace_from_s || run.capacity || run.repeats_weekly || run.map_url))}>
-        <summary>More options: pace, limit, repeat, map link</summary>
-        <div className="form-grid">
-          <label className="field">Pace from, /km<input inputMode="numeric" value={f.pace_from} onChange={set('pace_from')} placeholder="6:00" /></label>
-          <label className="field">Pace to, /km<input inputMode="numeric" value={f.pace_to} onChange={set('pace_to')} placeholder="6:45" /></label>
+      {(f.open || !isShake) && (
+        <details className="more-opts" open={!!(run && (run.capacity || run.repeats_weekly))}>
+          <summary>More options: limit, repeat</summary>
           {f.open && <label className="field">Most runners<input type="number" inputMode="numeric" min="2" max="500" value={f.capacity} onChange={set('capacity')} placeholder="No limit" /></label>}
-          <label className="field">Map link<input type="url" value={f.map_url} onChange={set('map_url')} placeholder="Google Maps link" /></label>
-        </div>
-        {!isShake && <label className="switch"><input type="checkbox" checked={f.repeats_weekly} onChange={set('repeats_weekly')} /><span>Repeat every week</span></label>}
-      </details>
+          {!isShake && <label className="switch"><input type="checkbox" checked={f.repeats_weekly} onChange={set('repeats_weekly')} /><span>Repeat every week</span></label>}
+        </details>
+      )}
       {field}
       {err && <p className="error" role="alert">{err}</p>}
       <button className="btn primary block" disabled={busy}>{run ? 'Save changes' : f.open ? 'Host this run' : 'Add run'}</button>
@@ -333,7 +343,6 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
         <dt>When</dt><dd>{longWhen(r.at)} · {duration(r.duration_min)}{r.repeats_weekly && <> · every {weekday(r.at)}</>}</dd>
         {(r.meeting_point || r.city) && <><dt>Where</dt><dd>{[r.meeting_point, r.city].filter(Boolean).join(', ')}</dd></>}
         {r.distance_km != null && <><dt>Distance</dt><dd>{km(r.distance_km)}</dd></>}
-        {paceRange(r) && <><dt>Pace</dt><dd>{paceRange(r)}</dd></>}
         {host && !r.hosting && <><dt>Host</dt><dd>{host}</dd></>}
         {isOpen
           ? <>
@@ -418,7 +427,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
 
   const raceNames = useMemo(() => Object.fromEntries(races.map((x) => [x.slug, x.name])), [races]);
   // Races whose shakeout window is open today.
-  const shakeRaces = useMemo(() => (today ? races.filter((x) => shakeoutOpen(x.date, today)) : []), [races, today]);
+  const shakeRaces = useMemo(() => (today ? races.filter((x) => x.flagship && shakeoutOpen(x.date, today)) : []), [races, today]);
 
   const load = useCallback(async () => {
     if (!supabase) return;

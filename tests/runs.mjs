@@ -201,15 +201,18 @@ ok(!r.error, 'a private run can be anywhere');
 
 // Shakeouts: tied to a race, open only in the two weeks before race day.
 const day = (d) => { const t = new Date(Date.now() + 198e5 + d * 864e5); return t.toISOString().slice(0, 10); };
-const mkRace = async (tag, city, d) => {
+const mkRace = async (tag, city, d, flagship = true) => {
   const slug = `shake-${tag}-${Date.now()}`;
-  const race = (await admin.from('races').insert({ slug, name: `Shake ${tag}`, city, state: 'Ladakh' }).select().single()).data;
+  const race = (await admin.from('races').insert({ slug, name: `Shake ${tag}`, city, state: 'Ladakh', flagship }).select().single()).data;
   await admin.from('race_editions').insert({ race_id: race.id, date: day(d), distances: ['21.1K'] });
   return slug;
 };
 const soon = await mkRace('soon', 'Leh', 6);
 const far = await mkRace('far', 'Leh', 40);
 const shake = { title: 'Shakeout run', kind: 'shakeout', visibility: 'open', meeting_point: 'Main market gate', distance_km: 5 };
+const local = await mkRace('local', 'Pune', 6, false);
+r = await host.c.from('runs').insert({ ...shake, race_slug: local, starts_at: inDays(5) });
+ok(/flagship/.test(r.error?.message || ''), 'a shakeout is for flagship races only');
 r = await host.c.from('runs').insert({ ...shake, race_slug: far, starts_at: inDays(39) });
 ok(/two weeks/.test(r.error?.message || ''), 'a shakeout cannot be hosted more than two weeks before race day');
 r = await host.c.from('runs').insert({ ...shake, race_slug: soon, starts_at: inDays(8) });
@@ -250,7 +253,7 @@ r = await anon.from('open_runs').select('joined, volunteers').eq('id', sk.id).si
 ok(r.data.joined === 3 && r.data.volunteers === 1, 'leaving lowers both counts');
 r = await host.c.from('runs').update({ volunteers: 50 }).eq('id', sk.id);
 ok(!!r.error, 'hosts cannot write the volunteer count');
-await admin.from('races').delete().in('slug', [soon, far]);
+await admin.from('races').delete().in('slug', [soon, far, local]);
 r = await admin.from('runs').select('id').eq('id', sk.id);
 ok(r.data.length === 0, 'removing a race removes its shakeouts');
 await admin.auth.admin.deleteUser(dee.id);

@@ -103,7 +103,7 @@ export default async function RacePage({ params }) {
 
           <RoadToRace raceId={r.id} editionId={e?.id} slug={r.slug} name={r.name} date={e?.date || null} />
 
-          {e?.date && <Shakeouts slug={r.slug} name={r.name} date={e.date} />}
+          {e?.date && r.flagship && <Shakeouts slug={r.slug} name={r.name} date={e.date} />}
 
           {hasDistTable && (
             <section className="card">

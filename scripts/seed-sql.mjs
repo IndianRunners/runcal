@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const src = JSON.parse(readFileSync(new URL('../data/races.json', import.meta.url)));
+const flagship = new Set(JSON.parse(readFileSync(new URL('../data/flagship.json', import.meta.url))).slugs);
 const q = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
 const arr = (a) => `array[${(a || []).map(q).join(',')}]::text[]`;
 const js = (o) => `${q(JSON.stringify(o || {}))}::jsonb`;
@@ -15,11 +16,11 @@ const out = [
 ];
 for (const r of src.races) {
   out.push(
-    `insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications)
-values (${[r.slug, r.name, r.city, r.state, r.organiser, r.official_url, r.results_archive_url].map(q).join(', ')}, ${js(r.certified || [])})
+    `insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship)
+values (${[r.slug, r.name, r.city, r.state, r.organiser, r.official_url, r.results_archive_url].map(q).join(', ')}, ${js(r.certified || [])}, ${flagship.has(r.slug)})
 on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
   organiser = excluded.organiser, official_url = excluded.official_url,
-  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, updated_at = now();`
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship, updated_at = now();`
   );
   for (const e of r.editions) {
     out.push(

@@ -336,6 +336,10 @@ footer.foot .credits a { text-decoration: underline; text-underline-offset: 2px;
 .picks > * { min-width: 0; }
 .shake-strip > *, .run-form > * { min-width: 0; }
 .run-form .form-grid.where { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.picks a.pick { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font-size: 13.5px; font-weight: 550; white-space: nowrap; }
+.map-block { display: grid; gap: 7px; padding: 10px; border: 1px dashed var(--line-2); border-radius: var(--radius-sm); background: var(--sunk); min-width: 0; }
+.map-block > span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); }
+.map-block em { font-style: normal; font-weight: 450; color: var(--muted); }
 .picks button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .picks input { width: auto; flex: 1 1 130px; height: 34px; min-height: 34px; line-height: 32px; }
 .run-form .field > span { font-size: 12.5px; }
@@ -563,7 +567,7 @@ main { animation: enter .28s cubic-bezier(.2, .8, .2, 1); }
   .foot-cols { grid-template-columns: 1fr 1fr; }
   .foot-cols nav { gap: 2px; }
   .foot-cols a { padding: 5px 0; }
-  .picks button { height: 38px; }
+  .picks button, .picks a.pick { height: 38px; }
   .picks input { height: 38px; min-height: 38px; }
 }
 @keyframes rise { from { transform: translateY(40px); opacity: 0; } }

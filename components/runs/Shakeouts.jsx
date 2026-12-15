@@ -4,14 +4,15 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { shakeoutOpen, dayLabel, timeOf, km } from '@/lib/runs';
-import { todayIST } from '@/lib/dates';
+import { shakeoutOpen, shakeoutFrom, dayLabel, timeOf, km } from '@/lib/runs';
+import { todayIST, medDate } from '@/lib/dates';
 import { Sheet } from '@/components/account/SignIn';
 import { RunDetail } from '@/components/runs/Runs';
 import Icon from '@/components/ui/Icon';
 
 export default function Shakeouts({ slug, name, date }) {
   const [on, setOn] = useState(false);
+  const [early, setEarly] = useState(false);
   const [runs, setRuns] = useState(null);
   const [sel, setSel] = useState(null);
 
@@ -23,6 +24,7 @@ export default function Shakeouts({ slug, name, date }) {
   useEffect(() => {
     const open = shakeoutOpen(date, todayIST());
     setOn(open);
+    setEarly(todayIST() < shakeoutFrom(date));
     const run = new URLSearchParams(window.location.search).get('run');
     if (run) setSel(run);
     if (open || run) load();
@@ -36,6 +38,7 @@ export default function Shakeouts({ slug, name, date }) {
         raceNames={{ [slug]: name }} onClose={() => show(null)} onChanged={load} />}
     </Sheet>
   );
+  if (early) return <p className="src">Shakeout runs for {name} open on {medDate(shakeoutFrom(date))}, two weeks before race day.</p>;
   if (!on || !supabase || runs === null) return sheet;
 
   return (

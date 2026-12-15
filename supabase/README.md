@@ -21,6 +21,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `20261219000100_strava_schedule.sql` | The six-hourly Strava pull, run by `pg_cron`. |
 | `20261220000000_strava_service_role.sql` | Grants the Strava function's service key access to its tables. |
 | `20261221000000_shakeouts.sql` | Shakeout runs tied to a race and open two weeks before it, volunteers on a run, and the cities open runs are hosted in. |
+| `20261224000000_flagship_shakeouts.sql` | `races.flagship`, and shakeout runs limited to flagship races. |
 
 ## What the browser calls
 
