@@ -8,6 +8,7 @@ import {
   roadBlock, withRoadBlock, pickQuote,
 } from './strava.ts';
 import { distanceStat, streakStat, WINDOW_DAYS } from './stats.ts';
+import { isMilestone, raceDayLine, matchRun, groupRunLine, longestSinceLine, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 
 // The service key, whichever shape this project hands out. Newer projects
@@ -130,6 +131,32 @@ const daysUntil = (date: string) => {
   return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
 };
 
+// Every race he has said he is going to, with the distance and the day he said so.
+async function goingTo(userId: string): Promise<Going[]> {
+  const { data } = await admin().from('rsvps').select('distance, created_at, race_editions(date, races(name))').eq('user_id', userId);
+  return (data ?? []).map((r: any) => ({
+    name: r.race_editions?.races?.name ?? 'your race', date: r.race_editions?.date ?? null,
+    distance: r.distance ?? null, since: r.created_at ?? null,
+  }));
+}
+
+// Open runs he hosts or has joined, with the host's first name for the line.
+async function groupRuns(userId: string): Promise<Array<GroupRun & { host_id: string }>> {
+  const db = admin();
+  const { data: joins } = await db.from('run_joins').select('run_id').eq('user_id', userId);
+  const ids = (joins ?? []).map((j: any) => j.run_id);
+  const cols = 'id, host_id, kind, starts_at, duration_min, repeats_weekly, hosted_by, joined';
+  const [mine, theirs] = await Promise.all([
+    db.from('runs').select(cols).eq('host_id', userId).eq('visibility', 'open').eq('cancelled', false),
+    ids.length ? db.from('runs').select(cols).in('id', ids).eq('cancelled', false) : Promise.resolve({ data: [] as any[] }),
+  ]);
+  const rows = [...(mine.data ?? []), ...(theirs.data ?? [])] as any[];
+  const hosts = [...new Set(rows.map((r) => r.host_id))];
+  const { data: names } = hosts.length ? await db.from('profiles').select('user_id, display_name').in('user_id', hosts) : { data: [] as any[] };
+  const first = new Map((names ?? []).map((p: any) => [p.user_id, String(p.display_name ?? '').trim().split(' ')[0] || null]));
+  return rows.map((r) => ({ ...r, host_name: first.get(r.host_id) ?? null }));
+}
+
 // A new activity: put the countdown into its description. Only ever for the
 // athlete the event names, and only for an athlete we hold a live grant for.
 async function stampActivity(ownerId: number, activityId: number): Promise<void> {
@@ -138,7 +165,6 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
     const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked').eq('athlete_id', ownerId).maybeSingle();
     if (!conn || conn.revoked) return;
     const race = await nextRace(conn.user_id);
-    if (!race) return; // nothing on the calendar: write nothing at all
     const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', conn.user_id).maybeSingle();
     if (!tok) return;
 
@@ -156,6 +182,24 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
     if (!got.ok) return; // a grant without activity:write lands here; leave the activity alone
     const act: any = await got.json();
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return;
+
+    // The line this one activity earns, if any: race day, a run he hosted or
+    // joined, or his longest since signing up.
+    let moment: string | null = null;
+    if (act?.start_date) {
+      const going = await goingTo(conn.user_id);
+      moment = raceDayLine(act.start_date, going);
+      if (!moment) {
+        const run = matchRun(act.start_date, await groupRuns(conn.user_id));
+        if (run) moment = groupRunLine(run, (run as any).host_id === conn.user_id);
+      }
+      if (!moment && race) {
+        const signed = going.filter((g) => g.date === race.date && g.name === race.name)[0] ?? null;
+        const { data: prior } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id);
+        moment = longestSinceLine(Number(act.distance || 0), act.start_date, signed, (prior ?? []) as any[]);
+      }
+    }
+    if (!race && !moment) return; // nothing on the calendar and nothing to mark: write nothing at all
 
     // Only what he actually did. The distance stats look back WINDOW_DAYS; the
     // streak needs longer history than that to be able to say anything.
@@ -175,8 +219,10 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
       : pickQuote(QUOTE_BANK, activityId);
 
     const block = roadBlock({
-      days: daysUntil(race.date),
-      raceName: race.name,
+      days: race ? daysUntil(race.date) : null,
+      raceName: race?.name ?? null,
+      moment,
+      countdown: race ? isMilestone(daysUntil(race.date)) : false,
       distance: distanceStat(distances),
       streak: streakStat(dates),
     }, quote);

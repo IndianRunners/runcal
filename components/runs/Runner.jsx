@@ -4,11 +4,35 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { medDate } from '@/lib/dates';
+import { medDate, todayIST } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { RunList } from '@/components/runs/Runs';
 import Icon from '@/components/ui/Icon';
 import { StravaRuns } from '@/components/runs/Strava';
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// The next twelve months in one line, with a mark on each month that holds a race.
+function Season({ going }) {
+  const [y, m] = todayIST().split('-').map(Number);
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const mm = (m - 1 + i) % 12, yy = y + Math.floor((m - 1 + i) / 12);
+    const key = `${yy}-${String(mm + 1).padStart(2, '0')}`;
+    return { key, label: MON[mm], races: going.filter((g) => g.date && g.date.startsWith(key)) };
+  });
+  if (!months.some((x) => x.races.length)) return null;
+  return (
+    <ol className="season" aria-label="Races over the next twelve months">
+      {months.map((x) => (
+        <li key={x.key} className={x.races.length ? 'has' : ''} title={x.races.map((g) => g.race.name).join(', ') || undefined}>
+          <span className="dots">{x.races.map((g) => <i key={g.slug} />)}</span>
+          <small>{x.label}</small>
+          {x.races.length > 0 && <span className="sr">{x.races.map((g) => g.race.name).join(', ')}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 const handleFromUrl = () => {
   const at = decodeURIComponent(window.location.pathname).match(/^\/@([a-z0-9_]{3,20})\/?$/i);
@@ -51,6 +75,12 @@ export default function Runner({ races }) {
         <div>
           <h1>{page.name}</h1>
           <p>{page.city} · @{page.handle}</p>
+          {(page.ran_together > 0 || page.hosted > 0) && (
+            <p className="runner-tally">
+              {[page.ran_together > 0 && `${page.ran_together} group ${page.ran_together === 1 ? 'run' : 'runs'} joined`,
+                page.hosted > 0 && `${page.hosted} hosted`].filter(Boolean).join(' · ')}
+            </p>
+          )}
         </div>
         <div className="btn-row">
           <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`${mine ? 'My' : `${first}'s`} running calendar\n${url}`)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>
@@ -68,6 +98,7 @@ export default function Runner({ races }) {
 
       <section className="card cal static">
         <h2 className="month-head">Races {first} is going to</h2>
+        <Season going={going} />
         {going.length === 0 ? <div className="empty-state"><p>No races yet.</p></div> : (
           <ul className="runner-races">
             {going.map((g) => (

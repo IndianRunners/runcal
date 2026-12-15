@@ -258,6 +258,34 @@ r = await admin.from('runs').select('id').eq('id', sk.id);
 ok(r.data.length === 0, 'removing a race removes its shakeouts');
 await admin.auth.admin.deleteUser(dee.id);
 
+// Hosted by, and attendance: only the host ticks who ran.
+{
+  let q = await host.c.from('runs').insert({ title: 'Club tempo', starts_at: inDays(2), city: 'Pune', meeting_point: 'University gate', visibility: 'open', hosted_by: 'Deccan Striders x Pune Roadrunners' }).select().single();
+  ok(!q.error && q.data.hosted_by.startsWith('Deccan'), `a host names the clubs behind a run ${q.error?.message || ''}`);
+  const club = q.data;
+  q = await anon.from('open_runs').select('hosted_by').eq('id', club.id).single();
+  ok(q.data?.hosted_by === 'Deccan Striders x Pune Roadrunners', 'the open list shows who hosts');
+  q = await host.c.from('runs').update({ hosted_by: 'join at spam.com' }).eq('id', club.id);
+  ok(!!q.error, 'no links in hosted by');
+  await ann.c.from('run_joins').insert({ run_id: club.id, attended: true });
+  q = await admin.from('run_joins').select('attended').eq('run_id', club.id).eq('user_id', ann.id).single();
+  ok(q.data.attended === false, 'a runner cannot join already ticked');
+  q = await ann.c.from('run_joins').update({ attended: true }).eq('run_id', club.id).eq('user_id', ann.id).select();
+  ok((q.data || []).length === 0, 'a runner cannot tick themselves');
+  q = await ann.c.rpc('run_roster', { p_run: club.id });
+  ok((q.data || []).length === 0, 'only the host gets the roster');
+  q = await host.c.rpc('run_roster', { p_run: club.id });
+  ok(q.data?.length === 1 && q.data[0].name === 'Ann' && q.data[0].attended === false, 'the host sees the roster by first name');
+  q = await host.c.from('run_joins').update({ attended: true }).eq('run_id', club.id).eq('user_id', ann.id).select();
+  ok(q.data?.length === 1, 'the host ticks who ran');
+  q = await host.c.from('run_joins').update({ role: 'volunteer' }).eq('run_id', club.id).eq('user_id', ann.id);
+  ok(!!q.error, 'the host can change nothing else on a join');
+  await ann.c.from('profiles').update({ handle: `ann_${String(Date.now()).slice(-6)}` }).eq('user_id', ann.id);
+  const h = (await admin.from('profiles').select('handle').eq('user_id', ann.id).single()).data.handle;
+  q = await anon.rpc('runner_page', { p_handle: h });
+  ok(q.data?.ran_together === 1, `the runner page counts runs the host ticked (${q.data?.ran_together})`);
+}
+
 // Deleting an account takes its runs and joins with it.
 await host.c.rpc('delete_my_account');
 r = await admin.from('runs').select('id').eq('host_id', host.id);

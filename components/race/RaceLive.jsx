@@ -1,7 +1,8 @@
 'use client';
 // The live parts of a race page: countdowns, registration timeline, who is going.
+import { raceCard, shareCard } from '@/lib/card';
 import { useEffect, useState } from 'react';
-import { daysBetween, shortDate, regState, inDays } from '@/lib/dates';
+import { daysBetween, inDays, medDate, regState, shortDate, todayIST } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { km } from '@/lib/distance';
 import { celebrate } from '@/lib/fx';
@@ -141,7 +142,15 @@ export function RegTimeline({ ed, buildDay }) {
 }
 
 // Public counts only: edition_city_counts is a cached aggregate, never the rsvps rows.
-export function Going({ editionId, distances, raceName, past }) {
+// Days left, beside the date. Phones only: the full countdown sits further down there.
+export function DaysToGo({ date }) {
+  const [days, setDays] = useState(null);
+  useEffect(() => { setDays(Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${todayIST()}T00:00:00Z`)) / 864e5)); }, [date]);
+  if (days === null || days < 0) return null;
+  return <span className="days-chip">{days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days to go`}</span>;
+}
+
+export function Going({ editionId, distances, raceName, past, date = null, where = '', url = '' }) {
   const { user, profile, city, rsvps, setRsvp, saveProfile, enabled, say } = useSession();
   const [counts, setCounts] = useState(null);
   const [open, setOpen] = useState(false);
@@ -166,6 +175,16 @@ export function Going({ editionId, distances, raceName, past }) {
   const max = Math.max(1, ...(counts || []).map((c) => c.going));
   const myCity = profile?.city || city;
   const fromMine = (counts || []).find((c) => c.city.toLowerCase() === (myCity || '').toLowerCase())?.going || 0;
+
+  const others = fromMine - (going ? 1 : 0);
+
+  // Their own card: first name, race, day, days to go. Drawn here, never uploaded.
+  async function card() {
+    const days = date ? Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${todayIST()}T00:00:00Z`)) / 864e5) : null;
+    const blob = await raceCard({ first: (profile?.display_name || '').split(' ')[0], race: raceName, where, when: date ? medDate(date) : '', days, distance: mine || '' });
+    const how = await shareCard(blob, 'my-race', `I'm running ${raceName}. Who else is going? ${url}`);
+    if (how === 'saved') say('Race card saved. Share it from your photos.');
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -205,8 +224,14 @@ export function Going({ editionId, distances, raceName, past }) {
           <button className={`btn ${going ? 'on' : ''}`} onClick={() => setOpen(true)}>
             <Icon name={going ? 'check' : 'users'} />{going ? `Going${mine ? ` · ${mine}` : ''}` : "I'm going"}
           </button>
+          {going && <button className="btn" onClick={card}><Icon name="share" />My race card</button>}
           {going && <button className="btn ghost" onClick={async () => { await setRsvp(editionId, undefined); say('Removed.'); load(); }}>Not going</button>}
         </div>
+      )}
+      {!past && myCity && others > 0 && (
+        <a className="travel" href={`https://wa.me/?text=${encodeURIComponent(`${others} ${others === 1 ? 'runner' : 'runners'} from ${myCity} ${others === 1 ? 'is' : 'are'} going to ${raceName}${date ? ` on ${medDate(date)}` : ''}${going ? ', and so am I' : ''}. Travelling together?\n${url}`)}`} target="_blank" rel="noopener noreferrer">
+          <Icon name="chat" size={15} />{others} {going ? 'more ' : ''}from {myCity} {others === 1 ? 'is' : 'are'} going. Ask your group who is travelling
+        </a>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title={user ? `Going to ${raceName}` : 'Sign in to say you are going'}>
         {!user ? <EmailForm intro="Sign in to say you are going. Only your city is counted. Your name is never shown next to the race." /> : (

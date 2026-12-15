@@ -214,3 +214,46 @@ Deno.test('a block in the middle of his text is replaced where it stands', () =>
   const next = roadBlock({ days: 4, raceName: 'Pune Half', distance: '2 runs this month', streak: null }, null);
   assertEquals(withRoadBlock(once, next, block), `${his}\n${next}\n${tail}`);
 });
+
+import { isMilestone, raceDayLine, matchRun, groupRunLine, longestSinceLine } from './moments.ts';
+
+Deno.test('the countdown is written on milestone days only', () => {
+  assertEquals(isMilestone(30), true);
+  assertEquals(isMilestone(32), false);
+  const quiet = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(32) }, null);
+  assertEquals(quiet, `RunCal \u00b7 2 runs this month\n${CREDIT}`);
+  const marked = roadBlock({ days: 30, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(30) }, null);
+  assertEquals(marked, `RunCal \u00b7 30 days to Tata Mumbai Marathon \u00b7 2 runs this month\n${CREDIT}`);
+});
+
+Deno.test('race day says so, in the words of the distance he signed up for', () => {
+  const going = [{ name: 'Tata Mumbai Marathon', date: '2027-01-17', distance: '42.2K', since: '2026-10-01T00:00:00Z' }];
+  assertEquals(raceDayLine('2027-01-17T00:05:00Z', going), 'Marathon day \u00b7 Tata Mumbai Marathon');
+  assertEquals(raceDayLine('2027-01-16T00:05:00Z', going), null);
+  // 23:30 UTC the evening before is already race morning in India.
+  assertEquals(raceDayLine('2027-01-16T23:30:00Z', going), 'Marathon day \u00b7 Tata Mumbai Marathon');
+  assertEquals(raceDayLine('2027-01-17T01:00:00Z', [{ ...going[0], distance: '10K' }]), 'Race day \u00b7 Tata Mumbai Marathon');
+  const block = roadBlock({ days: 0, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: null, moment: 'Marathon day \u00b7 Tata Mumbai Marathon' }, null);
+  assertEquals(block.split('\n')[0], 'Marathon day \u00b7 Tata Mumbai Marathon');
+  assertEquals(block.includes('0 days'), false);
+});
+
+Deno.test('a run he joined is named by who hosted it, with the friends made', () => {
+  const run = { kind: 'shakeout', starts_at: '2027-01-16T01:00:00Z', duration_min: 45, repeats_weekly: false, hosted_by: 'Deccan Striders x Pune Roadrunners', host_name: 'Meera', joined: 14 };
+  assertEquals(matchRun('2027-01-16T01:20:00Z', [run]), run);
+  assertEquals(matchRun('2027-01-16T05:00:00Z', [run]), null);
+  assertEquals(groupRunLine(run, false), 'Shakeout run \u00b7 hosted by Deccan Striders x Pune Roadrunners \u00b7 14 friends made');
+  assertEquals(groupRunLine({ ...run, kind: 'run', hosted_by: null, joined: 1 }, false), 'Group run \u00b7 hosted by Meera \u00b7 1 friend made');
+  assertEquals(groupRunLine({ ...run, hosted_by: null, joined: 0 }, true), 'Shakeout run');
+  const weekly = { ...run, repeats_weekly: true, starts_at: '2026-12-05T00:30:00Z' };
+  assertEquals(matchRun('2027-01-16T00:40:00Z', [weekly]), weekly); // six Saturdays later
+  assertEquals(matchRun('2027-01-15T00:40:00Z', [weekly]), null);
+});
+
+Deno.test('longest since signing up needs an earlier run to beat', () => {
+  const race = { name: 'Ladakh Marathon', date: '2027-09-12', distance: '42.2K', since: '2026-12-01T00:00:00Z' };
+  const earlier = [{ started_at: '2026-12-05T01:00:00Z', distance_m: 12000 }, { started_at: '2026-11-01T01:00:00Z', distance_m: 30000 }];
+  assertEquals(longestSinceLine(18000, '2026-12-12T01:00:00Z', race, earlier), 'Longest run since signing up for Ladakh Marathon');
+  assertEquals(longestSinceLine(10000, '2026-12-12T01:00:00Z', race, earlier), null);
+  assertEquals(longestSinceLine(18000, '2026-12-12T01:00:00Z', race, []), null);
+});
