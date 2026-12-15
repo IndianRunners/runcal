@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Calendar from '@/components/calendar/Calendar';
 import HomeRuns from '@/components/runs/HomeRuns';
 import Icon from '@/components/ui/Icon';
-import { upcoming, undated, cities, distances, row, BUILD_DAY, SEASON } from '@/lib/catalog';
+import { upcoming, undated, cities, distances, months, row, BUILD_DAY, SEASON } from '@/lib/catalog';
 import { itemList, ld } from '@/lib/seo';
 
 const title = `RunCal · India’s Marathon & Race Calendar ${SEASON}`;
@@ -37,9 +37,13 @@ export default function Home() {
           <summary>All {cities.filter((c) => c.count > 0).length} cities</summary>
           <p>{cities.filter((c) => c.count > 0).map((c) => <Link key={c.slug} href={`/city/${c.slug}/`}>{c.name}</Link>)}</p>
         </details>
+        <details>
+          <summary>By distance and month</summary>
+          <p>{distances.filter((d) => d.count > 0).map((d) => <Link key={d.slug} href={`/distance/${d.slug}/`}>{d.title}</Link>)}{months.map((m) => <Link key={m.slug} href={`/month/${m.slug}/`}>{m.name}</Link>)}</p>
+        </details>
         {undated.length > 0 && (
           <details>
-            <summary>{undated.length} races with no date yet</summary>
+            <summary>{undated.length === 1 ? "1 race" : `${undated.length} races`} with no date yet</summary>
             <p>{undated.map((r) => <Link key={r.slug} href={`/race/${r.slug}/`}>{r.name}</Link>)}</p>
           </details>
         )}

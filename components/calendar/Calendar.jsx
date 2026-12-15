@@ -106,11 +106,27 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
   const reset = () => { if (!lockCity) setCity(''); if (!lockDistance) setDist(''); setOpenOnly(false); };
   const filteredOn = (!lockCity && city) || (!lockDistance && dist) || openOnly;
 
+  // State first, then the cities in it: a short list instead of every city.
+  const states = useMemo(() => [...new Set(cities.filter((c) => c.count > 0).map((c) => c.state))].sort(), [cities]);
+  const [pickState, setPickState] = useState('');
+  const state = pickState || myCity?.state || '';
+  const inState = cities.filter((c) => c.count > 0 && c.state === state).sort((x, y) => x.name.localeCompare(y.name));
+  const chooseState = (v) => {
+    setPickState(v);
+    const only = cities.filter((c) => c.count > 0 && c.state === v);
+    if (only.length === 1) session.setCity(only[0].name); // one city in the state: nothing left to pick
+  };
   const cityPicker = (
-    <select className="select" value={myCity?.slug || ''} onChange={(e) => session.setCity(cities.find((c) => c.slug === e.target.value)?.name || '')} aria-label="Your city">
-      <option value="" disabled>Your city</option>
-      {cities.filter((c) => c.count > 0).sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>)}
-    </select>
+    <span className="place-pick">
+      <select className="select" value={state} onChange={(e) => chooseState(e.target.value)} aria-label="Your state">
+        <option value="" disabled>State</option>
+        {states.map((x) => <option key={x} value={x}>{x}</option>)}
+      </select>
+      <select className="select" value={myCity && myCity.state === state ? myCity.slug : ''} disabled={!state} onChange={(e) => session.setCity(cities.find((c) => c.slug === e.target.value)?.name || '')} aria-label="Your city">
+        <option value="" disabled>City</option>
+        {inState.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+      </select>
+    </span>
   );
 
   return (
@@ -162,7 +178,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
       <div className="list" role="list">
         {near && !myCity && (
           <div className="empty-state">
-            <p>Pick your city to see every race there.</p>
+            <p>Pick your state, then your city, to see every race there.</p>
             {cityPicker}
           </div>
         )}
