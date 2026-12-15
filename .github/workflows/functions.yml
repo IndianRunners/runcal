@@ -13,4 +13,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
+      - run: deno check supabase/functions/strava/index.ts
       - run: deno test --allow-env supabase/functions/strava/
