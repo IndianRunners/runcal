@@ -29,8 +29,34 @@ const admin = () => createClient(
 
 const SCOPE = 'read,activity:read_all';
 
-// A phone gets the mobile authorize endpoint so the runner approves in the app.
-const onPhone = (req: Request) => /Android|iPhone|iPad|iPod|Mobile/i.test(req.headers.get('user-agent') ?? '');
+// A phone or tablet gets the mobile authorize endpoint so the runner approves
+// in the app. The site sends mobile=1 from its own detection (user agent, a
+// coarse pointer and touch, and iPadOS reporting itself as a Mac); the user
+// agent here is only the fallback for a direct navigation.
+const MOBILE_UA = /Android|iPhone|iPod|iPad|Windows Phone|IEMobile|Opera Mini|Mobile/i;
+// In-app browsers often swallow the app intent and leave the runner staring at
+// nothing, so they skip the attempt and go straight to the web flow.
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|GSA\/|Twitter/i;
+const onPhone = (req: Request, url: URL) => {
+  if (url.searchParams.get('mobile') === '1') return true;
+  return MOBILE_UA.test(req.headers.get('user-agent') ?? '');
+};
+const inApp = (req: Request) => IN_APP.test(req.headers.get('user-agent') ?? '');
+
+// A visible handoff: try the app, and leave a plain link on the page that
+// always works, for the browsers where the intent never fires.
+const handoffPage = (mobileUrl: string, webUrl: string) => new Response(
+  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opening Strava</title>
+<body style="font:16px system-ui,sans-serif;margin:0;padding:32px 20px;color:#1c1c1c;background:#fdfaf6">
+<h1 style="font-size:22px;margin:0 0 8px">Opening the Strava app</h1>
+<p style="margin:0 0 18px;color:#5a5a5a">Approve RunCal in the Strava app and you will come straight back here.</p>
+<p style="margin:0 0 24px"><a href="${webUrl}" style="display:inline-block;background:#f2531b;color:#fff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:600">Continue in the browser instead</a></p>
+<p style="margin:0;color:#8a8a8a;font-size:14px">If nothing happened, the app may not be installed, or this browser may be blocking it. The button above always works.</p>
+<script>setTimeout(function(){ if (!document.hidden) { location.href = ${JSON.stringify(mobileUrl)}; } }, 900);</script>
+</body>`,
+  { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } },
+);
 const SECRET = () => Deno.env.get('STRAVA_CLIENT_SECRET') ?? '';
 
 // The sign-up round trip starts with nobody signed in, so it cannot leave a row
@@ -132,7 +158,10 @@ Deno.serve(async (req) => {
   // than handing the browser a JSON body to parse.
   if (action === 'signup') {
     const state = await signState('signup');
-    return Response.redirect(authorizeUrl(`${SITE()}/runs/?strava=signup`, state, SCOPE, onPhone(req)), 302);
+    const redirect = `${SITE()}/runs/?strava=signup`;
+    const web = authorizeUrl(redirect, state, SCOPE, false);
+    if (!onPhone(req, url) || inApp(req)) return Response.redirect(web, 302);
+    return handoffPage(authorizeUrl(redirect, state, SCOPE, true), web);
   }
 
   if (action === 'signup_callback') {
@@ -197,7 +226,9 @@ Deno.serve(async (req) => {
     if (!me) return json(req, { error: 'sign in first' }, 401);
     const state = crypto.randomUUID();
     await admin().from('strava_oauth_states').insert({ state, user_id: me.id });
-    return json(req, { url: authorizeUrl(REDIRECT(), state, SCOPE, onPhone(req)) });
+    const web = authorizeUrl(REDIRECT(), state, SCOPE, false);
+    const mobile = onPhone(req, url) && !inApp(req);
+    return json(req, { url: mobile ? authorizeUrl(REDIRECT(), state, SCOPE, true) : web, web, mobile });
   }
 
   if (action === 'callback') {

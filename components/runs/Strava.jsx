@@ -10,6 +10,18 @@ import { medDate } from '@/lib/dates';
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const FN = BASE ? `${BASE}/functions/v1/strava` : '';
 
+// A phone or tablet, decided the way the request asked: a mobile user agent, a
+// coarse pointer with touch, or iPadOS pretending to be a Mac. Never width alone.
+export const isMobileDevice = () => {
+  if (typeof window === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const phoneUa = /Android|iPhone|iPod|iPad|Windows Phone|IEMobile|Opera Mini|Mobile/i.test(ua);
+  const iPadOnMac = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const touch = (navigator.maxTouchPoints || 0) > 0;
+  return phoneUa || iPadOnMac || (coarse && touch);
+};
+
 export const stravaUrl = (action, params = {}) => {
   const u = new URL(FN);
   u.searchParams.set('action', action);
@@ -30,9 +42,12 @@ async function callFn(action) {
 // same place: a session for a runner whose Strava is linked to them.
 export async function goToStrava(action) {
   if (!FN) throw new Error('Strava is not switched on for this build.');
-  if (action === 'signup') { window.location.href = stravaUrl('signup'); return; }
-  const { url } = await callFn('connect');
-  window.location.href = url;
+  if (action === 'signup') {
+    window.location.href = stravaUrl('signup', isMobileDevice() ? { mobile: '1' } : {});
+    return;
+  }
+  const r = await callFn('connect');
+  window.location.href = r.url;
 }
 
 // The one line under the button, so a runner can see the link is live.
@@ -52,6 +67,7 @@ export function ConnectStrava() {
   const { user, say } = useSession();
   const [conn, setConn] = useState(undefined);
   const [busy, setBusy] = useState(false);
+  const [fallback, setFallback] = useState(null);
 
   const load = useCallback(() => {
     if (!supabase || !user) { setConn(null); return; }
@@ -83,9 +99,18 @@ export function ConnectStrava() {
     <div className="btn-row" style={{ alignItems: 'center' }}>
       <button type="button" className="btn primary" disabled={busy} onClick={async () => {
         setBusy(true);
-        try { await goToStrava('connect'); } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
+        try {
+          const r = await callFn('connect');
+          if (r.mobile) {
+            setFallback(r.web);
+            setTimeout(() => { window.location.href = r.url; }, 400);
+          } else {
+            window.location.href = r.url;
+          }
+        } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
       }}>{busy ? 'Opening Strava…' : 'Connect Strava'}</button>
       <span className="muted">Reads your runs so you can tick off the races you actually ran.</span>
+      {fallback && <a className="btn" href={fallback}>Nothing happened? Continue in the browser</a>}
     </div>
   );
 }
