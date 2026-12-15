@@ -7,8 +7,10 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { medDate } from '@/lib/dates';
 
-const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const FN = BASE ? `${BASE}/functions/v1/strava` : '';
+// Every Strava call goes through our own host. /strava/ is a rewrite to the
+// function, so the address bar stays on runcal.link even when the call is a
+// navigation rather than a fetch.
+const FN = '/strava/';
 
 // A phone or tablet, decided the way the request asked: a mobile user agent, a
 // coarse pointer with touch, or iPadOS pretending to be a Mac. Never width alone.
@@ -23,7 +25,8 @@ export const isMobileDevice = () => {
 };
 
 export const stravaUrl = (action, params = {}) => {
-  const u = new URL(FN);
+  const here = typeof window !== 'undefined' ? window.location.origin : 'https://runcal.link';
+  const u = new URL(FN, here);
   u.searchParams.set('action', action);
   for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v);
   return u.toString();
@@ -191,6 +194,14 @@ export function StravaReturn() {
     const state = q.get('state') || '';
     const done = q.get('strava');
     const t = q.get('t');
+
+    // Take the credential out of the address bar first, before anything else
+    // runs: the code and state are one-shot secrets and the t is a live
+    // sign-in token, so neither belongs on screen or in history. The values are
+    // already in memory above.
+    if (code || state || t || done) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
 
     if (code && state) {
       const action = state.includes('.') ? 'signup_callback' : 'callback';

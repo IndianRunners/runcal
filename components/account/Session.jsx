@@ -61,6 +61,11 @@ export function SessionProvider({ children }) {
     supabase.auth.getSession().then(({ data }) => {
       setUser(data.session?.user || null);
       load(data.session?.user || null).finally(() => setReady(true));
+      // The client has read the session out of the fragment by now, so take the
+      // access token out of the address bar instead of leaving it on screen.
+      if (window.location.hash.includes('access_token=')) {
+        window.history.replaceState({}, '', window.location.pathname + window.location.search);
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
@@ -83,10 +88,15 @@ export function SessionProvider({ children }) {
   const signInWithGoogle = useCallback(async (pendingFollow) => {
     if (!supabase) return { error: { message: 'Accounts are not switched on for this build.' } };
     if (pendingFollow) localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow));
-    return supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin + window.location.pathname + window.location.search, queryParams: { prompt: 'select_account' } },
-    });
+    // Straight to Google through our own host. /auth/google/ is a rewrite to
+    // Supabase's authorize endpoint, so the address bar never shows supabase.
+    const here = window.location.origin + window.location.pathname + window.location.search;
+    const u = new URL('/auth/google/', window.location.origin);
+    u.searchParams.set('provider', 'google');
+    u.searchParams.set('redirect_to', here);
+    u.searchParams.set('prompt', 'select_account');
+    window.location.href = u.toString();
+    return { error: null };
   }, []);
 
   const deleteAccount = useCallback(async () => {

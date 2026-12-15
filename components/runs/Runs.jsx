@@ -378,8 +378,11 @@ function CalendarLink() {
   }, []);
   useEffect(() => { get(); }, [get]);
   if (!token) return null;
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, '');
-  const https = `${base}/rest/v1/rpc/run_feed?token=${token}&apikey=${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`;
+  // The subscription URL is on our own host: /feed/<token>/ is a rewrite to the
+  // feed, so what a runner pastes into Apple or Google Calendar reads runcal.link
+  // and no longer carries the publishable key.
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://runcal.link';
+  const https = `${origin}/feed/${token}/`;
   const webcal = https.replace(/^https?:/, 'webcal:');
   return (
     <section className="rail-card cal-link">
