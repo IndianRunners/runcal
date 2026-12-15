@@ -5,8 +5,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, isRun, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
-  pullActivitiesPage, athleteRunCount, withRoadLine,
+  pullActivitiesPage, athleteRunCount, roadBlock, withRoadBlock, pickQuote, unbrokenWeeks,
 } from './strava.ts';
+import quotesCore from './quotes-core.json' with { type: 'json' };
 
 // The service key, whichever shape this project hands out. Newer projects
 // inject SUPABASE_SECRET_KEYS (a JSON dictionary of sb_secret_ keys) and leave
@@ -95,7 +96,11 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
 // The one line in a runner's activity description that is ours. Everything he
 // wrote stays exactly where he put it: we append ours once, and after that we
 // only ever refresh our own line in place.
-const LINE_TAG = 'RunCal ·'; // the same tag withRoadLine looks for
+// His own quote bank, reused rather than rewritten. The running-facing
+// categories only: a line about wealth under a run would read as noise.
+const QUOTE_BANK = (quotesCore as Array<{ t: string; a: string; c?: string }>)
+  .filter((q) => q?.t && q?.a && ['goggins', 'thinkers', 'mavericks'].includes(q.c ?? ''))
+  .map((q) => ({ t: q.t, a: q.a }));
 
 // The race the countdown is about: the next one he has said he is going to,
 // otherwise the next one he asked to be reminded about.
@@ -151,16 +156,39 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
     const act: any = await got.json();
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return;
 
-    const days = daysUntil(race.date);
-    const line = `${LINE_TAG} ${days} ${days === 1 ? 'day' : 'days'} to ${race.name}`;
-    const next = withRoadLine(String(act.description ?? ''), line);
-    if (next === null) return; // already there, leave the activity alone
+    // Only what he actually did: runs in the last 30 days, and the weeks in a
+    // row with at least one run.
+    const since = new Date(Date.now() - 180 * 86400000).toISOString();
+    const { data: acts } = await db.from('strava_activities').select('started_at').eq('user_id', conn.user_id).gte('started_at', since);
+    const monthRuns = (acts ?? []).filter((a: any) => Date.parse(a.started_at) >= Date.now() - 30 * 86400000).length;
+    const weeks = unbrokenWeeks(((acts ?? []) as any[]).map((a) => a.started_at));
+
+    // The quote is chosen once per activity and stored, so a later refresh can
+    // never re-roll it.
+    const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line')
+      .eq('user_id', conn.user_id).eq('strava_activity_id', activityId).maybeSingle();
+    const quote = row?.road_quote && row?.road_author
+      ? { t: row.road_quote, a: row.road_author }
+      : pickQuote(QUOTE_BANK, activityId);
+
+    const block = roadBlock({
+      days: daysUntil(race.date),
+      raceName: race.name,
+      monthRuns,
+      weeks,
+    }, quote);
+    const before = String(act.description ?? '');
+    const next = withRoadBlock(before, block, row?.road_line ?? null);
+    if (next === before) return; // already right, leave the activity alone
     const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
       method: 'PUT',
       headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
       body: JSON.stringify({ description: next }),
     });
-    if (put.ok) await db.from('strava_activities').update({ road_line: line }).eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
+    if (put.ok) {
+      await db.from('strava_activities').update({ road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null })
+        .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
+    }
   } catch { /* a webhook must never throw back at Strava */ }
 }
 

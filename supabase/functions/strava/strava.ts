@@ -123,17 +123,75 @@ export async function athleteRunCount(accessToken: string, athleteId: number): P
   return typeof n === 'number' ? n : null;
 }
 
-// The line we own in a runner's activity description. Append once, and after
-// that refresh only our own line in place: nothing he wrote is ever moved,
-// reordered or rewritten. Returns null when the line is already right.
-export const ROAD_LINE_TAG = 'RunCal ·';
+// The block we own in a runner's activity description. Append once, and after
+// that replace only our own lines in place: nothing he wrote is ever moved,
+// reordered or rewritten. Plain text, because that is all Strava stores.
+export const ROAD_BLOCK_TAG = 'RunCal ·';
+export const CREDIT = 'Powered by RunCal.link';
+// Strava caps a description; ours is trimmed long before his text is touched.
+export const MAX_DESCRIPTION = 5000;
+const MAX_BLOCK = 400;
 
-export function withRoadLine(description: string, line: string): string | null {
+export type Quote = { t: string; a: string };
+
+// One quote per activity, chosen from the activity id so it never re-rolls on a
+// later refresh.
+export function pickQuote(quotes: Quote[], seed: number): Quote | null {
+  if (!quotes.length) return null;
+  const i = Math.abs(Math.trunc(seed)) % quotes.length;
+  return quotes[i] ?? null;
+}
+
+export type RoadNumbers = { days: number | null; raceName: string | null; monthRuns: number; weeks: number };
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+// Two lines with a race, three without, and never a half-written block: if
+// there is no quote the numbers and the credit stand on their own.
+export function roadBlock(numbers: RoadNumbers, quote: Quote | null): string {
+  const runs = `${plural(numbers.monthRuns, 'run', 'runs')} this month`;
+  // A zero streak is not a streak: say nothing rather than "0 weeks unbroken".
+  const streak = numbers.weeks > 0 ? ` · ${plural(numbers.weeks, 'week', 'weeks')} unbroken` : '';
+  const lines: string[] = [];
+  if (numbers.raceName && numbers.days !== null && numbers.days >= 0) {
+    lines.push(`${ROAD_BLOCK_TAG} ${plural(numbers.days, 'day', 'days')} to ${numbers.raceName} · ${runs}`);
+  } else {
+    if (quote?.t && quote?.a) lines.push(`"${quote.t}" ${quote.a}`);
+    lines.push(`${ROAD_BLOCK_TAG} ${runs}${streak}`);
+  }
+  lines.push(CREDIT);
+  return lines.join('\n');
+}
+
+// Replace our previous block with the new one, or append it. Every other line
+// comes back byte for byte.
+export function withRoadBlock(description: string, block: string, previous: string | null): string {
   const lines = description ? description.split('\n') : [];
-  const at = lines.findIndex((l) => l.trim().startsWith(ROAD_LINE_TAG));
-  if (at >= 0 && lines[at].trim() === line) return null;
-  const next = at >= 0 ? lines.map((l, i) => (i === at ? line : l)) : [...lines, line];
-  return next.join('\n');
+  const prev = previous ? previous.split('\n') : [];
+  let at = -1;
+  if (prev.length) {
+    for (let i = 0; i + prev.length <= lines.length; i += 1) {
+      if (prev.every((l, k) => lines[i + k] === l)) { at = i; break; }
+    }
+  }
+  const blockLines = block.split('\n');
+  const out = at >= 0
+    ? [...lines.slice(0, at), ...blockLines, ...lines.slice(at + prev.length)]
+    : [...lines, ...blockLines];
+  let text = out.join('\n');
+  if (text.length <= MAX_DESCRIPTION) return text;
+  // Over the limit: shorten our own block, never his text.
+  let trimmed = blockLines;
+  while (trimmed.length > 1 && trimmed.join('\n').length > MAX_BLOCK) trimmed = trimmed.slice(0, -1);
+  const shortened = at >= 0
+    ? [...lines.slice(0, at), ...trimmed, ...lines.slice(at + prev.length)]
+    : [...lines, ...trimmed];
+  text = shortened.join('\n');
+  if (text.length <= MAX_DESCRIPTION) return text;
+  const cut = trimmed.length ? trimmed.slice(0, -1) : [];
+  return (at >= 0
+    ? [...lines.slice(0, at), ...cut, ...lines.slice(at + prev.length)]
+    : [...lines, ...cut]).join('\n');
 }
 
 export const isRun = (a: Activity) => ['Run', 'VirtualRun', 'TrailRun'].includes(a.sport_type ?? a.type ?? '');
@@ -152,4 +210,17 @@ export function toRow(userId: string, a: Activity) {
     // extra request. The share card draws it.
     summary_polyline: a.map?.summary_polyline ?? null,
   };
+}
+
+// Weeks in a row with at least one run, counting back from this week. A week
+// that has not started yet is not a broken streak, so an empty current week
+// looks back one further before deciding.
+export function unbrokenWeeks(dates: string[], now = Date.now()): number {
+  const weekOf = (ms: number) => Math.floor((ms + 3 * 86400000) / (7 * 86400000));
+  const weeks = new Set(dates.map((d) => weekOf(Date.parse(d))).filter((n) => Number.isFinite(n)));
+  let w = weekOf(now);
+  if (!weeks.has(w)) w -= 1;
+  let n = 0;
+  while (weeks.has(w)) { n += 1; w -= 1; }
+  return n;
 }
