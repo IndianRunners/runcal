@@ -4,7 +4,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, isRun, toRow,
-  canReadActivities, MIN_SYNC_GAP_MS,
+  canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
 } from './strava.ts';
 
 // The service key, whichever shape this project hands out. Newer projects
@@ -28,6 +28,9 @@ const admin = () => createClient(
 );
 
 const SCOPE = 'read,activity:read_all';
+
+// A phone gets the mobile authorize endpoint so the runner approves in the app.
+const onPhone = (req: Request) => /Android|iPhone|iPad|iPod|Mobile/i.test(req.headers.get('user-agent') ?? '');
 const SECRET = () => Deno.env.get('STRAVA_CLIENT_SECRET') ?? '';
 
 // The sign-up round trip starts with nobody signed in, so it cannot leave a row
@@ -129,7 +132,7 @@ Deno.serve(async (req) => {
   // than handing the browser a JSON body to parse.
   if (action === 'signup') {
     const state = await signState('signup');
-    return Response.redirect(authorizeUrl(`${SITE()}/runs/?strava=signup`, state, SCOPE), 302);
+    return Response.redirect(authorizeUrl(`${SITE()}/runs/?strava=signup`, state, SCOPE, onPhone(req)), 302);
   }
 
   if (action === 'signup_callback') {
@@ -178,7 +181,12 @@ Deno.serve(async (req) => {
 
     try { await syncOne(userId); } catch { /* the six-hourly pull catches up */ }
 
-    const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+    // Sign the runner in as whoever owns this athlete, which is not always the
+    // derived address: an athlete already linked to an email account must come
+    // back as that account, not as a second one created by the link.
+    const { data: who } = await db.auth.admin.getUserById(userId);
+    const loginEmail = who?.user?.email ?? email;
+    const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email: loginEmail });
     const token = link?.properties?.hashed_token;
     if (!token) return json(req, { error: 'could not start the session' }, 500);
     return Response.redirect(`${SITE()}/runs/?strava=signed&t=${token}`, 302);
@@ -189,7 +197,7 @@ Deno.serve(async (req) => {
     if (!me) return json(req, { error: 'sign in first' }, 401);
     const state = crypto.randomUUID();
     await admin().from('strava_oauth_states').insert({ state, user_id: me.id });
-    return json(req, { url: authorizeUrl(REDIRECT(), state, SCOPE) });
+    return json(req, { url: authorizeUrl(REDIRECT(), state, SCOPE, onPhone(req)) });
   }
 
   if (action === 'callback') {
@@ -211,6 +219,22 @@ Deno.serve(async (req) => {
       expires_at: new Date(t.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
     });
     return Response.redirect(`${SITE()}/runs/?strava=connected`, 302);
+  }
+
+  // Disconnect clears this runner's own rows and nothing else, and tells Strava
+  // to drop the grant so the app list on their side matches.
+  if (action === 'disconnect') {
+    const me = await runner(req);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
+    const db = admin();
+    const { data: tok } = await db.from('strava_tokens').select('access_token').eq('user_id', me.id).maybeSingle();
+    if (tok?.access_token) {
+      try { await fetch(new URL('/oauth/deauthorize', API_BASE()), { method: 'POST', headers: { authorization: `Bearer ${tok.access_token}` } }); } catch { /* local rows still go */ }
+    }
+    await db.from('strava_activities').delete().eq('user_id', me.id);
+    await db.from('strava_tokens').delete().eq('user_id', me.id);
+    await db.from('strava_connections').delete().eq('user_id', me.id);
+    return json(req, { disconnected: true });
   }
 
   if (action === 'sync') {

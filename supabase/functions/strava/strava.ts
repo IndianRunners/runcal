@@ -12,8 +12,11 @@ const CLIENT_SECRET = () => Deno.env.get('STRAVA_CLIENT_SECRET') ?? '';
 // 100 reads / 15 min, 1,000 a day. One pull of 30 activities is one read.
 export const MIN_SYNC_GAP_MS = 10 * 60 * 1000;
 
-export function authorizeUrl(redirect: string, state: string, scope = 'read,activity:read'): string {
-  const u = new URL('/oauth/authorize', API_BASE());
+// Strava's mobile endpoint fires an intent on Android and the strava:// scheme
+// on iOS, so a runner approves inside the app they are already signed into. The
+// redirect still comes back to the site in the browser.
+export function authorizeUrl(redirect: string, state: string, scope = 'read,activity:read', mobile = false): string {
+  const u = new URL(mobile ? '/oauth/mobile/authorize' : '/oauth/authorize', API_BASE());
   u.searchParams.set('client_id', CLIENT_ID());
   u.searchParams.set('redirect_uri', redirect);
   u.searchParams.set('response_type', 'code');

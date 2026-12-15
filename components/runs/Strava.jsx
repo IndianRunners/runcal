@@ -52,19 +52,40 @@ export function ConnectStrava() {
   const { user, say } = useSession();
   const [conn, setConn] = useState(undefined);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
+
+  const load = useCallback(() => {
     if (!supabase || !user) { setConn(null); return; }
     supabase.from('strava_connections').select('athlete_id, revoked').maybeSingle()
       .then(({ data }) => setConn(data && !data.revoked ? data : null));
   }, [user]);
-  if (!user) return null;
+
+  useEffect(() => { load(); }, [load]);
+  if (!user || conn === undefined) return null;
+
+  if (conn) {
+    return (
+      <div className="btn-row" style={{ alignItems: 'center' }}>
+        <span><b>Connected</b>, athlete {conn.athlete_id}.</span>
+        <button type="button" className="btn" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try {
+            await callFn('disconnect');
+            setConn(null);
+            say('Strava disconnected. Your runs are gone from RunCal.');
+          } catch (e) { say(e.message || 'Could not disconnect.'); }
+          setBusy(false);
+        }}>{busy ? 'Disconnecting…' : 'Disconnect'}</button>
+      </div>
+    );
+  }
+
   return (
     <div className="btn-row" style={{ alignItems: 'center' }}>
-      <button type="button" className={`btn${conn ? '' : ' primary'}`} disabled={busy} onClick={async () => {
+      <button type="button" className="btn primary" disabled={busy} onClick={async () => {
         setBusy(true);
         try { await goToStrava('connect'); } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
-      }}>{busy ? 'Opening Strava…' : conn ? 'Reconnect Strava' : 'Connect Strava'}</button>
-      <span className="muted">{conn ? `Connected, athlete ${conn.athlete_id}.` : 'Reads your runs so you can tick off the races you actually ran.'}</span>
+      }}>{busy ? 'Opening Strava…' : 'Connect Strava'}</button>
+      <span className="muted">Reads your runs so you can tick off the races you actually ran.</span>
     </div>
   );
 }
