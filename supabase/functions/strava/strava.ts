@@ -113,22 +113,25 @@ export function pickQuote(quotes: Quote[], seed: number): Quote | null {
   return quotes[i] ?? null;
 }
 
-export type RoadNumbers = { days: number | null; raceName: string | null; monthRuns: number; weeks: number };
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-// Two lines with a race, three without, and never a half-written block: if
-// there is no quote the numbers and the credit stand on their own.
-export function roadBlock(numbers: RoadNumbers, quote: Quote | null): string {
-  const runs = `${plural(numbers.monthRuns, 'run', 'runs')} this month`;
-  // A zero streak is not a streak: say nothing rather than "0 weeks unbroken".
-  const streak = numbers.weeks > 0 ? ` · ${plural(numbers.weeks, 'week', 'weeks')} unbroken` : '';
+export type RoadBlockInput = {
+  days: number | null;
+  raceName: string | null;
+  distance: string;   // "4 runs of 10K this month"
+  streak: string | null; // "12 days unbroken", or null
+};
+
+// Two lines with a race, three without, and never a half-written block: the
+// streak simply drops out when there is not one worth stating.
+export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
+  const numbers = [input.distance, input.streak].filter(Boolean).join(' · ');
   const lines: string[] = [];
-  if (numbers.raceName && numbers.days !== null && numbers.days >= 0) {
-    lines.push(`${ROAD_BLOCK_TAG} ${plural(numbers.days, 'day', 'days')} to ${numbers.raceName} · ${runs}`);
+  if (input.raceName && input.days !== null && input.days >= 0) {
+    lines.push(`${ROAD_BLOCK_TAG} ${plural(input.days, 'day', 'days')} to ${input.raceName} · ${numbers}`);
   } else {
     if (quote?.t && quote?.a) lines.push(`"${quote.t}" ${quote.a}`);
-    lines.push(`${ROAD_BLOCK_TAG} ${runs}${streak}`);
+    lines.push(`${ROAD_BLOCK_TAG} ${numbers}`);
   }
   lines.push(CREDIT);
   return lines.join('\n');
@@ -183,15 +186,3 @@ export function toRow(userId: string, a: Activity) {
   };
 }
 
-// Weeks in a row with at least one run, counting back from this week. A week
-// that has not started yet is not a broken streak, so an empty current week
-// looks back one further before deciding.
-export function unbrokenWeeks(dates: string[], now = Date.now()): number {
-  const weekOf = (ms: number) => Math.floor((ms + 3 * 86400000) / (7 * 86400000));
-  const weeks = new Set(dates.map((d) => weekOf(Date.parse(d))).filter((n) => Number.isFinite(n)));
-  let w = weekOf(now);
-  if (!weeks.has(w)) w -= 1;
-  let n = 0;
-  while (weeks.has(w)) { n += 1; w -= 1; }
-  return n;
-}

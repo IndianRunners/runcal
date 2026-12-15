@@ -5,8 +5,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, isRun, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
-  roadBlock, withRoadBlock, pickQuote, unbrokenWeeks,
+  roadBlock, withRoadBlock, pickQuote,
 } from './strava.ts';
+import { distanceStat, streakStat, WINDOW_DAYS } from './stats.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 
 // The service key, whichever shape this project hands out. Newer projects
@@ -156,12 +157,14 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
     const act: any = await got.json();
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return;
 
-    // Only what he actually did: runs in the last 30 days, and the weeks in a
-    // row with at least one run.
-    const since = new Date(Date.now() - 180 * 86400000).toISOString();
-    const { data: acts } = await db.from('strava_activities').select('started_at').eq('user_id', conn.user_id).gte('started_at', since);
-    const monthRuns = (acts ?? []).filter((a: any) => Date.parse(a.started_at) >= Date.now() - 30 * 86400000).length;
-    const weeks = unbrokenWeeks(((acts ?? []) as any[]).map((a) => a.started_at));
+    // Only what he actually did. The distance stats look back WINDOW_DAYS; the
+    // streak needs longer history than that to be able to say anything.
+    const since = new Date(Date.now() - 400 * 86400000).toISOString();
+    const { data: acts } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).gte('started_at', since);
+    const rows = (acts ?? []) as Array<{ started_at: string; distance_m: number }>;
+    const cutoff = Date.now() - WINDOW_DAYS * 86400000;
+    const distances = rows.filter((a) => Date.parse(a.started_at) >= cutoff).map((a) => Number(a.distance_m || 0));
+    const dates = rows.map((a) => a.started_at);
 
     // The quote is chosen once per activity and stored, so a later refresh can
     // never re-roll it.
@@ -174,8 +177,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
     const block = roadBlock({
       days: daysUntil(race.date),
       raceName: race.name,
-      monthRuns,
-      weeks,
+      distance: distanceStat(distances),
+      streak: streakStat(dates),
     }, quote);
     const before = String(act.description ?? '');
     const next = withRoadBlock(before, block, row?.road_line ?? null);
