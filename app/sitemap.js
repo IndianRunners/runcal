@@ -1,4 +1,5 @@
-import { races, cities, distances, months, SITE, BUILT_AT } from '@/lib/catalog';
+import { races, cities, distances, months, slugify, SITE, BUILT_AT } from '@/lib/catalog';
+import { RUN_CITIES } from '@/lib/runs';
 
 export const dynamic = 'force-static';
 
@@ -6,9 +7,10 @@ export default function sitemap() {
   const lastModified = BUILT_AT;
   return [
     { url: `${SITE}/`, lastModified, changeFrequency: 'daily', priority: 1 },
-    { url: `${SITE}/results/`, lastModified, changeFrequency: 'weekly', priority: 0.5 },
     { url: `${SITE}/submit/`, lastModified, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${SITE}/runs/`, lastModified, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${SITE}/shakeout-runs/`, lastModified, changeFrequency: 'weekly', priority: 0.7 },
+    ...RUN_CITIES.map((c) => ({ url: `${SITE}/runs/${slugify(c)}/`, lastModified, changeFrequency: 'daily', priority: 0.7 })),
     { url: `${SITE}/privacy/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE}/terms/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE}/embed/`, lastModified, changeFrequency: 'monthly', priority: 0.3 },

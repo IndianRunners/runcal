@@ -11,6 +11,7 @@ const config = {
   redirects: [
     { source: '/:path((?!blocked\\.txt).*)', has: [{ type: 'header', key: 'user-agent', value: ua }], destination: '/blocked.txt', permanent: false },
     { source: '/deadlines/', destination: '/', permanent: true },
+    { source: '/results/', destination: '/', permanent: true },
   ],
   // Runner pages: runcal.link/@handle is served by the one static /runner/ shell.
   rewrites: [{ source: '/@:handle', destination: '/runner/' }, { source: '/@:handle/', destination: '/runner/' }],
@@ -20,7 +21,7 @@ const config = {
       headers: [
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), interest-cohort=()' },
         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       ],

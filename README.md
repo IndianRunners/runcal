@@ -29,7 +29,8 @@ and share your whole season as one link.
 | --- | --- |
 | **Flagship races** | The home page lists the marquee races of the tier-1 cities and the destination races runners travel for, picked in `data/flagship.json`. *In your city* lists every race where you live. |
 | **Who is going** | Say you're going to a race. Everyone sees how many runners are in and from which cities; names stay private. |
-| **Daily runs** | Plan your own runs, private by default. Open one and it becomes a group run others can find, join and share on WhatsApp. Weekly repeats, pace, distance, a public meeting point. |
+| **Runs** | Host an open group run in a minute: pick a template, a day and a meeting point. Others join in one tap or sign up as volunteers. Open runs are hosted in eight big cities; your own runs stay private. |
+| **Shakeout runs** | Two weeks before a race, its page opens for shakeout runs. The form arrives filled in; the host adds a meeting spot and sends the ready-made invite on WhatsApp. |
 | **Runner pages** | Pick a name and `runcal.link/@you` shows your races and the open runs you host. No page exists until you choose one. |
 | **Race pages** | Date, distances, start times, cut-offs, the registration window, a live countdown, results, and a finish-time calculator with even-pace splits. |
 | **Race morning** | Temperature, humidity, sunrise and air quality at start time: the forecast inside two weeks, the same date a year earlier before that. |

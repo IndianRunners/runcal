@@ -9,7 +9,6 @@ import { openSearch } from '@/components/ui/Palette';
 const NAV = [
   ['/', 'Calendar', 'cal'],
   ['/runs/', 'Runs', 'route'],
-  ['/results/', 'Results', 'trophy'],
 ];
 
 // Phones get the same destinations as a bar under the thumb.

@@ -83,7 +83,7 @@ ok(r.data.joined === 2, `the count is the real number of joins (${r.data.joined}
 
 r = await ann.c.rpc('run_people', { p_run: open.id });
 ok(JSON.stringify(r.data) === JSON.stringify([
-  { name: 'Meera', is_host: true }, { name: 'Ann', is_host: false }, { name: 'Runner', is_host: false },
+  { name: 'Meera', is_host: true, role: 'runner' }, { name: 'Ann', is_host: false, role: 'runner' }, { name: 'Runner', is_host: false, role: 'runner' },
 ]), `a joiner sees first names only ${JSON.stringify(r.data)}`);
 r = await carl.c.rpc('run_people', { p_run: open.id });
 ok(r.data.length === 0, 'a runner who has not joined sees no names');
@@ -114,7 +114,7 @@ await host.c.from('runs').update({ visibility: 'open' }).eq('id', open.id);
 // Weekly runs roll forward; a past one-off drops off the open list.
 // New runs must start from today on, so move this one back after creating it.
 const { data: past } = await admin.from('runs').insert({
-  host_id: host.id, title: 'Last week tempo', starts_at: inDays(1), visibility: 'open',
+  host_id: host.id, title: 'Last week tempo', starts_at: inDays(1), visibility: 'open', city: 'Pune',
   meeting_point: 'Kalyani Nagar jogging track', repeats_weekly: true,
 }).select().single();
 await admin.from('runs').update({ starts_at: inDays(-8) }).eq('id', past.id);
@@ -192,6 +192,68 @@ ok(!!r.error, 'a handle belongs to one runner');
   ok(r.data === null, 'clearing the handle takes the page down');
   await host.c.from('profiles').update({ handle: 'meera' }).eq('user_id', host.id);
 }
+
+// Open runs are hosted in the big running cities only. Private runs go anywhere.
+r = await host.c.from('runs').insert({ title: 'Lake loop', starts_at: inDays(3), city: 'Nagpur', meeting_point: 'Futala lake gate', visibility: 'open' });
+ok(/open runs/.test(r.error?.message || ''), 'an open run outside the listed cities is refused');
+r = await host.c.from('runs').insert({ title: 'Lake loop', starts_at: inDays(3), city: 'Nagpur' });
+ok(!r.error, 'a private run can be anywhere');
+
+// Shakeouts: tied to a race, open only in the two weeks before race day.
+const day = (d) => { const t = new Date(Date.now() + 198e5 + d * 864e5); return t.toISOString().slice(0, 10); };
+const mkRace = async (tag, city, d) => {
+  const slug = `shake-${tag}-${Date.now()}`;
+  const race = (await admin.from('races').insert({ slug, name: `Shake ${tag}`, city, state: 'Ladakh' }).select().single()).data;
+  await admin.from('race_editions').insert({ race_id: race.id, date: day(d), distances: ['21.1K'] });
+  return slug;
+};
+const soon = await mkRace('soon', 'Leh', 6);
+const far = await mkRace('far', 'Leh', 40);
+const shake = { title: 'Shakeout run', kind: 'shakeout', visibility: 'open', meeting_point: 'Main market gate', distance_km: 5 };
+r = await host.c.from('runs').insert({ ...shake, race_slug: far, starts_at: inDays(39) });
+ok(/two weeks/.test(r.error?.message || ''), 'a shakeout cannot be hosted more than two weeks before race day');
+r = await host.c.from('runs').insert({ ...shake, race_slug: soon, starts_at: inDays(8) });
+ok(/two weeks before race day/.test(r.error?.message || ''), 'a shakeout cannot be after race day');
+r = await host.c.from('runs').insert({ ...shake, race_slug: soon, starts_at: inDays(5), visibility: 'private' });
+ok(!!r.error, 'a shakeout is always open');
+r = await host.c.from('runs').insert({ title: 'No race', kind: 'shakeout', visibility: 'open', meeting_point: 'Gate', starts_at: inDays(5) });
+ok(!!r.error, 'a shakeout needs a race');
+r = await host.c.from('runs').insert({ ...shake, race_slug: soon, starts_at: inDays(5), city: 'Pune' }).select().single();
+ok(!r.error && r.data.city === 'Leh', `a shakeout is hosted in the race city, whatever was sent ${r.error?.message || r.data.city}`);
+const sk = r.data;
+r = await anon.from('open_runs').select('kind, race_slug, volunteers').eq('id', sk.id).single();
+ok(r.data?.kind === 'shakeout' && r.data.race_slug === soon, 'the open list says which race a shakeout is for');
+r = await host.c.from('runs').update({ kind: 'run', race_slug: null }).eq('id', sk.id);
+r = await admin.from('runs').select('kind').eq('id', sk.id).single();
+ok(r.data.kind === 'shakeout', 'a shakeout stays a shakeout');
+
+// Volunteers: counted apart, named to the host, and never fill the run.
+await host.c.from('runs').update({ capacity: 2 }).eq('id', sk.id);
+r = await ann.c.from('run_joins').insert({ run_id: sk.id, role: 'volunteer' });
+ok(!r.error, `a runner signs up to help ${r.error?.message || ''}`);
+r = await bob.c.from('run_joins').insert({ run_id: sk.id });
+const dee = await user('dee');
+r = await dee.c.from('run_joins').insert({ run_id: sk.id });
+ok(!r.error, 'a volunteer does not take a runner place');
+r = await carl.c.from('run_joins').insert({ run_id: sk.id });
+ok(/full/.test(r.error?.message || ''), 'runner places still fill up');
+r = await carl.c.from('run_joins').insert({ run_id: sk.id, role: 'volunteer' });
+ok(!r.error, 'a full run still takes volunteers');
+r = await carl.c.from('run_joins').insert({ run_id: sk.id, role: 'boss' });
+ok(!!r.error, 'only runner or volunteer');
+r = await anon.from('open_runs').select('joined, volunteers').eq('id', sk.id).single();
+ok(r.data.joined === 4 && r.data.volunteers === 2, `counts are real: ${r.data.joined} joined, ${r.data.volunteers} helping`);
+r = await host.c.rpc('run_people', { p_run: sk.id });
+ok(r.data.filter((p) => p.role === 'volunteer').length === 2, 'the host sees who is helping');
+await ann.c.from('run_joins').delete().eq('run_id', sk.id).eq('user_id', ann.id);
+r = await anon.from('open_runs').select('joined, volunteers').eq('id', sk.id).single();
+ok(r.data.joined === 3 && r.data.volunteers === 1, 'leaving lowers both counts');
+r = await host.c.from('runs').update({ volunteers: 50 }).eq('id', sk.id);
+ok(!!r.error, 'hosts cannot write the volunteer count');
+await admin.from('races').delete().in('slug', [soon, far]);
+r = await admin.from('runs').select('id').eq('id', sk.id);
+ok(r.data.length === 0, 'removing a race removes its shakeouts');
+await admin.auth.admin.deleteUser(dee.id);
 
 // Deleting an account takes its runs and joins with it.
 await host.c.rpc('delete_my_account');

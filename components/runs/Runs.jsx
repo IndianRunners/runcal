@@ -3,21 +3,23 @@
 // runs anyone can join. Lists load live; nothing here is built ahead of time.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { nextAt, paceRange, pace, parsePace, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs } from '@/lib/runs';
+import { nextAt, paceRange, pace, parsePace, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText } from '@/lib/runs';
+import { todayIST } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { EmailForm, Sheet } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
 import Icon from '@/components/ui/Icon';
 import { celebrate } from '@/lib/fx';
 
-const SITE = 'https://runcal.link';
-const shareUrl = (id) => `${typeof window === 'undefined' ? SITE : window.location.origin}/runs/?run=${id}`;
 const DURATIONS = [30, 45, 60, 75, 90, 120, 150, 180, 240];
 const friendly = (m = '') =>
   /full/.test(m) ? 'This run is full.'
     : /cancelled/.test(m) ? 'This run was cancelled.'
       : /over/.test(m) ? 'This run is over.'
         : /too many/.test(m) ? 'That is a lot of runs for one day. Try again tomorrow.'
+          : /shakeout: opens/.test(m) ? 'Shakeout runs open two weeks before race day.'
+            : /shakeout:/.test(m) ? 'A shakeout run happens in the two weeks before race day.'
+              : /open runs:/.test(m) ? 'Pick one of the listed cities for an open run.'
           : /runs_check|check constraint/.test(m) ? 'Check the details: no links in the text, and an open run needs a meeting point.'
             : /map_url/.test(m) ? 'The map link must be a Google Maps or OpenStreetMap link.'
               : 'That did not work. Try again.';
@@ -25,6 +27,7 @@ const friendly = (m = '') =>
 function Tags({ r }) {
   return (
     <span className="run-tags">
+      {r.kind === 'shakeout' && <span className="dist shake">Shakeout</span>}
       {r.distance_km != null && <span className="dist">{km(r.distance_km)}</span>}
       {paceRange(r) && <span className="dist">{paceRange(r)}</span>}
       {r.repeats_weekly && <span className="dist"><Icon name="repeat" size={11} />Weekly</span>}
@@ -45,6 +48,7 @@ function RunRow({ r, onOpen }) {
       <span className="run-side">
         {r.hosting ? <span className="reg reg-opens">Yours</span> : r.joined_by_me ? <span className="reg reg-open">Going</span> : null}
         {r.visibility !== 'private' && r.joined > 0 && <small>{r.joined} joined</small>}
+        {r.visibility !== 'private' && r.volunteers > 0 && <small>{r.volunteers} helping</small>}
       </span>
     </button>
   );
@@ -65,22 +69,90 @@ export function RunList({ rows, onOpen, empty }) {
   ));
 }
 
-function RunForm({ run, cities, onDone }) {
+const pad = (n) => String(n).padStart(2, '0');
+const localDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TEMPLATES = [
+  ['Easy run', { distance_km: 5, duration_min: 45 }],
+  ['Long run', { distance_km: 16, duration_min: 120 }],
+  ['Tempo run', { distance_km: 8, duration_min: 60 }],
+  ['Hill repeats', { distance_km: 6, duration_min: 60 }],
+];
+const TIMES = [['05:30', '5:30 am'], ['06:00', '6:00 am'], ['06:30', '6:30 am'], ['07:00', '7:00 am'], ['18:30', '6:30 pm']];
+const LINES = ['All paces welcome', 'No one left behind', 'Beginners welcome', 'Bring water', 'Coffee after'];
+// Today, tomorrow and the coming weekend, as quick picks.
+function quickDays() {
+  const now = new Date(), out = [['Today', localDay(now)], ['Tomorrow', localDay(new Date(now.getTime() + 864e5))]];
+  for (let i = 2; i < 8; i++) {
+    const d = new Date(now.getTime() + i * 864e5);
+    if (d.getDay() === 6) out.push(['Sat', localDay(d)]);
+    if (d.getDay() === 0) out.push(['Sun', localDay(d)]);
+  }
+  return out;
+}
+
+// Invite friends: the message is ready, the runner only picks who gets it.
+export function Invite({ r, at, title = 'Invite friends' }) {
   const { say } = useSession();
+  const url = runUrl(r);
+  const text = inviteText(r, at, url);
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: r.title, text });
+      else { await navigator.clipboard.writeText(text); say('Invite copied.'); }
+    } catch {}
+  };
+  return (
+    <div className="invite">
+      <b>{title}</b>
+      <div className="actions-2">
+        <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>
+        <button type="button" className="btn" onClick={share}><Icon name="share" />Share</button>
+      </div>
+      <button type="button" className="btn ghost small" onClick={async () => { try { await navigator.clipboard.writeText(url); say('Link copied.'); } catch {} }}><Icon name="copy" />Copy link</button>
+    </div>
+  );
+}
+
+// races: races whose shakeout window is open now. preset: { race } starts a shakeout.
+export function RunForm({ run, races = [], preset, onDone }) {
+  const { say, city: myCity } = useSession();
   const { field, isBot } = useHoneypot();
   const start = run ? new Date(run.starts_at) : new Date(Date.now() + 864e5);
-  const local = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const [f, setF] = useState({
-    title: run?.title || '', date: local(start),
-    time: run ? `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}` : '06:00',
+  const shake = (slug) => {
+    const race = races.find((x) => x.slug === slug);
+    if (!race) return null;
+    const today = localDay(new Date());
+    return { kind: 'shakeout', race_slug: slug, title: `${race.name} shakeout run`.slice(0, 80), date: dayBefore(race.date) < today ? today : dayBefore(race.date),
+      time: '06:30', distance_km: 5, duration_min: 45, open: true, repeats_weekly: false, city: race.city };
+  };
+  const [f, setF] = useState(() => ({
+    kind: run?.kind || 'run', race_slug: run?.race_slug || '',
+    title: run?.title || '', date: localDay(start),
+    time: run ? `${pad(start.getHours())}:${pad(start.getMinutes())}` : '06:00',
     duration_min: run?.duration_min || 60, repeats_weekly: run?.repeats_weekly || false,
     distance_km: run?.distance_km ?? '', pace_from: run?.pace_from_s ? pace(run.pace_from_s) : '', pace_to: run?.pace_to_s ? pace(run.pace_to_s) : '',
-    open: run?.visibility === 'open', city: run?.city || '', meeting_point: run?.meeting_point || '',
+    open: run ? run.visibility === 'open' : !!preset?.open, city: run?.city || preset?.city || (RUN_CITIES.includes(myCity) ? myCity : ''), meeting_point: run?.meeting_point || '',
     map_url: run?.map_url || '', capacity: run?.capacity ?? '', notes: run?.notes || '',
-  });
+    ...(!run && preset?.race ? shake(preset.race) : {}),
+  }));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pin, setPin] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const isShake = f.kind === 'shakeout';
+  const race = isShake ? races.find((x) => x.slug === f.race_slug) : null;
+  const days = useMemo(quickDays, []);
+
+  const locate = () => {
+    if (!navigator.geolocation) return setPin('This browser cannot share a location. Paste a map link instead.');
+    setPin('Finding you…');
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setF((x) => ({ ...x, map_url: `https://www.google.com/maps?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}` })); setPin(''); },
+      () => setPin('Could not get your location. Paste a map link instead.'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+  const addLine = (line) => setF((x) => (x.notes.includes(line) ? x : { ...x, notes: [x.notes.trim().replace(/\.$/, ''), line].filter(Boolean).join('. ').slice(0, 500) }));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -90,67 +162,116 @@ function RunForm({ run, cities, onDone }) {
     if (Number.isNaN(at.getTime())) return setErr('Pick a date and a time.');
     const from = f.pace_from ? parsePace(f.pace_from) : null, to = f.pace_to ? parsePace(f.pace_to) : null;
     if ((f.pace_from && !from) || (f.pace_to && !to)) return setErr('Write pace as minutes:seconds per km, like 6:30.');
-    if (f.open && !f.meeting_point.trim()) return setErr('An open run needs a meeting point.');
+    if (f.open && !f.meeting_point.trim()) return setErr('Say where to meet.');
+    if (f.open && !isShake && !f.city) return setErr('Pick a city.');
+    if (isShake && !race && !run) return setErr('Pick the race this shakeout is for.');
     const row = {
-      title: f.title.trim(), starts_at: at.toISOString(), duration_min: Number(f.duration_min), repeats_weekly: f.repeats_weekly,
+      title: f.title.trim(), starts_at: at.toISOString(), duration_min: Number(f.duration_min), repeats_weekly: isShake ? false : f.repeats_weekly,
       distance_km: f.distance_km === '' ? null : Number(f.distance_km),
       pace_from_s: from && to ? Math.min(from, to) : from || to, pace_to_s: from && to ? Math.max(from, to) : null,
       visibility: f.open ? 'open' : 'private', city: f.city.trim() || null, meeting_point: f.meeting_point.trim() || null,
       map_url: f.map_url.trim() || null, capacity: f.capacity === '' ? null : Number(f.capacity), notes: f.notes.trim() || null,
     };
+    if (!run) Object.assign(row, { kind: f.kind, race_slug: isShake ? f.race_slug : null });
     setBusy(true);
     const q = run ? supabase.from('runs').update(row).eq('id', run.id) : supabase.from('runs').insert(row);
-    const { error } = await q;
+    const { data, error } = await q.select().single();
     setBusy(false);
     if (error) return setErr(friendly(error.message));
-    say(run ? 'Run updated.' : f.open ? 'Your run is open for others to join.' : 'Run added. Only you can see it.');
-    onDone(true);
+    say(run ? 'Run updated.' : f.open ? 'Your run is live.' : 'Run added. Only you can see it.');
+    onDone(data);
   };
 
   return (
-    <form className="form" onSubmit={submit}>
-      <label className="field">What<input required minLength={2} maxLength={80} value={f.title} onChange={set('title')} placeholder="Saturday long run" /></label>
+    <form className="form run-form" onSubmit={submit}>
+      {!run && (
+        <div className="picks" role="group" aria-label="Kind of run">
+          {TEMPLATES.map(([name, t]) => (
+            <button type="button" key={name} className={!isShake && f.title === name ? 'on' : ''}
+              onClick={() => setF({ ...f, ...t, kind: 'run', race_slug: '', title: name, city: isShake ? '' : f.city })}>{name}</button>
+          ))}
+          {races.length > 0 && <button type="button" className={isShake ? 'on' : ''} onClick={() => setF({ ...f, ...shake(f.race_slug || races[0].slug) })}>Shakeout</button>}
+        </div>
+      )}
+      {isShake && !run && (
+        <label className="field">For which race
+          <select value={f.race_slug} onChange={(e) => setF({ ...f, ...shake(e.target.value) })}>
+            {races.map((x) => <option key={x.slug} value={x.slug}>{x.name}</option>)}
+          </select>
+          <small>A short, easy run in the days before the race. Open to everyone running it.</small>
+        </label>
+      )}
+      <label className="field">Name<input required minLength={2} maxLength={80} value={f.title} onChange={set('title')} placeholder="Saturday long run" /></label>
+
+      <div className="field"><span>When</span>
+        <div className="picks">
+          {days.filter(([, d]) => !race || d <= race.date).map(([label, d]) => <button type="button" key={label} className={f.date === d ? 'on' : ''} onClick={() => setF({ ...f, date: d })}>{label}</button>)}
+          <input type="date" required aria-label="Date" value={f.date} max={race?.date} onChange={set('date')} />
+        </div>
+        <div className="picks">
+          {TIMES.map(([v, label]) => <button type="button" key={v} className={f.time === v ? 'on' : ''} onClick={() => setF({ ...f, time: v })}>{label}</button>)}
+          <input type="time" required aria-label="Start time" value={f.time} onChange={set('time')} />
+        </div>
+      </div>
+
+      {!isShake && <label className="switch"><input type="checkbox" checked={f.open} onChange={set('open')} /><span>Open to other runners<small>{f.open ? 'Anyone can see this run and join it.' : 'Off: only you see this run.'}</small></span></label>}
+
+      <div className="field"><span>Where</span>
+        <div className="form-grid where">
+          <input maxLength={120} required={f.open} aria-label="Meeting point" value={f.meeting_point} onChange={set('meeting_point')} placeholder="Meeting point" />
+          {isShake ? <input aria-label="City" value={f.city} readOnly />
+            : (
+              <select aria-label="City" required={f.open} value={f.city} onChange={set('city')}>
+                <option value="">City</option>
+                {[...new Set([...RUN_CITIES, ...(f.city && !f.open ? [f.city] : [])])].map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            )}
+        </div>
+        <div className="picks">
+          <button type="button" className={f.map_url ? 'on' : ''} onClick={locate}><Icon name="pin" size={14} />{f.map_url ? 'Map pin added' : 'I am there now: pin this spot'}</button>
+          {f.map_url && <button type="button" onClick={() => setF({ ...f, map_url: '' })}>Remove pin</button>}
+        </div>
+        <small>{pin || (f.open ? 'A public place, never a home address. With no pin, the Map button searches for the meeting point.' : '')}</small>
+      </div>
+
+      <div className="field"><span>Details</span>
+        <textarea maxLength={500} aria-label="Details" value={f.notes} onChange={set('notes')} placeholder="Route, what to bring, where to park" />
+        <div className="picks">
+          {LINES.map((l) => <button type="button" key={l} className={f.notes.includes(l) ? 'on' : ''} onClick={() => addLine(l)}>{l}</button>)}
+        </div>
+      </div>
+
       <div className="form-grid">
-        <label className="field">Date<input type="date" required value={f.date} onChange={set('date')} /></label>
-        <label className="field">Start<input type="time" required value={f.time} onChange={set('time')} /></label>
+        <label className="field">Distance, km<input type="number" inputMode="decimal" min="0.5" max="200" step="0.1" value={f.distance_km} onChange={set('distance_km')} placeholder="10" /></label>
         <label className="field">For
           <select value={f.duration_min} onChange={set('duration_min')}>{DURATIONS.map((d) => <option key={d} value={d}>{duration(d)}</option>)}</select>
         </label>
-        <label className="field">Distance, km<input type="number" inputMode="decimal" min="0.5" max="200" step="0.1" value={f.distance_km} onChange={set('distance_km')} placeholder="10" /></label>
-        <label className="field">Pace from, /km<input inputMode="numeric" value={f.pace_from} onChange={set('pace_from')} placeholder="6:00" /></label>
-        <label className="field">Pace to, /km<input inputMode="numeric" value={f.pace_to} onChange={set('pace_to')} placeholder="6:45" /></label>
       </div>
-      <label className="switch"><input type="checkbox" checked={f.repeats_weekly} onChange={set('repeats_weekly')} /><span>Repeat every week</span></label>
-      <label className="switch"><input type="checkbox" checked={f.open} onChange={set('open')} /><span>Open to other runners<small>{f.open ? 'Anyone can see this run and join it.' : 'Off: only you see this run.'}</small></span></label>
-      <div className="form-grid">
-        <label className="field">Meeting point<input maxLength={120} required={f.open} value={f.meeting_point} onChange={set('meeting_point')} placeholder="Park main gate" />
-          {f.open && <small>A public place. Never a home address.</small>}
-        </label>
-        <label className="field">City<input maxLength={60} list="run-cities" value={f.city} onChange={set('city')} placeholder="Pune" />
-          <datalist id="run-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
-        </label>
-      </div>
-      {f.open && (
+
+      <details className="more-opts" open={!!(run && (run.pace_from_s || run.capacity || run.repeats_weekly || run.map_url))}>
+        <summary>More options: pace, limit, repeat, map link</summary>
         <div className="form-grid">
+          <label className="field">Pace from, /km<input inputMode="numeric" value={f.pace_from} onChange={set('pace_from')} placeholder="6:00" /></label>
+          <label className="field">Pace to, /km<input inputMode="numeric" value={f.pace_to} onChange={set('pace_to')} placeholder="6:45" /></label>
+          {f.open && <label className="field">Most runners<input type="number" inputMode="numeric" min="2" max="500" value={f.capacity} onChange={set('capacity')} placeholder="No limit" /></label>}
           <label className="field">Map link<input type="url" value={f.map_url} onChange={set('map_url')} placeholder="Google Maps link" /></label>
-          <label className="field">Most runners<input type="number" inputMode="numeric" min="2" max="500" value={f.capacity} onChange={set('capacity')} placeholder="No limit" /></label>
         </div>
-      )}
-      <label className="field">Notes<textarea maxLength={500} value={f.notes} onChange={set('notes')} placeholder="Route, what to bring" /></label>
+        {!isShake && <label className="switch"><input type="checkbox" checked={f.repeats_weekly} onChange={set('repeats_weekly')} /><span>Repeat every week</span></label>}
+      </details>
       {field}
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn primary block" disabled={busy}>{run ? 'Save changes' : 'Add run'}</button>
+      <button className="btn primary block" disabled={busy}>{run ? 'Save changes' : f.open ? 'Host this run' : 'Add run'}</button>
     </form>
   );
 }
 
-function RunDetail({ id, known, onClose, onEdit, onChanged }) {
+export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChanged = () => {} }) {
   const { user, say } = useSession();
   const [r, setR] = useState(known || null);
   const [missing, setMissing] = useState(false);
   const [people, setPeople] = useState([]);
   const [host, setHost] = useState(null);
-  const [joined, setJoined] = useState(known?.joined_by_me || false);
+  const [mine, setMine] = useState(known?.joined_by_me ? 'runner' : null);
   const [signIn, setSignIn] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -162,9 +283,9 @@ function RunDetail({ id, known, onClose, onEdit, onChanged }) {
     setR({ visibility: 'open', ...row, at: nextAt(row) ?? Date.parse(row.starts_at), hosting: !!user && row.host_id === user.id });
     const [p, h, j] = await Promise.all([
       supabase.rpc('run_people', { p_run: id }), supabase.rpc('run_host_name', { p_run: id }),
-      user ? supabase.from('run_joins').select('run_id').eq('run_id', id).eq('user_id', user.id) : { data: [] },
+      user ? supabase.from('run_joins').select('role').eq('run_id', id).eq('user_id', user.id) : { data: [] },
     ]);
-    setPeople(p.data || []); setHost(h.data || null); setJoined((j.data || []).length > 0);
+    setPeople(p.data || []); setHost(h.data || null); setMine((j.data || [])[0]?.role || null);
   }, [id, user, known]);
   useEffect(() => { load(); }, [load]);
 
@@ -178,60 +299,64 @@ function RunDetail({ id, known, onClose, onEdit, onChanged }) {
     if (error) return say(friendly(error.message));
     say(done); await load(); onChanged();
   };
-  const join = (e) => {
+  const join = (role) => (e) => {
     if (!user) return setSignIn(true);
     const from = e.currentTarget;
-    return act(async () => { const res = await supabase.from('run_joins').insert({ run_id: id }); if (!res.error) celebrate(from); return res; }, 'You are in. It is on your calendar feed.');
+    return act(async () => { const res = await supabase.from('run_joins').insert({ run_id: id, role }); if (!res.error) celebrate(from); return res; },
+      role === 'volunteer' ? 'Thank you. The host can see you are helping.' : 'You are in. Now bring a friend.');
   };
   const leave = () => act(() => supabase.from('run_joins').delete().eq('run_id', id).eq('user_id', user.id), 'You left this run.');
   const remove = async () => {
-    if (!window.confirm(r.joined ? `Delete this run? ${r.joined} runner${r.joined === 1 ? '' : 's'} joined it.` : 'Delete this run?')) return;
+    if (!window.confirm(r.joined ? `Delete this run? ${r.joined} joined it.` : 'Delete this run?')) return;
     const { error } = await supabase.from('runs').delete().eq('id', id);
     if (error) return say(friendly(error.message));
     say('Run deleted.'); onChanged(); onClose();
   };
-  const share = async () => {
-    const url = shareUrl(id);
-    try {
-      if (navigator.share) await navigator.share({ title: r.title, text: `${r.title}, ${longWhen(r.at)}`, url });
-      else { await navigator.clipboard.writeText(url); say('Link copied.'); }
-    } catch {}
-  };
   const download = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([runIcs(r, r.visibility === 'open' ? shareUrl(id) : null)], { type: 'text/calendar' }));
+    a.href = URL.createObjectURL(new Blob([runIcs(r, r.visibility === 'open' ? runUrl(r) : null)], { type: 'text/calendar' }));
     a.download = 'run.ics'; a.click(); URL.revokeObjectURL(a.href);
   };
-  const full = r.capacity != null && r.joined >= r.capacity;
+  const isOpen = r.visibility === 'open';
+  const helpers = r.volunteers || 0, runners = (r.joined || 0) - helpers;
+  const full = r.capacity != null && runners >= r.capacity;
+  const map = mapLink(r);
+  const names = (role) => people.filter((p) => !p.is_host && p.role === role).map((p) => p.name).join(', ');
 
   return (
     <div className="run-detail">
+      {r.kind === 'shakeout' && r.race_slug && (
+        <a className="shake-for" href={`/race/${r.race_slug}/`}><Icon name="trophy" size={14} />Shakeout run for {raceNames[r.race_slug] || 'this race'}</a>
+      )}
       <dl className="kv">
         <dt>When</dt><dd>{longWhen(r.at)} · {duration(r.duration_min)}{r.repeats_weekly && <> · every {weekday(r.at)}</>}</dd>
         {(r.meeting_point || r.city) && <><dt>Where</dt><dd>{[r.meeting_point, r.city].filter(Boolean).join(', ')}</dd></>}
         {r.distance_km != null && <><dt>Distance</dt><dd>{km(r.distance_km)}</dd></>}
         {paceRange(r) && <><dt>Pace</dt><dd>{paceRange(r)}</dd></>}
         {host && !r.hosting && <><dt>Host</dt><dd>{host}</dd></>}
-        {r.visibility === 'open'
-          ? <><dt>Going</dt><dd>{r.joined} joined{r.capacity != null && <> of {r.capacity}</>}{people.length > 0 && <small className="who">{people.map((p) => p.name + (p.is_host ? ' (host)' : '')).join(', ')}</small>}</dd></>
+        {isOpen
+          ? <>
+            <dt>Running</dt><dd>{runners} joined{r.capacity != null && <> of {r.capacity}</>}{names('runner') && <small className="who">{names('runner')}</small>}</dd>
+            {helpers > 0 && <><dt>Helping</dt><dd>{helpers} volunteer{helpers === 1 ? '' : 's'}{names('volunteer') && <small className="who">{names('volunteer')}</small>}</dd></>}
+          </>
           : <><dt>Seen by</dt><dd>Only you</dd></>}
       </dl>
       {r.notes && <p className="note">{r.notes}</p>}
       <div className="actions">
-        {!r.hosting && r.visibility === 'open' && (joined
-          ? <button className="btn on" disabled={busy} onClick={leave}><Icon name="check" />Going · tap to leave</button>
-          : <button className="btn primary" disabled={busy || full} onClick={join}>{full ? 'Full' : 'Join this run'}</button>)}
+        {!r.hosting && isOpen && (mine
+          ? <button className="btn on" disabled={busy} onClick={leave}><Icon name="check" />{mine === 'volunteer' ? 'Helping' : 'Going'} · tap to leave</button>
+          : <>
+            <button className="btn primary" disabled={busy || full} onClick={join('runner')}>{full ? 'Full' : 'Join this run'}</button>
+            <button className="btn" disabled={busy} onClick={join('volunteer')}><Icon name="users" />Volunteer to help<small>water, photos, pacing, sweeping</small></button>
+          </>)}
+        {isOpen && <Invite r={r} at={r.at} title={r.hosting ? 'Fill your run: invite runners' : mine ? 'Bring a friend' : 'Ask friends to join'} />}
         <div className="actions-2">
-          {r.map_url ? <a className="btn" href={r.map_url} target="_blank" rel="noopener noreferrer"><Icon name="pin" />Map</a>
-            : <button className="btn" onClick={download}><Icon name="cal" />Add to calendar</button>}
-          {r.visibility === 'open' && <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`${r.title}, ${longWhen(r.at)}\n${shareUrl(id)}`)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
-          {r.visibility === 'open' ? <button className="btn" onClick={share}><Icon name="share" />Share</button>
-            : <button className="btn" onClick={() => onEdit(r)}><Icon name="edit" />Edit</button>}
+          {map ? <a className="btn" href={map} target="_blank" rel="noopener noreferrer"><Icon name="pin" />Map</a> : <span />}
+          <button className="btn" onClick={download}><Icon name="cal" />Add to calendar</button>
         </div>
-        {r.map_url && <button className="btn" onClick={download}><Icon name="cal" />Add to calendar</button>}
-        {r.hosting && (
+        {(r.hosting || !isOpen) && onEdit && (
           <div className="actions-2">
-            {r.visibility === 'open' ? <button className="btn" onClick={() => onEdit(r)}><Icon name="edit" />Edit</button> : <span />}
+            <button className="btn" onClick={() => onEdit(r)}><Icon name="edit" />Edit</button>
             <button className="btn danger" onClick={remove}>Delete run</button>
           </div>
         )}
@@ -270,18 +395,26 @@ function CalendarLink() {
   );
 }
 
-export default function Runs({ cities }) {
-  const { user, ready, enabled } = useSession();
+// races: upcoming dated races { slug, name, city, date }. fixedCity pins the list to one city.
+export default function Runs({ races = [], fixedCity = '' }) {
+  const { user, ready, enabled, city: myCity } = useSession();
   const [tab, setTab] = useState('open');
   const [open, setOpen] = useState(null);
   const [mine, setMine] = useState([]);
   const [off, setOff] = useState(false);
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState(fixedCity);
   const [when, setWhen] = useState('all');
   const [sel, setSel] = useState(null);
-  const [form, setForm] = useState(null); // null, {} for new, or a run to edit
+  const [form, setForm] = useState(null); // null, a preset for a new run, or a run to edit
   const [signIn, setSignIn] = useState(false);
-  const [wantNew, setWantNew] = useState(false);
+  const [want, setWant] = useState(null);
+  const [invite, setInvite] = useState(null);
+  const [today, setToday] = useState(null);
+  useEffect(() => { setToday(todayIST()); }, []);
+
+  const raceNames = useMemo(() => Object.fromEntries(races.map((x) => [x.slug, x.name])), [races]);
+  // Races whose shakeout window is open today.
+  const shakeRaces = useMemo(() => (today ? races.filter((x) => shakeoutOpen(x.date, today)) : []), [races, today]);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -308,33 +441,46 @@ export default function Runs({ cities }) {
     const p = new URLSearchParams(window.location.search);
     if (p.get('run')) setSel(p.get('run'));
     if (p.get('tab') === 'mine') setTab('mine');
-    if (p.get('new')) setWantNew(true);
+    if (p.get('new')) setWant({ open: true, race: p.get('race') || null });
   }, []);
+  // Start on the runner's own city when it is one we list.
+  useEffect(() => { if (!fixedCity && RUN_CITIES.includes(myCity)) setCity((c) => c || myCity); }, [myCity, fixedCity]);
   const show = (id) => {
     setSel(id);
     window.history.replaceState(null, '', id ? `?run=${id}` : window.location.pathname);
   };
 
-  const openCities = useMemo(() => [...new Set((open || []).map((r) => r.city).filter(Boolean))].sort(), [open]);
   // Saturday or Sunday in India, whatever the visitor's own time zone.
   const weekend = (t) => [0, 6].includes(new Date(t + 198e5).getUTCDay());
-  const openRows = useMemo(() => (open || []).filter((r) => (!city || r.city === city) && (when === 'all' || weekend(r.at) === (when === 'weekend'))), [open, city, when]);
+  const openRows = useMemo(() => (open || []).filter((r) => (when === 'shakeout' && !fixedCity
+    ? r.kind === 'shakeout' // runners travel for races: show shakeouts everywhere
+    : (!city || r.city === city) && (when === 'all' || (when === 'shakeout' ? r.kind === 'shakeout' : weekend(r.at) === (when === 'weekend'))))), [open, city, when, fixedCity]);
   const known = sel ? [...mine, ...(open || [])].find((r) => r.id === sel) : null;
-  const add = () => (user ? setForm({}) : setSignIn(true));
+  const add = (preset = { open: tab === 'open' }) => (user ? setForm(preset) : (setWant(null), setSignIn(true)));
 
-  // Arrived from "Host a run": open the form, or sign-in first.
+  // Arrived from "Host a run" or "Host a shakeout": open the form, or sign-in first.
   useEffect(() => {
-    if (!wantNew || !ready || off) return;
-    setWantNew(false);
-    if (user) setForm({}); else setSignIn(true);
-  }, [wantNew, ready, user, off]);
+    if (!want || !ready || off || !today) return;
+    setWant(null);
+    if (user) setForm(want); else setSignIn(true);
+  }, [want, ready, user, off, today]);
 
   if (!enabled || off) {
     return <div className="card card-pad"><p className="muted">Daily runs are being switched on. Check back soon.</p></div>;
   }
+  const none = when === 'weekend' ? 'this weekend' : when === 'weekday' ? 'on weekdays' : 'yet';
 
   return (
     <>
+      {shakeRaces.length > 0 && (
+        <section className="shake-strip" aria-label="Shakeout runs">
+          <b>Race week</b>
+          <p>Host a shakeout run for {shakeRaces.length === 1 ? shakeRaces[0].name : 'a race coming up'}. Pick a spot; the rest is filled in.</p>
+          <div className="picks">
+            {shakeRaces.slice(0, 6).map((x) => <button key={x.slug} onClick={() => add({ open: true, race: x.slug })}><Icon name="plus" size={14} />{x.name}</button>)}
+          </div>
+        </section>
+      )}
       <div className="cal runs">
         <div className="cal-filters">
           <div className="tabs" role="tablist">
@@ -343,36 +489,46 @@ export default function Runs({ cities }) {
           </div>
           {tab === 'open' && (
             <div className="seg" role="group" aria-label="Days">
-              {[['all', 'Any day'], ['weekday', 'Weekdays'], ['weekend', 'Weekend']].map(([k, label]) => (
+              {[['all', 'Any day'], ['weekday', 'Weekdays'], ['weekend', 'Weekend'], ['shakeout', 'Shakeouts']].map(([k, label]) => (
                 <button key={k} className={when === k ? 'on' : ''} aria-pressed={when === k} onClick={() => setWhen(k)}>{label}</button>
               ))}
             </div>
           )}
-          {tab === 'open' && openCities.length > 1 && (
+          {tab === 'open' && !fixedCity && when !== 'shakeout' && (
             <select className="select" value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
               <option value="">All cities</option>
-              {openCities.map((c) => <option key={c} value={c}>{c}</option>)}
+              {RUN_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           )}
-          <button className="btn primary push" onClick={add}><Icon name="plus" />New run</button>
+          <button className="btn primary push" onClick={() => add()}><Icon name="plus" />Host a run</button>
         </div>
         <div className="list" role="tabpanel">
           {tab === 'open' && (open === null
             ? <div className="empty-state"><p>Loading runs…</p></div>
-            : <RunList rows={openRows} onOpen={show} empty={<><p>No open runs {when === 'weekend' ? 'this weekend' : when === 'weekday' ? 'on weekdays' : 'yet'}{city ? ` in ${city}` : ''}.</p><button className="btn small" onClick={add}>Host the first one</button></>} />)}
+            : <RunList rows={openRows} onOpen={show} empty={<><p>{when === 'shakeout' ? 'No shakeout runs yet' : `No open runs ${none}`}{city && (when !== 'shakeout' || fixedCity) ? ` in ${city}` : ''}.</p><button className="btn small" onClick={() => add({ open: true })}>Host the first one</button></>} />)}
           {tab === 'mine' && (!user
             ? <div className="pad signin-inline"><EmailForm intro="Sign in to plan runs and link them to your calendar." /></div>
-            : <RunList rows={mine} onOpen={show} empty={<><p>Nothing planned.</p><button className="btn small" onClick={add}>Add a run</button></>} />)}
+            : <RunList rows={mine} onOpen={show} empty={<><p>Nothing planned.</p><button className="btn small" onClick={() => add({ open: false })}>Add a run</button></>} />)}
         </div>
       </div>
       {tab === 'mine' && user && <CalendarLink />}
 
       <Sheet open={!!sel} onClose={() => show(null)} title={known?.title || 'Run'}>
-        {sel && <RunDetail key={sel} id={sel} known={known} onClose={() => show(null)} onChanged={load}
+        {sel && <RunDetail key={sel} id={sel} known={known} raceNames={raceNames} onClose={() => show(null)} onChanged={load}
           onEdit={(r) => { show(null); setForm(r); }} />}
       </Sheet>
-      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.id ? 'Edit run' : 'New run'}>
-        {form && <RunForm run={form.id ? form : null} cities={cities} onDone={(saved) => { setForm(null); if (saved) { setTab('mine'); load(); } }} />}
+      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.id ? 'Edit run' : form?.race ? 'Host a shakeout run' : 'New run'}>
+        {form && <RunForm run={form.id ? form : null} races={shakeRaces} preset={form.id ? null : { ...form, race: shakeRaces.some((x) => x.slug === form.race) ? form.race : null, city: fixedCity }}
+          onDone={(saved) => { const fresh = !form.id; setForm(null); if (saved) { setTab('mine'); load(); if (fresh && saved.visibility === 'open') setInvite(saved); } }} />}
+      </Sheet>
+      <Sheet open={!!invite} onClose={() => setInvite(null)} title="Your run is live">
+        {invite && (
+          <div className="run-detail">
+            <p className="muted">Send it to your running group. Friends join in one tap.</p>
+            <Invite r={invite} at={Date.parse(invite.starts_at)} title={invite.title} />
+            <button className="btn block" onClick={() => setInvite(null)}>Done</button>
+          </div>
+        )}
       </Sheet>
       <Sheet open={signIn} onClose={() => setSignIn(false)} title="Sign in to add a run">
         <EmailForm intro="Runs are saved to your account. Private unless you open them." />
