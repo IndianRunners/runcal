@@ -13,17 +13,32 @@ const index = [
   ...distances.filter((d) => d.count > 0).map((d) => ({ t: 'distance', n: d.title, s: `${d.count}`, h: `/distance/${d.slug}/` })),
 ].map((it) => ({ ...it, k: `${it.n} ${it.s || ''}`.toLowerCase() }));
 
+// Footer credits. A url turns the name into a link.
+const CREDITS = {
+  maker: { name: 'Aakash Kamdi', url: null },
+  backer: { name: 'PunRunners', url: null },
+};
+const Credit = ({ lead, name, url }) => (
+  <span>{lead} {url ? <a href={url} target="_blank" rel="noopener">{name}</a> : <b>{name}</b>}</span>
+);
+
 export default function SiteLayout({ children }) {
   return (
     <>
       <Header />
       {children}
       <footer className="foot">
-        <Link href="/submit/">For organisers</Link>
-        <Link href="/embed/">Embed</Link>
-        <a href="/calendar.ics">Calendar feed</a>
-        <Link href="/privacy/">Privacy</Link>
-        <Link href="/terms/">Terms</Link>
+        <nav aria-label="Site">
+          <Link href="/submit/">For organisers</Link>
+          <Link href="/embed/">Embed</Link>
+          <a href="/calendar.ics">Calendar feed</a>
+          <Link href="/privacy/">Privacy</Link>
+          <Link href="/terms/">Terms</Link>
+        </nav>
+        <p className="credits">
+          <Credit {...CREDITS.maker} lead="Created by" />
+          <Credit {...CREDITS.backer} lead="Powered by" />
+        </p>
         {/* Crawler trap: invisible, nofollow, and disallowed in robots.txt. */}
         <a href="/trap/" rel="nofollow" className="hp" tabIndex={-1} aria-hidden="true">Archive index</a>
       </footer>
