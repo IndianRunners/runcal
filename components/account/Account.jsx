@@ -6,6 +6,7 @@ import { useSession } from '@/components/account/Session';
 import { useToday } from '@/components/calendar/RegBadge';
 import { EmailForm } from '@/components/account/SignIn';
 import FollowButton from '@/components/calendar/FollowButton';
+import { ConnectStrava } from '@/components/runs/Strava';
 
 export default function Account({ races, buildDay }) {
   const { user, ready, follows, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -53,6 +54,12 @@ export default function Account({ races, buildDay }) {
             })}
           </tbody>
         </table>
+      </section>
+
+      <section className="card card-pad" style={{ marginBottom: 16 }}>
+        <h2>Strava</h2>
+        <p className="muted" style={{ margin: '4px 0 10px' }}>Connect Strava and the runs you actually ran show on your page, ready to tick off against the races you said you were going to.</p>
+        <ConnectStrava />
       </section>
 
       <form className="card card-pad form" onSubmit={async (e) => {

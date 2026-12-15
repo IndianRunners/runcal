@@ -1,0 +1,171 @@
+'use client';
+// Strava on RunCal: the round trip that signs a runner up or connects their
+// account, and the runner's own recent runs. A runner's Strava data is shown to
+// that runner only, which is what Strava's API agreement allows.
+import { useCallback, useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useSession } from '@/components/account/Session';
+import { medDate } from '@/lib/dates';
+
+const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const FN = BASE ? `${BASE}/functions/v1/strava` : '';
+
+export const stravaUrl = (action, params = {}) => {
+  const u = new URL(FN);
+  u.searchParams.set('action', action);
+  for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v);
+  return u.toString();
+};
+
+async function callFn(action) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const res = await fetch(stravaUrl(action), { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `Strava returned ${res.status}`);
+  return body;
+}
+
+// Sign up, or connect from an account that already exists. Both end at the
+// same place: a session for a runner whose Strava is linked to them.
+export async function goToStrava(action) {
+  if (!FN) throw new Error('Strava is not switched on for this build.');
+  if (action === 'signup') { window.location.href = stravaUrl('signup'); return; }
+  const { url } = await callFn('connect');
+  window.location.href = url;
+}
+
+// The one line under the button, so a runner can see the link is live.
+export function StravaStatus() {
+  const { user } = useSession();
+  const [conn, setConn] = useState(undefined);
+  useEffect(() => {
+    if (!supabase || !user) { setConn(null); return; }
+    supabase.from('strava_connections').select('athlete_id, revoked').maybeSingle()
+      .then(({ data }) => setConn(data && !data.revoked ? data : null));
+  }, [user]);
+  if (!user || conn === undefined) return null;
+  return <p className="muted" style={{ margin: '8px 0 0' }}>{conn ? `Strava connected, athlete ${conn.athlete_id}.` : 'Strava is not connected yet.'}</p>;
+}
+
+export function ConnectStrava() {
+  const { user, say } = useSession();
+  const [conn, setConn] = useState(undefined);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!supabase || !user) { setConn(null); return; }
+    supabase.from('strava_connections').select('athlete_id, revoked').maybeSingle()
+      .then(({ data }) => setConn(data && !data.revoked ? data : null));
+  }, [user]);
+  if (!user) return null;
+  return (
+    <div className="btn-row" style={{ alignItems: 'center' }}>
+      <button type="button" className={`btn${conn ? '' : ' primary'}`} disabled={busy} onClick={async () => {
+        setBusy(true);
+        try { await goToStrava('connect'); } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
+      }}>{busy ? 'Opening Strava…' : conn ? 'Reconnect Strava' : 'Connect Strava'}</button>
+      <span className="muted">{conn ? `Connected, athlete ${conn.athlete_id}.` : 'Reads your runs so you can tick off the races you actually ran.'}</span>
+    </div>
+  );
+}
+
+// A runner's own recent runs, and the one action that matters: this is the
+// race I ran, tick it off. Matches come from the database, never from here.
+export function StravaRuns() {
+  const { user, say } = useSession();
+  const [recent, setRecent] = useState(null);
+  const [matches, setMatches] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!supabase || !user) return;
+    const [a, m] = await Promise.all([
+      supabase.rpc('strava_my_recent', { p_limit: 5 }),
+      supabase.rpc('strava_race_matches'),
+    ]);
+    setRecent(a.data || []);
+    setMatches(m.data || []);
+  }, [user]);
+
+  useEffect(() => { load(); }, [load]);
+  if (!user || !recent || recent.length === 0) return null;
+
+  const tick = async (row) => {
+    setBusy(true);
+    const { data, error } = await supabase.rpc('tick_race_off', { p_edition: row.edition_id, p_activity: row.strava_activity_id });
+    setBusy(false);
+    if (error || !data) { say('Could not tick that one off.'); return; }
+    say(`Ticked off ${row.name}.`);
+    load();
+  };
+
+  return (
+    <section className="card" style={{ marginBottom: 16 }}>
+      <h2 className="month-head">Your Strava runs</h2>
+      <ul className="runner-races">
+        {recent.map((a) => {
+          const match = matches.find((m) => String(m.strava_activity_id) === String(a.strava_activity_id));
+          return (
+            <li key={a.strava_activity_id}>
+              <span>
+                <b>{a.name}</b>
+                <small>{medDate(a.started_at)} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${Math.floor(a.pace_s_per_km / 60)}:${String(Math.round(a.pace_s_per_km % 60)).padStart(2, '0')} /km` : ''}</small>
+              </span>
+              <span className="runner-when">
+                {match && !match.ticked && (
+                  <button type="button" className="btn" disabled={busy} onClick={() => tick(match)}>
+                    This is {match.name}, tick it off
+                  </button>
+                )}
+                {match && match.ticked && <span className="muted">Ticked off</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {matches.filter((m) => !m.ticked).length === 0 && (
+        <p className="muted" style={{ margin: '10px 0 0' }}>Say you are going to a race and a matching run will show up here to tick off.</p>
+      )}
+    </section>
+  );
+}
+
+// The page Strava sends the runner back to. Sign-up and connect arrive on the
+// same path, so the state decides which exchange to run: a signed state carries
+// a dot, a stored one is a plain uuid.
+export function StravaReturn() {
+  const { say } = useSession();
+  const [note, setNote] = useState(null);
+
+  useEffect(() => {
+    if (!supabase || !FN) return;
+    const q = new URLSearchParams(window.location.search);
+    const code = q.get('code');
+    const state = q.get('state') || '';
+    const done = q.get('strava');
+    const t = q.get('t');
+
+    if (code && state) {
+      const action = state.includes('.') ? 'signup_callback' : 'callback';
+      window.location.replace(stravaUrl(action, { code, state }));
+      return;
+    }
+    if (done === 'signed' && t) {
+      supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' }).then(({ error }) => {
+        window.history.replaceState({}, '', '/runs/?strava=connected');
+        if (error) { setNote('Signed in to Strava, but the session did not start. Try again.'); return; }
+        window.location.replace('/runs/?strava=connected');
+      });
+      return;
+    }
+    if (done === 'connected') {
+      setNote('Strava is connected.');
+      callFn('sync').then((r) => { if (r?.pulled) setNote(`Strava is connected. ${r.pulled} run${r.pulled === 1 ? '' : 's'} pulled in.`); })
+        .catch(() => {});
+      window.history.replaceState({}, '', '/runs/');
+    }
+  }, []);
+
+  if (!note) return null;
+  return <p className="card card-pad" style={{ marginBottom: 16 }} role="status">{note}</p>;
+}

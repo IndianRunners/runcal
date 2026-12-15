@@ -1,4 +1,5 @@
 import Runs from '@/components/runs/Runs';
+import { StravaReturn } from '@/components/runs/Strava';
 import { cities } from '@/lib/catalog';
 
 export const metadata = {
@@ -14,6 +15,7 @@ export default function RunsPage() {
         <h1>Daily runs</h1>
         <p>Plan your week and link it to your calendar. Keep a run to yourself, or open it so others can join.</p>
       </header>
+      <StravaReturn />
       <Runs cities={cities.map((c) => c.name)} />
     </main>
   );

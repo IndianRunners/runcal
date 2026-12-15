@@ -8,6 +8,7 @@ import { medDate } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { RunList } from '@/components/runs/Runs';
 import Icon from '@/components/ui/Icon';
+import { StravaRuns } from '@/components/runs/Strava';
 
 const handleFromUrl = () => {
   const at = decodeURIComponent(window.location.pathname).match(/^\/@([a-z0-9_]{3,20})\/?$/i);
@@ -80,6 +81,8 @@ export default function Runner({ races }) {
           </ul>
         )}
       </section>
+
+      {mine && <StravaRuns />}
 
       {!mine && <p className="runner-cta"><Link className="btn" href="/account/">Make your own page</Link></p>}
     </>

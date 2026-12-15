@@ -27,10 +27,50 @@ const admin = () => createClient(
   { auth: { persistSession: false } },
 );
 
+const SCOPE = 'read,activity:read_all';
+const SECRET = () => Deno.env.get('STRAVA_CLIENT_SECRET') ?? '';
+
+// The sign-up round trip starts with nobody signed in, so it cannot leave a row
+// keyed to a user. The state is signed with the client secret instead: no
+// storage, nothing to guess, and a tampered state is refused.
+const enc = new TextEncoder();
+async function hmac(msg: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(SECRET()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const signState = async (purpose: string) => {
+  const nonce = crypto.randomUUID();
+  return `${purpose}.${nonce}.${await hmac(`${purpose}.${nonce}`)}`;
+};
+async function checkState(state: string): Promise<string | null> {
+  const [purpose, nonce, sig] = state.split('.');
+  if (!purpose || !nonce || !sig) return null;
+  return (await hmac(`${purpose}.${nonce}`)) === sig ? purpose : null;
+}
+
 const REDIRECT = () => Deno.env.get('STRAVA_REDIRECT_URI') ?? 'https://runcal.link/runs/?strava=connected';
 const SITE = () => Deno.env.get('SITE_URL') ?? 'https://runcal.link';
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+// The site calls connect and sync from the browser, so those responses have to
+// carry CORS headers. Only the two origins the site is served from are allowed,
+// and the answer still depends on the caller's own token: CORS says who may
+// read a response, never who may act.
+const ALLOWED = ['https://runcal.link', 'https://www.runcal.link', 'http://localhost:3000'];
+
+const cors = (req: Request): Record<string, string> => {
+  const origin = req.headers.get('origin') ?? '';
+  const headers: Record<string, string> = {
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
+    'access-control-max-age': '86400',
+    vary: 'origin',
+  };
+  if (ALLOWED.includes(origin)) headers['access-control-allow-origin'] = origin;
+  return headers;
+};
+
+const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) },
 });
 
 // The signed-in runner, from their own JWT. Never from a parameter.
@@ -79,30 +119,90 @@ async function syncOne(userId: string): Promise<{ pulled: number; skipped?: stri
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   const url = new URL(req.url);
   const action = url.searchParams.get('action') ?? url.pathname.split('/').pop();
 
+  // Strava first: the athlete id is the account. No email is asked for and none
+  // is sent; the address is derived and the session is issued server side.
+  if (action === 'signup') {
+    const state = await signState('signup');
+    return json(req, { url: authorizeUrl(`${SITE()}/runs/?strava=signup`, state, SCOPE) });
+  }
+
+  if (action === 'signup_callback') {
+    const code = url.searchParams.get('code');
+    const state = url.searchParams.get('state') ?? '';
+    if (!code) return json(req, { error: 'missing code' }, 400);
+    if ((await checkState(state)) !== 'signup') return json(req, { error: 'bad state' }, 400);
+
+    const t = await exchangeCode(code);
+    if (!canReadActivities(t)) return json(req, { error: 'activity:read was not granted' }, 400);
+
+    const db = admin();
+    const athleteId = t.athlete_id ?? 0;
+    if (!athleteId) return json(req, { error: 'no athlete on the token' }, 400);
+    const email = `athlete-${athleteId}@strava.runcal.link`;
+
+    // Match the athlete first, so a runner who connected Strava from an email
+    // account keeps that account instead of gaining a second one.
+    let userId: string | null = null;
+    const { data: existing } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
+    if (existing?.user_id) userId = existing.user_id;
+
+    if (!userId) {
+      const { data: made } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { strava_athlete_id: athleteId } });
+      if (made?.user?.id) userId = made.user.id;
+      else {
+        const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 200 });
+        userId = list?.users?.find((u) => u.email === email)?.id ?? null;
+      }
+    }
+    if (!userId) return json(req, { error: 'could not create the account' }, 500);
+
+    const name = (t.athlete_name ?? '').trim();
+    const city = (t.athlete_city ?? '').trim();
+    await db.from('profiles').upsert({
+      user_id: userId,
+      display_name: name.length >= 2 ? name.slice(0, 40) : 'Runner',
+      city: city.length >= 2 ? city.slice(0, 40) : 'India',
+    }, { onConflict: 'user_id', ignoreDuplicates: true });
+
+    await db.from('strava_connections').upsert({ user_id: userId, athlete_id: athleteId, scope: t.scope, revoked: false });
+    await db.from('strava_tokens').upsert({
+      user_id: userId, access_token: t.access_token, refresh_token: t.refresh_token,
+      expires_at: new Date(t.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
+    });
+
+    try { await syncOne(userId); } catch { /* the six-hourly pull catches up */ }
+
+    const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+    const token = link?.properties?.hashed_token;
+    if (!token) return json(req, { error: 'could not start the session' }, 500);
+    return Response.redirect(`${SITE()}/runs/?strava=signed&t=${token}`, 302);
+  }
+
   if (action === 'connect') {
     const me = await runner(req);
-    if (!me) return json({ error: 'sign in first' }, 401);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
     const state = crypto.randomUUID();
     await admin().from('strava_oauth_states').insert({ state, user_id: me.id });
-    return json({ url: authorizeUrl(REDIRECT(), state) });
+    return json(req, { url: authorizeUrl(REDIRECT(), state, SCOPE) });
   }
 
   if (action === 'callback') {
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state');
-    if (!code || !state) return json({ error: 'missing code or state' }, 400);
+    if (!code || !state) return json(req, { error: 'missing code or state' }, 400);
     const db = admin();
     const { data: row } = await db.from('strava_oauth_states').select('user_id').eq('state', state).maybeSingle();
-    if (!row) return json({ error: 'unknown state' }, 400);
+    if (!row) return json(req, { error: 'unknown state' }, 400);
     await db.from('strava_oauth_states').delete().eq('state', state);
 
     const t = await exchangeCode(code);
-    if (!canReadActivities(t)) return json({ error: 'activity:read was not granted' }, 400);
+    if (!canReadActivities(t)) return json(req, { error: 'activity:read was not granted' }, 400);
     const me = await db.from('profiles').select('user_id').eq('user_id', row.user_id).maybeSingle();
-    if (!me) return json({ error: 'no profile' }, 400);
+    if (!me) return json(req, { error: 'no profile' }, 400);
     await db.from('strava_connections').upsert({ user_id: row.user_id, athlete_id: t.athlete_id ?? 0, scope: t.scope, revoked: false });
     await db.from('strava_tokens').upsert({
       user_id: row.user_id, access_token: t.access_token, refresh_token: t.refresh_token,
@@ -113,13 +213,13 @@ Deno.serve(async (req) => {
 
   if (action === 'sync') {
     const me = await runner(req);
-    if (!me) return json({ error: 'sign in first' }, 401);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
     try {
-      return json(await syncOne(me.id));
+      return json(req, await syncOne(me.id));
     } catch (e) {
-      return json({ error: String((e as Error).message ?? e) }, 429);
+      return json(req, { error: String((e as Error).message ?? e) }, 429);
     }
   }
 
-  return json({ error: 'unknown action' }, 404);
+  return json(req, { error: 'unknown action' }, 404);
 });
