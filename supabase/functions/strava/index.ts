@@ -80,8 +80,6 @@ Deno.serve(async (req) => {
 
     const t = await exchangeCode(code);
     if (!canReadActivities(t)) return json({ error: 'activity:read was not granted' }, 400);
-    const { data: athlete } = await db.from('strava_activities').select('user_id').limit(1); // keeps types honest
-    void athlete;
     const me = await db.from('profiles').select('user_id').eq('user_id', row.user_id).maybeSingle();
     if (!me) return json({ error: 'no profile' }, 400);
     await db.from('strava_connections').upsert({ user_id: row.user_id, athlete_id: t.athlete_id ?? 0, scope: t.scope, revoked: false });

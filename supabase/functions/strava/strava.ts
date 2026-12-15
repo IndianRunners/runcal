@@ -23,7 +23,7 @@ export function authorizeUrl(redirect: string, state: string, scope = 'read,acti
   return u.toString();
 }
 
-export type Tokens = { access_token: string; refresh_token: string; expires_at: number; scope?: string };
+export type Tokens = { access_token: string; refresh_token: string; expires_at: number; scope?: string; athlete_id?: number };
 
 export async function exchangeCode(code: string): Promise<Tokens> {
   const res = await fetch(new URL('/oauth/token', API_BASE()), {
@@ -36,7 +36,7 @@ export async function exchangeCode(code: string): Promise<Tokens> {
   });
   if (!res.ok) throw new Error(`token exchange failed: ${res.status}`);
   const j = await res.json();
-  return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, scope: j.scope };
+  return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at, scope: j.scope, athlete_id: j.athlete?.id };
 }
 
 export async function refreshTokens(refreshToken: string): Promise<Tokens> {
