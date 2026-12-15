@@ -378,7 +378,10 @@ Deno.serve(async (req) => {
   // The Strava push subscription. Strava validates the address with a GET and
   // then posts every activity event here; the ack has to be inside two seconds,
   // so the write happens after it.
-  if (action === 'webhook') {
+  // Strava appends its own query string to the callback address, so the
+  // callback is a path (/strava/webhook) rather than ?action=webhook: a second
+  // question mark would swallow the hub parameters.
+  if (action === 'webhook' || url.pathname.replace(/\/$/, '').endsWith('/webhook')) {
     if (req.method === 'GET') {
       const challenge = url.searchParams.get('hub.challenge') ?? '';
       const mode = url.searchParams.get('hub.mode');
@@ -404,7 +407,7 @@ Deno.serve(async (req) => {
     const db = admin();
     const { data: existing } = await db.from('strava_webhook').select('*').maybeSingle();
     if (existing) return json(req, { subscription: existing });
-    const callback = `${Deno.env.get('SUPABASE_URL')}/functions/v1/strava?action=webhook`;
+    const callback = `${Deno.env.get('SUPABASE_URL')}/functions/v1/strava/webhook`;
     const verify = crypto.randomUUID();
     const res = await fetch(new URL('/api/v3/push_subscriptions', API_BASE()), {
       method: 'POST',
