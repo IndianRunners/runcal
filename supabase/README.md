@@ -17,6 +17,9 @@ or change. Everything is in `migrations/`, applied in order.
 | `20261216000000_daily_runs.sql` | `runs`, `run_joins`, the private calendar feed. |
 | `20261217000000_certifications.sql` | AIMS and World Athletics certifications on races. |
 | `20261218000000_runner_pages.sql` | `profiles.handle` and the public runner page. |
+| `20261219000000_strava.sql` | A runner's own Strava connection, cached activities and the race they ran. |
+| `20261219000100_strava_schedule.sql` | The six-hourly Strava pull, run by `pg_cron`. |
+| `20261220000000_strava_service_role.sql` | Grants the Strava function's service key access to its tables. |
 
 ## What the browser calls
 

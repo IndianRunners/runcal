@@ -1,4 +1,4 @@
-import { races, cities, distances, SITE, BUILT_AT } from '@/lib/catalog';
+import { races, cities, distances, months, SITE, BUILT_AT } from '@/lib/catalog';
 
 export const dynamic = 'force-static';
 
@@ -15,5 +15,6 @@ export default function sitemap() {
     ...races.map((r) => ({ url: `${SITE}/race/${r.slug}/`, lastModified, changeFrequency: 'weekly', priority: r.next ? 0.8 : 0.5 })),
     ...cities.map((c) => ({ url: `${SITE}/city/${c.slug}/`, lastModified, changeFrequency: 'weekly', priority: 0.7 })),
     ...distances.filter((d) => d.count).map((d) => ({ url: `${SITE}/distance/${d.slug}/`, lastModified, changeFrequency: 'weekly', priority: 0.7 })),
+    ...months.map((m) => ({ url: `${SITE}/month/${m.slug}/`, lastModified, changeFrequency: 'weekly', priority: 0.6 })),
   ];
 }

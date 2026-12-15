@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { races, raceBySlug, upcoming, BUILD_DAY, SITE } from '@/lib/catalog';
-import { longDate, medDate, parts } from '@/lib/dates';
+import { races, raceBySlug, upcoming, distances, months, BUILD_DAY, SITE } from '@/lib/catalog';
+import { longDate, medDate, monthKey, parts } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
 import { Countdown, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }) {
     title: r.next?.date ? `${r.name} ${parts(r.next.date).year}: date, registration, cut-offs` : `${r.name}: next date, registration, results`,
     description: desc,
     alternates: { canonical: `/race/${r.slug}/` },
-    openGraph: { title: r.name, description: desc, url: `/race/${r.slug}/` },
+    openGraph: { title: r.name, description: desc, url: `/race/${r.slug}/`, siteName: 'RunCal', locale: 'en_IN', type: 'website' },
   };
 }
 
@@ -54,6 +54,8 @@ export default async function RacePage({ params }) {
   const nearby = upcoming.filter((x) => x.slug !== r.slug && x.citySlug === r.citySlug).slice(0, 3);
   const event = eventLd(r);
   const gcal = e?.date ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(r.name)}&dates=${e.date.replace(/-/g, '')}/${e.date.replace(/-/g, '')}&location=${mapQ}&details=${encodeURIComponent(`${SITE}/race/${r.slug}/`)}` : null;
+  const month = e?.date ? months.find((m) => m.key === monthKey(e.date)) : null;
+  const sameDistance = distances.filter((d) => r.buckets.includes(d.slug));
   const lastResults = last?.results_url || r.results_archive_url;
 
   return (
@@ -144,6 +146,14 @@ export default async function RacePage({ params }) {
               )}
             </section>
           </div>
+
+          <nav className="browse more" aria-label="More races">
+            <p>
+              <Link href={`/city/${r.citySlug}/`}>Races in {r.city}</Link>
+              {sameDistance.map((d) => <Link key={d.slug} href={`/distance/${d.slug}/`}>{d.title} in India</Link>)}
+              {month && <Link href={`/month/${month.slug}/`}>Races in {month.name}</Link>}
+            </p>
+          </nav>
 
           {nearby.length > 0 && (
             <section className="card cal static">
