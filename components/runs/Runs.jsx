@@ -1,7 +1,7 @@
 'use client';
 // Daily runs: your own runs, private unless you open them, and open group
 // runs anyone can join. Lists load live; nothing here is built ahead of time.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText } from '@/lib/runs';
 import { todayIST } from '@/lib/dates';
@@ -294,11 +294,14 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
   const [busy, setBusy] = useState(false);
   const [roster, setRoster] = useState([]);
 
+  const hadKnown = useRef(!!known);
+  hadKnown.current = !!known;
+
   const load = useCallback(async () => {
     let row = null;
     if (user) row = (await supabase.from('runs').select('*').eq('id', id).maybeSingle()).data;
     if (!row) row = (await supabase.from('open_runs').select('*').eq('id', id).maybeSingle()).data;
-    if (!row) { setMissing(!known); return; }
+    if (!row) { setMissing(!hadKnown.current); return; }
     setR({ visibility: 'open', ...row, at: nextAt(row) ?? Date.parse(row.starts_at), hosting: !!user && row.host_id === user.id });
     const [p, h, j] = await Promise.all([
       supabase.rpc('run_people', { p_run: id }), supabase.rpc('run_host_name', { p_run: id }),
@@ -306,7 +309,7 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
     ]);
     setPeople(p.data || []); setHost(h.data || null); setMine((j.data || [])[0]?.role || null);
     if (user && row.host_id === user.id) setRoster((await supabase.rpc('run_roster', { p_run: id })).data || []);
-  }, [id, user, known]);
+  }, [id, user]);
   useEffect(() => { load(); }, [load]);
 
   if (missing) return <p className="muted">This run is private, cancelled or no longer on the calendar.</p>;
@@ -458,22 +461,23 @@ export default function Runs({ races = [], fixedCity = '' }) {
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const o = await supabase.from('open_runs').select('*').order('next_at').limit(200);
+    // All three reads leave together; the joined runs come with their join.
+    const [o, h, j] = await Promise.all([
+      supabase.from('open_runs').select('*').order('next_at').limit(200),
+      user ? supabase.from('runs').select('*').eq('host_id', user.id) : { data: [] },
+      user ? supabase.from('run_joins').select('runs(*)').eq('user_id', user.id) : { data: [] },
+    ]);
     if (o.error) { setOff(true); return; }
-    let hosted = [], joined = [];
-    if (user) {
-      const [h, j] = await Promise.all([
-        supabase.from('runs').select('*').eq('host_id', user.id),
-        supabase.from('run_joins').select('run_id').eq('user_id', user.id),
-      ]);
-      hosted = h.data || [];
-      const ids = (j.data || []).map((x) => x.run_id);
-      if (ids.length) joined = (await supabase.from('runs').select('*').in('id', ids)).data || [];
-    }
+    setOff(false);
+    const hosted = h.data || [];
+    const joined = (j.data || []).map((x) => x.runs).filter(Boolean);
     const hostIds = new Set(hosted.map((r) => r.id)), joinIds = new Set(joined.map((r) => r.id));
     setOpen(o.data.map((r) => ({ ...r, visibility: 'open', at: Date.parse(r.next_at), hosting: hostIds.has(r.id), joined_by_me: joinIds.has(r.id) })));
     setMine([...hosted.map((r) => ({ ...r, hosting: true })), ...joined.map((r) => ({ ...r, joined_by_me: true }))]
-      .filter((r) => !r.cancelled).map((r) => ({ ...r, at: nextAt(r) })).filter((r) => r.at !== null).sort((a, b) => a.at - b.at));
+      .filter((r) => !r.cancelled)
+      // A host keeps a finished run for a week, to tick who ran.
+      .map((r) => ({ ...r, at: nextAt(r) ?? (r.hosting && Date.now() - Date.parse(r.starts_at) < 7 * 864e5 ? Date.parse(r.starts_at) : null) }))
+      .filter((r) => r.at !== null).sort((a, b) => a.at - b.at));
   }, [user]);
 
   useEffect(() => { if (ready) load(); }, [ready, load]);

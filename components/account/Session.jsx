@@ -1,7 +1,7 @@
 'use client';
 // Session, the runner's follows and RSVPs, and their home city.
 // Signing in is email only: Supabase sends a one-time link, nothing to remember.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 const Ctx = createContext(null);
@@ -56,9 +56,11 @@ export function SessionProvider({ children }) {
     setFollows(fs);
   }, [say, setCity]);
 
+  const seen = useRef(null); // the runner id already loaded
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
+      seen.current = data.session?.user?.id || null;
       setUser(data.session?.user || null);
       load(data.session?.user || null).finally(() => setReady(true));
       // The client has read the session out of the fragment by now, so take the
@@ -68,10 +70,14 @@ export function SessionProvider({ children }) {
       }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
-        setUser(session?.user || null);
-        load(session?.user || null);
-      }
+      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
+      // The client repeats SIGNED_IN each time the tab comes back into view.
+      // The same runner is not news: keep the same object so nothing reloads.
+      const next = session?.user || null;
+      if ((seen.current || null) === (next?.id || null)) return;
+      seen.current = next?.id || null;
+      setUser(next);
+      load(next);
     });
     return () => sub.subscription.unsubscribe();
   }, [load]);

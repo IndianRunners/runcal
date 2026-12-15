@@ -302,7 +302,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
             <div>
               <dt>Last run</dt>
               <dd>
-                {view.last ? `${medDate(view.last.started_at.slice(0, 10))} · ${(Number(view.last.distance_m || 0) / 1000).toFixed(2)} km` : '—'}
+                {view.last ? `${medDate(istDay(view.last.started_at))} · ${(Number(view.last.distance_m || 0) / 1000).toFixed(2)} km` : '—'}
               </dd>
             </div>
           </dl>

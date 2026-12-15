@@ -5,9 +5,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, isRun, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
-  roadBlock, withRoadBlock, pickQuote,
+  roadBlock, withRoadBlock, pickQuote, CREDIT,
 } from './strava.ts';
-import { distanceStat, streakStat, WINDOW_DAYS } from './stats.ts';
+import { distanceStat, streakStat, facts, pickFacts, WINDOW_DAYS } from './stats.ts';
 import { isMilestone, raceDayLine, matchRun, groupRunLine, longestSinceLine, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 
@@ -101,7 +101,7 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
 // His own quote bank, reused rather than rewritten. The running-facing
 // categories only: a line about wealth under a run would read as noise.
 const QUOTE_BANK = (quotesCore as Array<{ t: string; a: string; c?: string }>)
-  .filter((q) => q?.t && q?.a && ['goggins', 'thinkers', 'mavericks'].includes(q.c ?? ''))
+  .filter((q) => q?.t && q?.a && ['runners', 'goggins', 'thinkers', 'mavericks'].includes(q.c ?? ''))
   .map((q) => ({ t: q.t, a: q.a }));
 
 // The race the countdown is about: the next one he has said he is going to,
@@ -182,6 +182,10 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
     if (!got.ok) return; // a grant without activity:write lands here; leave the activity alone
     const act: any = await got.json();
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return;
+    if (!act?.id || !isRun(act)) return; // a ride or a swim gets no running line
+    // Store the run before counting, so the numbers include it and the line we
+    // write has a row to be remembered on.
+    await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined, or his longest since signing up.
@@ -195,7 +199,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
       }
       if (!moment && race) {
         const signed = going.filter((g) => g.date === race.date && g.name === race.name)[0] ?? null;
-        const { data: prior } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id);
+        const { data: prior } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).neq('strava_activity_id', activityId);
         moment = longestSinceLine(Number(act.distance || 0), act.start_date, signed, (prior ?? []) as any[]);
       }
     }
@@ -225,8 +229,12 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
       countdown: race ? isMilestone(daysUntil(race.date)) : false,
       distance: distanceStat(distances),
       streak: streakStat(dates),
+      facts: pickFacts(facts(rows), activityId),
     }, quote);
     const before = String(act.description ?? '');
+    // Ours is already there and we have no record of writing it: a repeated
+    // event must not add a second copy.
+    if (!row?.road_line && before.includes(CREDIT)) return;
     const next = withRoadBlock(before, block, row?.road_line ?? null);
     if (next === before) return; // already right, leave the activity alone
     const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
@@ -257,6 +265,34 @@ async function runner(req: Request): Promise<{ id: string } | null> {
   if (!res.ok) return null;
   const user = await res.json().catch(() => null);
   return user?.id ? { id: user.id as string } : null;
+}
+
+// The scheduled job calls with the service key rather than a runner's token.
+function isService(req: Request): boolean {
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const auth = req.headers.get('authorization') ?? '';
+  return key.length > 20 && auth === `Bearer ${key}`;
+}
+
+// Strava told us the athlete withdrew the grant: the same clean-up as Disconnect.
+async function forget(athleteId: number): Promise<void> {
+  try {
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
+    if (!conn) return;
+    await db.from('strava_activities').delete().eq('user_id', conn.user_id);
+    await db.from('strava_tokens').delete().eq('user_id', conn.user_id);
+    await db.from('strava_connections').delete().eq('user_id', conn.user_id);
+  } catch { /* a webhook must never throw back at Strava */ }
+}
+
+async function forgetActivity(athleteId: number, activityId: number): Promise<void> {
+  try {
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
+    if (!conn) return;
+    await db.from('strava_activities').delete().eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
+  } catch { /* a webhook must never throw back at Strava */ }
 }
 
 async function syncOne(userId: string): Promise<{ pulled: number; skipped?: string }> {
@@ -327,8 +363,12 @@ Deno.serve(async (req) => {
       const { data: made } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { strava_athlete_id: athleteId } });
       if (made?.user?.id) userId = made.user.id;
       else {
-        const { data: list } = await db.auth.admin.listUsers({ page: 1, perPage: 200 });
-        userId = list?.users?.find((u) => u.email === email)?.id ?? null;
+        // The address exists already: a runner who disconnected and came back.
+        for (let page = 1; page <= 50 && !userId; page += 1) {
+          const { data: list } = await db.auth.admin.listUsers({ page, perPage: 200 });
+          userId = list?.users?.find((u) => u.email === email)?.id ?? null;
+          if (!list?.users?.length || list.users.length < 200) break;
+        }
       }
     }
     if (!userId) return json(req, { error: 'could not create the account' }, 500);
@@ -382,12 +422,16 @@ Deno.serve(async (req) => {
     const t = await exchangeCode(code);
     if (!canReadActivities(t)) return json(req, { error: 'activity:read was not granted' }, 400);
     const me = await db.from('profiles').select('user_id').eq('user_id', row.user_id).maybeSingle();
-    if (!me) return json(req, { error: 'no profile' }, 400);
-    await db.from('strava_connections').upsert({ user_id: row.user_id, athlete_id: t.athlete_id ?? 0, scope: t.scope, revoked: false });
-    await db.from('strava_tokens').upsert({
+    if (!me.data) return json(req, { error: 'no profile' }, 400);
+    // Say so when nothing was saved: an athlete already linked to another
+    // account must not be told it is connected here.
+    const linked = await db.from('strava_connections').upsert({ user_id: row.user_id, athlete_id: t.athlete_id ?? 0, scope: t.scope, revoked: false });
+    if (linked.error) return json(req, { error: 'this Strava account is already linked to another RunCal account' }, 409);
+    const kept = await db.from('strava_tokens').upsert({
       user_id: row.user_id, access_token: t.access_token, refresh_token: t.refresh_token,
       expires_at: new Date(t.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
     });
+    if (kept.error) return json(req, { error: 'could not save the connection' }, 500);
     return Response.redirect(`${SITE()}/runs/?strava=connected`, 302);
   }
 
@@ -405,6 +449,17 @@ Deno.serve(async (req) => {
     await db.from('strava_tokens').delete().eq('user_id', me.id);
     await db.from('strava_connections').delete().eq('user_id', me.id);
     return json(req, { disconnected: true });
+  }
+
+  if (action === 'sync' && isService(req)) {
+    // The scheduled pull: every connected runner, one after another. syncOne
+    // skips anyone pulled in the last few minutes, and one failure stops nobody.
+    const { data: all } = await admin().from('strava_connections').select('user_id').eq('revoked', false).limit(500);
+    let pulled = 0, failed = 0;
+    for (const c of all ?? []) {
+      try { pulled += (await syncOne(c.user_id)).pulled; } catch { failed += 1; }
+    }
+    return json(req, { runners: (all ?? []).length, pulled, failed });
   }
 
   if (action === 'sync') {
@@ -432,6 +487,22 @@ Deno.serve(async (req) => {
     }
     let body: any = {};
     try { body = await req.json(); } catch { /* ack anyway */ }
+    // Only our own subscription may speak here.
+    const { data: hook } = await admin().from('strava_webhook').select('subscription_id').maybeSingle();
+    if (hook?.subscription_id && Number(body?.subscription_id) !== Number(hook.subscription_id)) return json(req, { received: true });
+    // He removed the app on Strava's side, or deleted a run: ours goes too.
+    if (body?.object_type === 'athlete' && String(body?.updates?.authorized) === 'false' && body?.owner_id) {
+      const work = forget(Number(body.owner_id));
+      // @ts-ignore EdgeRuntime is provided by the Supabase runtime
+      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
+      else work.catch(() => {});
+    }
+    if (body?.object_type === 'activity' && body?.aspect_type === 'delete' && body?.object_id && body?.owner_id) {
+      const work = forgetActivity(Number(body.owner_id), Number(body.object_id));
+      // @ts-ignore EdgeRuntime is provided by the Supabase runtime
+      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
+      else work.catch(() => {});
+    }
     if (body?.object_type === 'activity' && body?.aspect_type === 'create' && body?.object_id && body?.owner_id) {
       const work = stampActivity(Number(body.owner_id), Number(body.object_id));
       // @ts-ignore EdgeRuntime is provided by the Supabase runtime
@@ -444,9 +515,13 @@ Deno.serve(async (req) => {
   // One-time: create the push subscription this app is allowed exactly one of,
   // and keep its id and verify token so it can be renewed or deleted.
   if (action === 'subscribe') {
-    const me = await runner(req);
-    if (!me) return json(req, { error: 'sign in first' }, 401);
     const db = admin();
+    if (!isService(req)) {
+      const me = await runner(req);
+      if (!me) return json(req, { error: 'sign in first' }, 401);
+      const { data: boss } = await db.from('admins').select('user_id').eq('user_id', me.id).maybeSingle();
+      if (!boss) return json(req, { error: 'admins only' }, 403);
+    }
     const { data: existing } = await db.from('strava_webhook').select('*').maybeSingle();
     if (existing) return json(req, { subscription: existing });
     const callback = `${Deno.env.get('SUPABASE_URL')}/functions/v1/strava/webhook`;

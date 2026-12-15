@@ -11,13 +11,17 @@ import { startStrava } from '@/components/runs/Strava';
 
 export function Sheet({ open, onClose, title, children }) {
   const ref = useRef(null);
+  // The latest onClose without re-running the effect: a parent that re-renders
+  // on each keystroke must not pull focus back to the first field.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && close.current();
     document.addEventListener('keydown', onKey);
     ref.current?.querySelector('input, button.primary')?.focus();
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   // Rendered on the body: inside the blurred header a fixed layer is sized to
   // the header, and the top of the sheet ends up off screen.

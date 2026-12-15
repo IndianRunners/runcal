@@ -97,7 +97,6 @@ export async function pullActivities(accessToken: string, perPage = 30): Promise
 // The block we own in a runner's activity description. Append once, and after
 // that replace only our own lines in place: nothing he wrote is ever moved,
 // reordered or rewritten. Plain text, because that is all Strava stores.
-export const ROAD_BLOCK_TAG = 'RunCal ·';
 export const CREDIT = 'Powered by RunCal.link';
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -122,21 +121,22 @@ export type RoadBlockInput = {
   streak: string | null; // "12 days unbroken", or null
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
+  facts?: string[];       // his numbers, already chosen and worded; replaces distance and streak
 };
 
 // Two lines with a race, three without, and never a half-written block: the
 // streak simply drops out when there is not one worth stating.
 export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
-  const numbers = [input.distance, input.streak].filter(Boolean).join(' · ');
+  const numbers = (input.facts?.length ? input.facts : [input.distance, input.streak]).filter(Boolean).join(' · ');
   const lines: string[] = [];
   if (input.moment) lines.push(input.moment);
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
     const counting = input.days > 0 && input.countdown !== false;
-    lines.push(counting ? `${ROAD_BLOCK_TAG} ${plural(input.days, 'day', 'days')} to ${input.raceName} · ${numbers}` : `${ROAD_BLOCK_TAG} ${numbers}`);
+    lines.push(counting ? `${plural(input.days, 'day', 'days')} to ${input.raceName} · ${numbers}` : numbers);
   } else {
     if (quote?.t && quote?.a) lines.push(`"${quote.t}" ${quote.a}`);
-    lines.push(`${ROAD_BLOCK_TAG} ${numbers}`);
+    lines.push(numbers);
   }
   lines.push(CREDIT);
   return lines.join('\n');
