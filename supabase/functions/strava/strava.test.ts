@@ -1,11 +1,11 @@
 // Runs against a stub, so the whole Strava path is testable before the real
 // client id and secret exist.   deno test supabase/functions/strava/
-import { assertEquals, assertRejects, assertStringIncludes } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import { assert, assertEquals, assertRejects, assertStringIncludes } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, grantedScopes,
   canReadActivities, isRun, toRow, roadBlock, withRoadBlock, pickQuote, CREDIT,
 } from './strava.ts';
-import { distanceStat, streakStat, daysUnbroken, unbrokenWeeks, WINDOW_DAYS } from './stats.ts';
+import { distanceStat, streakStat, daysUnbroken, unbrokenWeeks, facts, pickFacts, mix, WINDOW_DAYS } from './stats.ts';
 
 const realFetch = globalThis.fetch;
 function stub(handler: (u: URL, init?: RequestInit) => Response) {
@@ -110,22 +110,22 @@ Deno.test('a quote is chosen once per activity and never re-rolls', () => {
 
 Deno.test('with a race the block carries the countdown and both stats', () => {
   const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '12 days unbroken' }, null);
-  assertEquals(block, `RunCal \u00b7 32 days to Tata Mumbai Marathon \u00b7 4 runs of 10K this month \u00b7 12 days unbroken\n${CREDIT}`);
+  assertEquals(block, `32 days to Tata Mumbai Marathon \u00b7 4 runs of 10K this month \u00b7 12 days unbroken\n${CREDIT}`);
 });
 
 Deno.test('without a streak the race line simply drops it', () => {
   const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null }, null);
-  assertEquals(block, `RunCal \u00b7 32 days to Tata Mumbai Marathon \u00b7 2 runs this month\n${CREDIT}`);
+  assertEquals(block, `32 days to Tata Mumbai Marathon \u00b7 2 runs this month\n${CREDIT}`);
 });
 
 Deno.test('without a race the quote comes first', () => {
   const block = roadBlock({ days: null, raceName: null, distance: '6 runs of 5K this month', streak: '3 weeks unbroken' }, QUOTES[0]);
-  assertEquals(block, `"First quote." Author One\nRunCal \u00b7 6 runs of 5K this month \u00b7 3 weeks unbroken\n${CREDIT}`);
+  assertEquals(block, `"First quote." Author One\n6 runs of 5K this month \u00b7 3 weeks unbroken\n${CREDIT}`);
 });
 
 Deno.test('no race and no quote leaves the numbers and the credit', () => {
   const block = roadBlock({ days: null, raceName: null, distance: '2 runs this month', streak: null }, null);
-  assertEquals(block, `RunCal \u00b7 2 runs this month\n${CREDIT}`);
+  assertEquals(block, `2 runs this month\n${CREDIT}`);
 });
 
 Deno.test('a day streak of 3 shows days, not weeks', () => {
@@ -221,9 +221,9 @@ Deno.test('the countdown is written on milestone days only', () => {
   assertEquals(isMilestone(30), true);
   assertEquals(isMilestone(32), false);
   const quiet = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(32) }, null);
-  assertEquals(quiet, `RunCal \u00b7 2 runs this month\n${CREDIT}`);
+  assertEquals(quiet, `2 runs this month\n${CREDIT}`);
   const marked = roadBlock({ days: 30, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(30) }, null);
-  assertEquals(marked, `RunCal \u00b7 30 days to Tata Mumbai Marathon \u00b7 2 runs this month\n${CREDIT}`);
+  assertEquals(marked, `30 days to Tata Mumbai Marathon \u00b7 2 runs this month\n${CREDIT}`);
 });
 
 Deno.test('race day says so, in the words of the distance he signed up for', () => {
@@ -256,4 +256,45 @@ Deno.test('longest since signing up needs an earlier run to beat', () => {
   assertEquals(longestSinceLine(18000, '2026-12-12T01:00:00Z', race, earlier), 'Longest run since signing up for Ladakh Marathon');
   assertEquals(longestSinceLine(10000, '2026-12-12T01:00:00Z', race, earlier), null);
   assertEquals(longestSinceLine(18000, '2026-12-12T01:00:00Z', race, []), null);
+});
+
+// --- the composed line ------------------------------------------------------
+const NOW2 = Date.parse('2026-12-15T06:00:00Z');
+const ago = (days: number, m: number) => ({ started_at: new Date(NOW2 - days * 86400000).toISOString(), distance_m: m });
+const HISTORY = [ago(0, 12000), ago(1, 5200), ago(2, 8000), ago(5, 21100), ago(12, 10000), ago(20, 6000), ago(90, 15000), ago(200, 42195), ago(300, 30000)];
+
+Deno.test('every fact is a number from his own runs, in every wording', () => {
+  const pool = facts(HISTORY, NOW2);
+  const by = Object.fromEntries(pool.map((f) => [f.kind, f.forms]));
+  assertEquals(by.count[0], '3 runs of 10K this month');
+  assertEquals(by.volume[0], '62 km this month');
+  assertEquals(by.longest[0], 'longest 21 km this month');
+  assertEquals(by.week[0], '4 runs in 7 days');
+  assertEquals(by.streak[0], '3 days unbroken');
+  assertEquals(by.year[0], '149 km in a year');
+  for (const f of pool) for (const form of f.forms) assert(/\d/.test(form), form);
+});
+
+Deno.test('nothing to say means nothing is said', () => {
+  assertEquals(facts([], NOW2), []);
+  assertEquals(pickFacts([], 123), []);
+  assertEquals(facts([ago(3, 3000)], NOW2).map((f) => f.kind), ['count']);
+});
+
+Deno.test('one activity always reads the same, and different activities differ', () => {
+  const pool = facts(HISTORY, NOW2);
+  const a = pickFacts(pool, 20720307682);
+  for (let i = 0; i < 5; i += 1) assertEquals(pickFacts(pool, 20720307682), a);
+  assertEquals(a.length, 2);
+  assert(a[0] !== a[1]);
+  const seen = new Set<string>();
+  for (let id = 20720307000; id < 20720307400; id += 1) seen.add(pickFacts(pool, id).join(' | '));
+  // 6 facts, ordered pairs, 3 wordings each: 6 * 5 * 9 = 270 ways to say one runner's month.
+  assert(seen.size > 150, `only ${seen.size} distinct lines`);
+  assert(mix(1) !== mix(2) && mix(1, 0) !== mix(1, 1));
+});
+
+Deno.test('the composed facts go in the block as they are', () => {
+  const block = roadBlock({ days: null, raceName: null, distance: 'x', streak: 'y', facts: ['62 km in 30 days', 'day 3 without a miss'] }, QUOTES[0]);
+  assertEquals(block, `"First quote." Author One\n62 km in 30 days \u00b7 day 3 without a miss\n${CREDIT}`);
 });
