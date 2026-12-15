@@ -1089,5 +1089,43 @@ on conflict (race_id) where date is null do update set distances = excluded.dist
   source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
   updated_at = now();
 
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications)
+values ('pangong-frozen-lake-marathon', 'Pangong Frozen Lake Marathon', 'Pangong Tso', 'Ladakh', 'Adventure Sports Foundation of Ladakh', 'https://pangongfrozenlakemarathon.com/', null, '[]'::jsonb)
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, updated_at = now();
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, '2027-02-22', 'confirmed', array['42.2K','21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, 'Full marathon and 10 km on 22 Feb; half marathon and 5 km on 25 Feb.', null,
+  'scheduled', 'https://pangongfrozenlakemarathon.com/', 'Organiser''s site', '2026-12-14'
+from public.races where slug = 'pangong-frozen-lake-marathon'
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = excluded.entry_price,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
+  registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
+  registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications)
+values ('indian-navy-half-marathon-delhi', 'Indian Navy Half Marathon', 'New Delhi', 'Delhi', 'Indian Navy', 'https://www.indiannavy.nic.in/node/39158', null, '[]'::jsonb)
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, updated_at = now();
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, null, 'tba', array['21.1K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, null, null,
+  'scheduled', 'https://www.newsonair.gov.in/indian-navy-organizes-half-marathon-in-delhi-over-13500-participate/', 'News On AIR, 2026 edition', '2026-12-14'
+from public.races where slug = 'indian-navy-half-marathon-delhi'
+on conflict (race_id) where date is null do update set distances = excluded.distances, entry_price = excluded.entry_price,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
+  registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
+  registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
 commit;
 

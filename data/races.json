@@ -2138,6 +2138,73 @@
           "source_url": "https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"
         }
       ]
+    },
+    {
+      "slug": "pangong-frozen-lake-marathon",
+      "name": "Pangong Frozen Lake Marathon",
+      "city": "Pangong Tso",
+      "state": "Ladakh",
+      "organiser": "Adventure Sports Foundation of Ladakh",
+      "official_url": "https://pangongfrozenlakemarathon.com/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-22",
+          "date_status": "confirmed",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K",
+            "10K",
+            "5K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": "Full marathon and 10 km on 22 Feb; half marathon and 5 km on 25 Feb.",
+          "source_url": "https://pangongfrozenlakemarathon.com/",
+          "source_label": "Organiser's site"
+        }
+      ],
+      "sources": {
+        "all": "https://pangongfrozenlakemarathon.com/ — \"Full Marathon Date of the event: 22nd Feb, 2027\", \"Half Marathon ... 25th, Feb, 2027\", \"Amateur Run (10 Km) ... 22nd, Feb, 2027\", \"Run for Fun (5 Km) ... 25th, Feb, 2027\"; organiser Adventure Sports Foundation of Ladakh"
+      },
+      "certified": []
+    },
+    {
+      "slug": "indian-navy-half-marathon-delhi",
+      "name": "Indian Navy Half Marathon",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "organiser": "Indian Navy",
+      "official_url": "https://www.indiannavy.nic.in/node/39158",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [
+            "21.1K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.newsonair.gov.in/indian-navy-organizes-half-marathon-in-delhi-over-13500-participate/",
+          "source_label": "News On AIR, 2026 edition"
+        }
+      ],
+      "sources": {
+        "all": "https://www.newsonair.gov.in/indian-navy-organizes-half-marathon-in-delhi-over-13500-participate/ — second edition held 1 February 2026 in New Delhi; no 2027 date published"
+      },
+      "certified": []
     }
   ]
 }

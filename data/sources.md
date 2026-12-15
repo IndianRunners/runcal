@@ -290,3 +290,13 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - Next edition, date to be announced (scheduled): World Athletics Label Road Races calendar https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results
 - all: https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "IndianOil WNC Navy Half Marathon", Mumbai (IND), Label, held 22 November 2026; no next date published
+
+## Pangong Frozen Lake Marathon
+
+- 2027-02-22 (scheduled): Organiser's site https://pangongfrozenlakemarathon.com/
+- all: https://pangongfrozenlakemarathon.com/ — "Full Marathon Date of the event: 22nd Feb, 2027", "Half Marathon ... 25th, Feb, 2027", "Amateur Run (10 Km) ... 22nd, Feb, 2027", "Run for Fun (5 Km) ... 25th, Feb, 2027"; organiser Adventure Sports Foundation of Ladakh
+
+## Indian Navy Half Marathon
+
+- Next edition, date to be announced (scheduled): News On AIR, 2026 edition https://www.newsonair.gov.in/indian-navy-organizes-half-marathon-in-delhi-over-13500-participate/
+- all: https://www.newsonair.gov.in/indian-navy-organizes-half-marathon-in-delhi-over-13500-participate/ — second edition held 1 February 2026 in New Delhi; no 2027 date published

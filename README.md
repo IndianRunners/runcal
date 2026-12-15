@@ -12,8 +12,8 @@ See who's running which Indian race, say you're going, host a run others can joi
 
 ## What it does
 
-- **Calendar.** The home page opens on flagship races: those with an AIMS-measured course or a
-  World Athletics label. *Near you* lists every race in your city and remembers the city. Each
+- **Calendar.** The home page opens on flagship races: the marquee races of the tier-1 cities
+  and the destination races runners travel for, picked in `data/flagship.json`. *In your city* lists every race in your city and remembers the city. Each
   race shows how many runners are going. Distance and "entries open" filters.
   Races with no announced date sit at the end as *date to be announced*, never at the top.
 - **Race pages.** Date, distances, start times, cut-offs, the registration window, a live
