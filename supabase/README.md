@@ -23,6 +23,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `20261221000000_shakeouts.sql` | Shakeout runs tied to a race and open two weeks before it, volunteers on a run, and the cities open runs are hosted in. |
 | `20261224000000_flagship_shakeouts.sql` | `races.flagship`, and shakeout runs limited to flagship races. |
 | `20261225000000_pune_international_date.sql` | Moves one date-to-be-announced edition to its listed date in place. |
+| `20261227000100_hosts_attendance.sql` | `runs.hosted_by` (the club or clubs behind a run), attendance ticked by the host, and the two counts on a runner's page. |
 
 ## What the browser calls
 
@@ -32,6 +33,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `edition_city_counts` | anyone | Going counts per city, kept exact by triggers. |
 | `open_runs` (view) | anyone | Open group runs with their next date. |
 | `run_people(run)` | host and joiners | First names of who is coming. Empty for everyone else. |
+| `run_roster(run)` | host only | Who joined, with the attendance tick. |
 | `run_host_name(run)` | anyone | The host's first name, only if their profile is public. |
 | `runner_page(handle)` | anyone | A runner's upcoming races and open runs, only while they keep a handle. |
 | `run_feed(token)` | calendar apps | A runner's runs as iCalendar, keyed by a private token. |

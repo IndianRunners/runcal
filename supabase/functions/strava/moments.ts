@@ -1,0 +1,62 @@
+// The one extra line an activity can earn: it was race day, it was a run he
+// hosted or joined, or it was his longest since signing up. Stated plainly,
+// from rows that exist, and without our name on it.
+
+const IST_MS = 330 * 60000;
+const WEEK_MS = 7 * 86400000;
+const istDay = (iso: string) => new Date(Date.parse(iso) + IST_MS).toISOString().slice(0, 10);
+
+// The countdown is written on these days only, so it reads as a marker and
+// not as a ticker under every run.
+export const MILESTONES = [100, 50, 30, 21, 14, 7, 3, 2, 1];
+export const isMilestone = (days: number | null) => days !== null && MILESTONES.includes(days);
+
+export type Going = { name: string; date: string | null; distance: string | null; since: string | null };
+
+// "Marathon day · Tata Mumbai Marathon". The word comes from the distance he
+// signed up for, and falls back to "Race day".
+export function raceDayLine(startedAt: string, going: Going[]): string | null {
+  const day = istDay(startedAt);
+  const race = going.find((g) => g.date === day);
+  if (!race) return null;
+  const d = (race.distance ?? '').toUpperCase();
+  const word = d.startsWith('42') ? 'Marathon day' : d.startsWith('21') ? 'Half marathon day' : 'Race day';
+  return `${word} · ${race.name}`;
+}
+
+export type GroupRun = {
+  kind: string; starts_at: string; duration_min: number; repeats_weekly: boolean;
+  hosted_by: string | null; host_name: string | null; joined: number;
+};
+
+// A run he hosted or joined that this activity started close to. A weekly run
+// matches on its own weekday.
+export function matchRun(startedAt: string, runs: GroupRun[], slackMs = 90 * 60000): GroupRun | null {
+  const t = Date.parse(startedAt);
+  for (const r of runs) {
+    const s = Date.parse(r.starts_at);
+    if (!Number.isFinite(s) || t < s - slackMs) continue;
+    const off = r.repeats_weekly ? (((t - s) % WEEK_MS) + WEEK_MS) % WEEK_MS : t - s;
+    const near = Math.min(off, r.repeats_weekly ? WEEK_MS - off : Infinity);
+    if (near <= slackMs) return r;
+  }
+  return null;
+}
+
+// "Shakeout run · hosted by Deccan Striders x Pune Roadrunners · 14 friends made"
+export function groupRunLine(r: GroupRun, hostedByMe: boolean): string {
+  const what = r.kind === 'shakeout' ? 'Shakeout run' : 'Group run';
+  const who = r.hosted_by?.trim() || (hostedByMe ? null : r.host_name?.trim()) || null;
+  const friends = r.joined > 0 ? `${r.joined} ${r.joined === 1 ? 'friend' : 'friends'} made` : null;
+  return [what, who && `hosted by ${who}`, friends].filter(Boolean).join(' · ');
+}
+
+// Longest run since he said he was going, and only when there is an earlier
+// run in that stretch to be longer than.
+export function longestSinceLine(distanceM: number, startedAt: string, race: Going | null, earlier: Array<{ started_at: string; distance_m: number }>): string | null {
+  if (!race?.since || !(distanceM > 0)) return null;
+  const from = Date.parse(race.since), t = Date.parse(startedAt);
+  const before = earlier.filter((a) => { const x = Date.parse(a.started_at); return x >= from && x < t; });
+  if (!before.length || before.some((a) => Number(a.distance_m || 0) >= distanceM)) return null;
+  return `Longest run since signing up for ${race.name}`;
+}

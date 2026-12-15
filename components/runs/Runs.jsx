@@ -43,6 +43,7 @@ function RunRow({ r, onOpen }) {
       <span className="run-main">
         <span className="run-title">{r.title}{r.visibility === 'private' && <Icon name="lock" size={13} className="run-lock" />}</span>
         {where && <span className="row-sub">{where}</span>}
+        {r.hosted_by && <span className="row-sub by">Hosted by {r.hosted_by}</span>}
         <Tags r={r} />
       </span>
       <span className="run-side">
@@ -134,7 +135,7 @@ export function RunForm({ run, races = [], preset, onDone }) {
     duration_min: run?.duration_min || 60, repeats_weekly: run?.repeats_weekly || false,
     distance_km: run?.distance_km ?? '',
     open: run ? run.visibility === 'open' : !!preset?.open, city: run?.city || preset?.city || (RUN_CITIES.includes(myCity) ? myCity : ''), meeting_point: run?.meeting_point || '',
-    map_url: run?.map_url || '', capacity: run?.capacity ?? '', notes: run?.notes || '',
+    map_url: run?.map_url || '', capacity: run?.capacity ?? '', notes: run?.notes || '', hosted_by: run?.hosted_by || '',
     ...(!run && preset?.race ? shake(preset.race) : {}),
   }));
   const [err, setErr] = useState('');
@@ -177,6 +178,7 @@ export function RunForm({ run, races = [], preset, onDone }) {
       distance_km: f.distance_km === '' ? null : Number(f.distance_km),
       visibility: f.open ? 'open' : 'private', city: f.city.trim() || null, meeting_point: f.meeting_point.trim() || null,
       map_url: f.map_url.trim() || null, capacity: f.capacity === '' ? null : Number(f.capacity), notes: f.notes.trim() || null,
+      hosted_by: f.open && f.hosted_by.trim() ? f.hosted_by.trim() : null,
     };
     if (!run) Object.assign(row, { kind: f.kind, race_slug: isShake ? f.race_slug : null });
     setBusy(true);
@@ -247,6 +249,12 @@ export function RunForm({ run, races = [], preset, onDone }) {
         {f.open && <small>A public place, never a home address.</small>}
       </div>
 
+      {f.open && (
+        <label className="field">Hosted by<em className="opt">optional</em>
+          <input maxLength={80} value={f.hosted_by} onChange={set('hosted_by')} placeholder="Your run club, or two clubs together" />
+        </label>
+      )}
+
       <div className="field"><span>Details</span>
         <textarea maxLength={500} aria-label="Details" value={f.notes} onChange={set('notes')} placeholder="Route, what to bring, where to park" />
         <div className="picks">
@@ -284,6 +292,7 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
   const [mine, setMine] = useState(known?.joined_by_me ? 'runner' : null);
   const [signIn, setSignIn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [roster, setRoster] = useState([]);
 
   const load = useCallback(async () => {
     let row = null;
@@ -296,6 +305,7 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
       user ? supabase.from('run_joins').select('role').eq('run_id', id).eq('user_id', user.id) : { data: [] },
     ]);
     setPeople(p.data || []); setHost(h.data || null); setMine((j.data || [])[0]?.role || null);
+    if (user && row.host_id === user.id) setRoster((await supabase.rpc('run_roster', { p_run: id })).data || []);
   }, [id, user, known]);
   useEffect(() => { load(); }, [load]);
 
@@ -314,6 +324,11 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
     const from = e.currentTarget;
     return act(async () => { const res = await supabase.from('run_joins').insert({ run_id: id, role }); if (!res.error) celebrate(from); return res; },
       role === 'volunteer' ? 'Thank you. The host can see you are helping.' : 'You are in. Now bring a friend.');
+  };
+  const tick = async (p) => {
+    const { error } = await supabase.from('run_joins').update({ attended: !p.attended }).eq('run_id', id).eq('user_id', p.user_id);
+    if (error) return say('Could not save that.');
+    setRoster((list) => list.map((x) => (x.user_id === p.user_id ? { ...x, attended: !p.attended } : x)));
   };
   const leave = () => act(() => supabase.from('run_joins').delete().eq('run_id', id).eq('user_id', user.id), 'You left this run.');
   const remove = async () => {
@@ -342,7 +357,7 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
         <dt>When</dt><dd>{longWhen(r.at)} · {duration(r.duration_min)}{r.repeats_weekly && <> · every {weekday(r.at)}</>}</dd>
         {(r.meeting_point || r.city) && <><dt>Where</dt><dd>{[r.meeting_point, r.city].filter(Boolean).join(', ')}</dd></>}
         {r.distance_km != null && <><dt>Distance</dt><dd>{km(r.distance_km)}</dd></>}
-        {host && !r.hosting && <><dt>Host</dt><dd>{host}</dd></>}
+        {(r.hosted_by || (host && !r.hosting)) && <><dt>Host</dt><dd>{[r.hosted_by, !r.hosting && host].filter(Boolean).join(' · ')}</dd></>}
         {isOpen
           ? <>
             <dt>Running</dt><dd>{runners} joined{r.capacity != null && <> of {r.capacity}</>}{names('runner') && <small className="who">{names('runner')}</small>}</dd>
@@ -363,6 +378,19 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
           {map ? <a className="btn" href={map} target="_blank" rel="noopener noreferrer"><Icon name="pin" />Map</a> : <span />}
           <button className="btn" onClick={download}><Icon name="cal" />Add to calendar</button>
         </div>
+        {r.hosting && isOpen && Date.parse(r.starts_at) <= Date.now() && roster.length > 0 && (
+          <div className="roster">
+            <b>Who ran?</b>
+            <small>Tick the runners who showed up. It counts on their page.</small>
+            <div className="picks">
+              {roster.map((p) => (
+                <button key={p.user_id} className={p.attended ? 'on' : ''} aria-pressed={p.attended} onClick={() => tick(p)}>
+                  {p.attended && <Icon name="check" size={14} />}{p.name}{p.role === 'volunteer' ? ' (helping)' : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {(r.hosting || !isOpen) && onEdit && (
           <div className="actions-2">
             <button className="btn" onClick={() => onEdit(r)}><Icon name="edit" />Edit</button>

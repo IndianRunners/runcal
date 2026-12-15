@@ -662,3 +662,27 @@ main { animation: enter .28s cubic-bezier(.2, .8, .2, 1); }
 .road-note { margin: 0; font-size: 12px; }
 .road-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+
+/* Hosts, attendance, season strip, travel nudge */
+.row-sub.by { color: var(--ink-2); }
+.roster { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--sunk); min-width: 0; }
+.roster small { color: var(--muted); }
+.runner-tally { font-size: 13px; color: var(--muted); }
+.season { list-style: none; margin: 0; padding: 12px 10px 10px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.season li { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.season .dots { display: flex; gap: 3px; height: 8px; align-items: center; }
+.season .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.season small { font-size: 11px; color: var(--muted); letter-spacing: .02em; }
+.season li.has small { color: var(--ink); font-weight: 650; }
+.season .sr, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.travel { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--ok-bg); color: var(--ok); font-size: 13.5px; font-weight: 550; }
+.days-chip { display: none; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: var(--accent-bg); color: var(--accent-ink); font-size: 12.5px; font-weight: 650; }
+@media (max-width: 999px) { .days-chip { display: inline-flex; } }
+/* Facts with nothing to show are left out, so the row sizes to what is there. */
+.facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 720px) {
+  .facts { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  .fact:nth-child(odd):last-child { grid-column: 1 / -1; border-bottom: 0; }
+  .fact:nth-child(2):last-child { border-bottom: 0; }
+  .fact:nth-child(1):nth-last-child(2) { border-bottom: 0; }
+}

@@ -4,7 +4,7 @@ import { races, raceBySlug, upcoming, distances, months, BUILD_DAY, SITE } from 
 import { longDate, medDate, monthKey, parts } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
-import { Countdown, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
+import { Countdown, DaysToGo, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
 import Conditions from '@/components/race/Conditions';
 import Shakeouts from '@/components/runs/Shakeouts';
 import RoadToRace from '@/components/runs/RoadToRace';
@@ -50,6 +50,8 @@ export default async function RacePage({ params }) {
   const last = r.last;
   const show = e || last;
   const dists = [...(show?.distances || [])].sort((a, b) => order(b) - order(a));
+  const hasStarts = dists.some((d) => show?.start_times?.[d]);
+  const hasCutoffs = dists.some((d) => show?.cutoffs?.[d]);
   const hasDistTable = dists.length > 0 && dists.some((d) => show.cutoffs?.[d] || show.start_times?.[d]);
   const where = [show?.venue, r.city, r.state].filter(Boolean).join(', ');
   const mapQ = encodeURIComponent([show?.venue, r.city, r.state, 'India'].filter(Boolean).join(', '));
@@ -84,6 +86,7 @@ export default async function RacePage({ params }) {
             </h1>
             <div className="race-meta">
               <span><Icon name="cal" />{longDate(e?.date || null)}</span>
+              {e?.date && <DaysToGo date={e.date} />}
               <span><Icon name="pin" />{where}</span>
               {r.organiser && <span><Icon name="users" />{r.organiser}</span>}
             </div>
@@ -92,14 +95,14 @@ export default async function RacePage({ params }) {
             <div className="facts-wrap">
               <dl className="facts">
                 <div className="fact"><dt>Race day</dt><dd>{e?.date ? medDate(e.date) : 'To be announced'}</dd></div>
-                <div className="fact"><dt>Distances</dt><dd>{dists.length ? dists.join(' · ') : '—'}</dd></div>
-                <div className="fact"><dt>Entries open</dt><dd>{e?.registration_opens ? medDate(e.registration_opens) : '—'}</dd></div>
-                <div className="fact"><dt>Entries close</dt><dd>{e?.registration_closes ? medDate(e.registration_closes) : '—'}</dd></div>
+                {dists.length > 0 && <div className="fact"><dt>Distances</dt><dd>{dists.join(' · ')}</dd></div>}
+                {e?.registration_opens && <div className="fact"><dt>Entries open</dt><dd>{medDate(e.registration_opens)}</dd></div>}
+                {e?.registration_closes && <div className="fact"><dt>Entries close</dt><dd>{medDate(e.registration_closes)}</dd></div>}
               </dl>
             </div>
           </section>
 
-          <Going editionId={e?.id} distances={e?.distances || []} raceName={r.name} past={!e} />
+          <Going editionId={e?.id} distances={e?.distances || []} raceName={r.name} past={!e} date={e?.date || null} where={r.city} url={`${SITE}/race/${r.slug}/`} />
 
           <RoadToRace raceId={r.id} editionId={e?.id} slug={r.slug} name={r.name} date={e?.date || null} />
 
@@ -109,13 +112,13 @@ export default async function RacePage({ params }) {
             <section className="card">
               <div className="tbl-wrap">
                 <table className="tbl">
-                  <thead><tr><th>Distance</th><th>Start</th><th>Cut-off</th></tr></thead>
+                  <thead><tr><th>Distance</th>{hasStarts && <th>Start</th>}{hasCutoffs && <th>Cut-off</th>}</tr></thead>
                   <tbody>
-                    {dists.map((d) => (
+                    {dists.filter((d) => show.start_times?.[d] || show.cutoffs?.[d]).map((d) => (
                       <tr key={d}>
                         <td>{d}</td>
-                        <td>{show.start_times?.[d] || '—'}</td>
-                        <td>{show.cutoffs?.[d] || '—'}</td>
+                        {hasStarts && <td>{show.start_times?.[d] || ''}</td>}
+                        {hasCutoffs && <td>{show.cutoffs?.[d] || ''}</td>}
                       </tr>
                     ))}
                   </tbody>

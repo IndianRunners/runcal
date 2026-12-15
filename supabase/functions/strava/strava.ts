@@ -120,6 +120,8 @@ export type RoadBlockInput = {
   raceName: string | null;
   distance: string;   // "4 runs of 10K this month"
   streak: string | null; // "12 days unbroken", or null
+  moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
+  countdown?: boolean;    // false keeps the days out on a day that is not a milestone
 };
 
 // Two lines with a race, three without, and never a half-written block: the
@@ -127,8 +129,11 @@ export type RoadBlockInput = {
 export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const numbers = [input.distance, input.streak].filter(Boolean).join(' · ');
   const lines: string[] = [];
+  if (input.moment) lines.push(input.moment);
   if (input.raceName && input.days !== null && input.days >= 0) {
-    lines.push(`${ROAD_BLOCK_TAG} ${plural(input.days, 'day', 'days')} to ${input.raceName} · ${numbers}`);
+    // Race day itself and the days between milestones carry the numbers alone.
+    const counting = input.days > 0 && input.countdown !== false;
+    lines.push(counting ? `${ROAD_BLOCK_TAG} ${plural(input.days, 'day', 'days')} to ${input.raceName} · ${numbers}` : `${ROAD_BLOCK_TAG} ${numbers}`);
   } else {
     if (quote?.t && quote?.a) lines.push(`"${quote.t}" ${quote.a}`);
     lines.push(`${ROAD_BLOCK_TAG} ${numbers}`);
