@@ -3,6 +3,7 @@
 // runner opens it they land back on this page, signed in, and any pending follow
 // is completed by the SessionProvider.
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSession } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import useHoneypot from '@/components/ui/useHoneypot';
@@ -18,7 +19,9 @@ export function Sheet({ open, onClose, title, children }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Rendered on the body: inside the blurred header a fixed layer is sized to
+  // the header, and the top of the sheet ends up off screen.
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
@@ -27,7 +30,8 @@ export function Sheet({ open, onClose, title, children }) {
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
