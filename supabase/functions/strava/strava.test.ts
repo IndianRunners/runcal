@@ -102,12 +102,6 @@ const QUOTES = [
 ];
 
 
-const QUOTES = [
-  { t: 'First quote.', a: 'Author One' },
-  { t: 'Second quote.', a: 'Author Two' },
-  { t: 'Third quote.', a: 'Author Three' },
-];
-
 Deno.test('a quote is chosen once per activity and never re-rolls', () => {
   const first = pickQuote(QUOTES, 20720307682);
   for (let i = 0; i < 5; i += 1) assertEquals(pickQuote(QUOTES, 20720307682), first);
