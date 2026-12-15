@@ -4,6 +4,9 @@ import { writeFileSync } from 'node:fs';
 import { BLOCKED, PRIVATE } from '../lib/bots.js';
 
 const ua = `(?i).*(${BLOCKED.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')).join('|')}).*`;
+const SUPABASE = 'https://otsgsyrloyewwnbnnnzm.supabase.co';
+// The publishable key: it is already in every page of the site.
+const ANON = 'sb_publishable__vGt15hSXmIKOs54idVsIg_QIDmp8XD';
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json',
   trailingSlash: true,
@@ -14,7 +17,14 @@ const config = {
     { source: '/results/', destination: '/', permanent: true },
   ],
   // Runner pages: runcal.link/@handle is served by the one static /runner/ shell.
-  rewrites: [{ source: '/@:handle', destination: '/runner/' }, { source: '/@:handle/', destination: '/runner/' }],
+  // The first three keep sign-in and calendar feeds on our own domain.
+  rewrites: [
+    { source: '/strava/', destination: `${SUPABASE}/functions/v1/strava` },
+    { source: '/auth/google/', destination: `${SUPABASE}/auth/v1/authorize` },
+    { source: '/feed/:token/', destination: `${SUPABASE}/rest/v1/rpc/run_feed?token=:token&apikey=${ANON}` },
+    { source: '/@:handle', destination: '/runner/' },
+    { source: '/@:handle/', destination: '/runner/' },
+  ],
   headers: [
     {
       source: '/(.*)',

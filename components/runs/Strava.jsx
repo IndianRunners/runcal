@@ -159,7 +159,7 @@ export function StravaRuns() {
             <li key={a.strava_activity_id}>
               <span>
                 <b>{a.name}</b>
-                <small>{medDate(a.started_at)} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${Math.floor(a.pace_s_per_km / 60)}:${String(Math.round(a.pace_s_per_km % 60)).padStart(2, '0')} /km` : ''}</small>
+                <small>{medDate(new Date(Date.parse(a.started_at) + 330 * 60000).toISOString().slice(0, 10))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${Math.floor(a.pace_s_per_km / 60)}:${String(Math.round(a.pace_s_per_km % 60)).padStart(2, '0')} /km` : ''}</small>
               </span>
               <span className="runner-when">
                 {match && !match.ticked && (
