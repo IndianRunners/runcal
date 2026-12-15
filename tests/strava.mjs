@@ -1,0 +1,123 @@
+// Strava, part one: only the owning runner can read their Strava rows, the
+// tokens are readable by nobody in the browser, and a race is only ever
+// matched as a suggestion.
+//   supabase db reset && node tests/strava.mjs
+import { createClient } from '@supabase/supabase-js';
+
+const URL = process.env.SUPABASE_URL || 'http://127.0.0.1:54321';
+const ANON = process.env.SUPABASE_ANON_KEY;
+const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!ANON || !SERVICE) throw new Error('set SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (see `supabase status`)');
+
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const admin = createClient(URL, SERVICE, opts);
+const anon = createClient(URL, ANON, opts);
+
+let failed = 0;
+const ok = (cond, msg) => { console.log(`${cond ? 'pass' : 'FAIL'}  ${msg}`); if (!cond) failed++; };
+
+async function user(tag, name) {
+  const email = `${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password: 'test-password-1', email_confirm: true });
+  if (error) throw error;
+  const c = createClient(URL, ANON, opts);
+  const { error: signInError } = await c.auth.signInWithPassword({ email, password: 'test-password-1' });
+  if (signInError) throw signInError;
+  if (name) await c.from('profiles').upsert({ user_id: data.user.id, display_name: name, city: 'Pune' });
+  return { c, id: data.user.id };
+}
+
+// Distance labels in the data.
+const label = async (l) => (await admin.rpc('distance_label_m', { label: l })).data;
+ok((await label('10K')) === 10000, '10K is 10,000 m');
+ok((await label('Half Marathon')) === 21097.5, 'Half Marathon is 21,097.5 m');
+ok((await label('42.195 km')) === 42195, '42.195 km is 42,195 m');
+ok((await label('Fun run')) === null, 'an unknown label matches nothing');
+
+// A race both runners have said they are going to.
+const slug = `strava-test-${Date.now()}`;
+const race = await admin.from('races').insert({ slug, name: 'Strava Test Half', city: 'Pune', state: 'Maharashtra' }).select().single();
+if (race.error) throw race.error;
+const edition = await admin.from('race_editions')
+  .insert({ race_id: race.data.id, date: '2026-11-08', distances: ['Half Marathon', '10K'] })
+  .select().single();
+if (edition.error) throw edition.error;
+
+const meera = await user('meera', 'Meera Rao');
+const raj = await user('raj', 'Raj');
+
+// Going, written by the server the way the app's own flow does it.
+for (const u of [meera, raj]) {
+  const r = await admin.from('rsvps').insert({ user_id: u.id, edition_id: edition.data.id, distance: 'Half Marathon' });
+  if (r.error) throw r.error;
+}
+
+// What the server writes after a Strava pull, as the service role.
+const activity = { user_id: meera.id, strava_activity_id: 900000001, sport_type: 'Run', name: 'Pune Half',
+  started_at: '2026-11-08T00:30:00Z', distance_m: 21100, moving_time_s: 6900, splits: [{ km: 1, s: 330 }] };
+let r = await admin.from('strava_connections').insert({ user_id: meera.id, athlete_id: 5550001, scope: 'read,activity:read' });
+ok(!r.error, `the server can store a connection ${r.error?.message || ''}`);
+r = await admin.from('strava_tokens').insert({ user_id: meera.id, access_token: 'access-1', refresh_token: 'refresh-1', expires_at: '2026-11-08T02:00:00Z' });
+ok(!r.error, `the server can store tokens ${r.error?.message || ''}`);
+r = await admin.from('strava_activities').insert(activity);
+ok(!r.error, `the server can store an activity ${r.error?.message || ''}`);
+
+// The privacy boundary.
+r = await anon.from('strava_activities').select('strava_activity_id');
+ok(r.data?.length === 0, 'anon reads no activities');
+r = await anon.from('strava_connections').select('athlete_id');
+ok(r.data?.length === 0, 'anon reads no connections');
+
+r = await raj.c.from('strava_activities').select('strava_activity_id');
+ok(r.data?.length === 0, 'another signed-in runner reads no activities of mine');
+r = await raj.c.from('strava_connections').select('athlete_id');
+ok(r.data?.length === 0, 'another signed-in runner reads no connection of mine');
+
+r = await meera.c.from('strava_activities').select('strava_activity_id');
+ok(r.data?.length === 1 && r.data[0].strava_activity_id === 900000001, 'the owner reads their own activity');
+r = await meera.c.from('strava_connections').select('athlete_id');
+ok(r.data?.length === 1, 'the owner reads their own connection');
+
+// Tokens: nobody in the browser, not even the owner.
+r = await meera.c.from('strava_tokens').select('access_token');
+ok((r.data?.length || 0) === 0 && !!r.error, `the owner cannot read tokens from the browser ${r.error?.code || 'no error'}`);
+r = await anon.from('strava_tokens').select('access_token');
+ok((r.data?.length || 0) === 0, 'anon cannot read tokens');
+
+// Nobody can write their own way around the server.
+r = await meera.c.from('strava_activities').insert({ ...activity, strava_activity_id: 900000002 });
+ok(!!r.error, 'the browser cannot insert activities');
+r = await raj.c.from('strava_activities').update({ name: 'hijacked' }).eq('strava_activity_id', 900000001);
+ok(!!r.error, 'another runner cannot update my activity');
+r = await meera.c.from('strava_activities').update({ name: 'hijacked' }).eq('strava_activity_id', 900000001);
+ok(!!r.error, 'the owner cannot edit an activity either, the server owns them');
+
+// The suggestion, and only for the runner it belongs to.
+r = await meera.c.rpc('strava_race_matches');
+ok(!r.error && r.data?.length === 1, `the owner gets one suggestion ${r.error?.message || r.data?.length}`);
+ok(r.data?.[0]?.slug === slug && r.data?.[0]?.ticked === false, 'the suggestion names the race and is not ticked');
+r = await raj.c.rpc('strava_race_matches');
+ok(!r.error && r.data?.length === 0, 'another runner gets no suggestion from my activity');
+
+// Accepting it: the owner's own RSVP, never somebody else's, never automatic.
+r = await raj.c.rpc('tick_race_off', { p_edition: edition.data.id, p_activity: 900000001 });
+ok(r.data === false, 'another runner cannot tick my race off');
+r = await meera.c.rpc('tick_race_off', { p_edition: edition.data.id, p_activity: 900000001 });
+ok(r.data === true, `the owner can accept the suggestion ${r.error?.message || ''}`);
+const ticked = await meera.c.from('rsvps').select('ran_at').eq('edition_id', edition.data.id).single();
+ok(!!ticked.data?.ran_at, 'the race now records that it was run');
+r = await meera.c.rpc('strava_race_matches');
+ok(r.data?.[0]?.ticked === true, 'the suggestion shows as already ticked');
+
+// A race nobody ran is never matched.
+r = await meera.c.rpc('strava_race_matches', { p_tolerance: 0.0001 });
+ok((r.data?.length || 0) === 0, 'a distance outside the tolerance matches nothing');
+
+// The runner's own page data.
+r = await meera.c.rpc('strava_my_recent');
+ok(r.data?.length === 1 && Number(r.data[0].pace_s_per_km) > 0, 'the owner reads their own splits and pace');
+r = await raj.c.rpc('strava_my_recent');
+ok(r.data?.length === 0, 'another runner reads none of my runs');
+
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);
