@@ -16,7 +16,9 @@ import { medDate, daysBetween, todayIST } from '@/lib/dates';
 
 const CACHE_MS = 10 * 60 * 1000;
 const DAY = 86400000;
-const cacheKey = (uid, since) => `runcal:road:${uid}:${since}`;
+// v2: the first cache shape held a since-only window, which would hide the 90
+// day fallback for ten minutes after this shipped.
+const cacheKey = (uid, since) => `runcal:road:v2:${uid}:${since}`;
 
 // The window starts at a timestamp; the runner reads a date, and the date they
 // remember is the one on their own clock, not UTC's.
