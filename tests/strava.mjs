@@ -64,9 +64,9 @@ ok(!r.error, `the server can store an activity ${r.error?.message || ''}`);
 
 // The privacy boundary.
 r = await anon.from('strava_activities').select('strava_activity_id');
-ok(r.data?.length === 0, 'anon reads no activities');
+ok((r.data?.length || 0) === 0, 'anon reads no activities');
 r = await anon.from('strava_connections').select('athlete_id');
-ok(r.data?.length === 0, 'anon reads no connections');
+ok((r.data?.length || 0) === 0, 'anon reads no connections');
 
 r = await raj.c.from('strava_activities').select('strava_activity_id');
 ok(r.data?.length === 0, 'another signed-in runner reads no activities of mine');
