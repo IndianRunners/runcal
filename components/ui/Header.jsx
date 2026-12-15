@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { startStrava } from '@/components/runs/Strava';
 import { useSession } from '@/components/account/Session';
 import { SignInButton } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
@@ -9,6 +11,7 @@ import { openSearch } from '@/components/ui/Palette';
 const NAV = [
   ['/', 'Calendar', 'cal'],
   ['/runs/', 'Runs', 'route'],
+  ['/guide/', 'Guide', 'badge'],
 ];
 
 // Phones get the same destinations as a bar under the thumb.
@@ -24,6 +27,20 @@ export function TabBar() {
       <Link href="/account/" className={on('/account/') ? 'on' : ''}><Icon name="user" size={22} />{user ? 'You' : 'Sign in'}</Link>
     </nav>
   );
+}
+
+// One tap to Strava and back, signed in. Phones go through the Strava app.
+function StravaButton() {
+  const { say } = useSession();
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try {
+      const r = await startStrava('signup');
+      window.location.href = r.url;
+    } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
+  };
+  return <button className="btn small strava" onClick={go} disabled={busy}><Icon name="route" /><span>{busy ? 'Opening…' : <>Strava<span className="hide-sm"> sign in</span></>}</span></button>;
 }
 
 export default function Header() {
@@ -44,10 +61,9 @@ export default function Header() {
           <button className="btn small ghost search-btn" onClick={openSearch} aria-label="Search races, cities and distances" title="Search ( / )">
             <Icon name="search" /><span className="hide-sm">Search</span><kbd className="hide-sm">/</kbd>
           </button>
-          <Link href="/submit/" className="btn small"><Icon name="plus" /><span>Add<span className="hide-sm"> your race</span></span></Link>
           {enabled && ready && (user
             ? <Link href="/account/" className="btn small icon-left"><Icon name="user" /><span className="hide-sm">Account</span></Link>
-            : <SignInButton className="btn small dark" />)}
+            : <><StravaButton /><SignInButton className="btn small dark" /></>)}
         </div>
       </div>
     </header>
