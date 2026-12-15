@@ -5,6 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, isRun, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
+  pullActivitiesPage, athleteRunCount, withRoadLine,
 } from './strava.ts';
 
 // The service key, whichever shape this project hands out. Newer projects
@@ -27,7 +28,10 @@ const admin = () => createClient(
   { auth: { persistSession: false } },
 );
 
-const SCOPE = 'read,activity:read_all';
+// activity:write is what lets the countdown line be written back into the
+// runner's own activity description. Strava only grants it on approval, so a
+// token without it simply skips the write instead of failing the flow.
+const SCOPE = 'read,activity:read_all,activity:write';
 
 // A phone or tablet gets the mobile authorize endpoint so the runner approves
 // in the app. The site sends mobile=1 from its own detection (user agent, a
@@ -87,6 +91,78 @@ const cors = (req: Request): Record<string, string> => {
 const json = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) },
 });
+
+// The one line in a runner's activity description that is ours. Everything he
+// wrote stays exactly where he put it: we append ours once, and after that we
+// only ever refresh our own line in place.
+const LINE_TAG = 'RunCal ·'; // the same tag withRoadLine looks for
+
+// The race the countdown is about: the next one he has said he is going to,
+// otherwise the next one he asked to be reminded about.
+async function nextRace(userId: string): Promise<{ name: string; date: string } | null> {
+  const db = admin();
+  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  const { data: mine } = await db.from('rsvps').select('edition_id').eq('user_id', userId);
+  const ids = (mine ?? []).map((r: any) => r.edition_id).filter(Boolean);
+  if (ids.length) {
+    const { data } = await db.from('race_editions').select('date, races(name)').in('id', ids).gte('date', today).order('date', { ascending: true }).limit(1);
+    const row: any = (data ?? [])[0];
+    if (row?.date) return { name: row.races?.name ?? 'your race', date: row.date };
+  }
+  const { data: followed } = await db.from('follows').select('race_id').eq('user_id', userId);
+  const raceIds = (followed ?? []).map((r: any) => r.race_id).filter(Boolean);
+  if (raceIds.length) {
+    const { data } = await db.from('race_editions').select('date, races(name)').in('race_id', raceIds).gte('date', today).order('date', { ascending: true }).limit(1);
+    const row: any = (data ?? [])[0];
+    if (row?.date) return { name: row.races?.name ?? 'your race', date: row.date };
+  }
+  return null;
+}
+
+const daysUntil = (date: string) => {
+  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+};
+
+// A new activity: put the countdown into its description. Only ever for the
+// athlete the event names, and only for an athlete we hold a live grant for.
+async function stampActivity(ownerId: number, activityId: number): Promise<void> {
+  try {
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked').eq('athlete_id', ownerId).maybeSingle();
+    if (!conn || conn.revoked) return;
+    const race = await nextRace(conn.user_id);
+    if (!race) return; // nothing on the calendar: write nothing at all
+    const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', conn.user_id).maybeSingle();
+    if (!tok) return;
+
+    let access = tok.access_token;
+    if (Date.parse(tok.expires_at) - 60_000 < Date.now()) {
+      const fresh = await refreshTokens(tok.refresh_token);
+      access = fresh.access_token;
+      await db.from('strava_tokens').upsert({
+        user_id: conn.user_id, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
+        expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
+      });
+    }
+
+    const got = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), { headers: { authorization: `Bearer ${access}` } });
+    if (!got.ok) return; // a grant without activity:write lands here; leave the activity alone
+    const act: any = await got.json();
+    if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return;
+
+    const days = daysUntil(race.date);
+    const line = `${LINE_TAG} ${days} ${days === 1 ? 'day' : 'days'} to ${race.name}`;
+    const next = withRoadLine(String(act.description ?? ''), line);
+    if (next === null) return; // already there, leave the activity alone
+    const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ description: next }),
+    });
+    if (put.ok) await db.from('strava_activities').update({ road_line: line }).eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
+  } catch { /* a webhook must never throw back at Strava */ }
+}
 
 // The signed-in runner, from their own JWT. Never from a parameter.
 async function runner(req: Request): Promise<{ id: string } | null> {
@@ -254,6 +330,41 @@ Deno.serve(async (req) => {
     return json(req, { disconnected: true });
   }
 
+  // The backfill the coverage map needs: one page of history per call, written
+  // to the runner's own cached activities so a reload resumes where it stopped
+  // rather than starting again.
+  if (action === 'backfill') {
+    const me = await runner(req);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections').select('athlete_id, revoked').eq('user_id', me.id).maybeSingle();
+    if (!conn || conn.revoked) return json(req, { error: 'not connected' }, 400);
+    const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', me.id).maybeSingle();
+    if (!tok) return json(req, { error: 'no tokens' }, 400);
+
+    let access = tok.access_token;
+    if (Date.parse(tok.expires_at) - 60_000 < Date.now()) {
+      const fresh = await refreshTokens(tok.refresh_token);
+      access = fresh.access_token;
+      await db.from('strava_tokens').upsert({
+        user_id: me.id, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
+        expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
+      });
+    }
+
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? '1') || 1);
+    try {
+      const p = await pullActivitiesPage(access, page);
+      const rows = p.activities.filter(isRun).map((a) => toRow(me.id, a));
+      if (rows.length) await db.from('strava_activities').upsert(rows, { onConflict: 'user_id,strava_activity_id' });
+      const { count } = await db.from('strava_activities').select('*', { count: 'exact', head: true }).eq('user_id', me.id);
+      const totalRuns = page === 1 ? await athleteRunCount(access, conn.athlete_id) : null;
+      return json(req, { page, fetched: p.activities.length, runs: rows.length, stored: count ?? 0, totalRuns, usage: p.usage });
+    } catch (e) {
+      return json(req, { error: String((e as Error).message ?? e) }, 429);
+    }
+  }
+
   if (action === 'sync') {
     const me = await runner(req);
     if (!me) return json(req, { error: 'sign in first' }, 401);
@@ -262,6 +373,50 @@ Deno.serve(async (req) => {
     } catch (e) {
       return json(req, { error: String((e as Error).message ?? e) }, 429);
     }
+  }
+
+  // The Strava push subscription. Strava validates the address with a GET and
+  // then posts every activity event here; the ack has to be inside two seconds,
+  // so the write happens after it.
+  if (action === 'webhook') {
+    if (req.method === 'GET') {
+      const challenge = url.searchParams.get('hub.challenge') ?? '';
+      const mode = url.searchParams.get('hub.mode');
+      if (mode !== 'subscribe' || !challenge) return json(req, { error: 'bad verification' }, 400);
+      return json(req, { 'hub.challenge': challenge });
+    }
+    let body: any = {};
+    try { body = await req.json(); } catch { /* ack anyway */ }
+    if (body?.object_type === 'activity' && body?.aspect_type === 'create' && body?.object_id && body?.owner_id) {
+      const work = stampActivity(Number(body.owner_id), Number(body.object_id));
+      // @ts-ignore EdgeRuntime is provided by the Supabase runtime
+      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
+      else work.catch(() => {});
+    }
+    return json(req, { received: true });
+  }
+
+  // One-time: create the push subscription this app is allowed exactly one of,
+  // and keep its id and verify token so it can be renewed or deleted.
+  if (action === 'subscribe') {
+    const me = await runner(req);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
+    const db = admin();
+    const { data: existing } = await db.from('strava_webhook').select('*').maybeSingle();
+    if (existing) return json(req, { subscription: existing });
+    const callback = `${Deno.env.get('SUPABASE_URL')}/functions/v1/strava?action=webhook`;
+    const verify = crypto.randomUUID();
+    const res = await fetch(new URL('/api/v3/push_subscriptions', API_BASE()), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ client_id: Deno.env.get('STRAVA_CLIENT_ID'), client_secret: SECRET(), callback_url: callback, verify_token: verify }),
+    });
+    const text = await res.text();
+    if (!res.ok) return json(req, { error: `strava said ${res.status}`, detail: text.slice(0, 300) }, 400);
+    let j: any = {};
+    try { j = JSON.parse(text); } catch { /* keep the raw text below */ }
+    await db.from('strava_webhook').insert({ subscription_id: j.id ?? null, verify_token: verify, callback_url: callback });
+    return json(req, { subscription: { id: j.id ?? null, verify_token: verify, callback_url: callback } });
   }
 
   return json(req, { error: 'unknown action' }, 404);

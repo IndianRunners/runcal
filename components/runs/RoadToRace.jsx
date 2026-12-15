@@ -1,24 +1,26 @@
 'use client';
-// The road to this race: what the runner has actually done since they put this
-// race on their calendar, read from their own Strava runs.
+// The road to this race: what the runner has actually done, read from their own
+// Strava runs.
 //
 // It reports and does not coach. No predicted finish, no "you will be ready",
-// no plan, no advice. When there is nothing logged it says so instead of
-// dressing zeros up as progress.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// no plan, no advice.
+//
+// Two windows. The one that matters is since the race was added to the
+// calendar. When that is empty it shows the last 90 days instead, labelled as
+// what it is, so the block is not a dead box on day one. The moment a run lands
+// inside the real window, the block switches to it on its own.
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { medDate, daysBetween, todayIST } from '@/lib/dates';
 
+const CACHE_MS = 10 * 60 * 1000;
+const DAY = 86400000;
+const cacheKey = (uid, since) => `runcal:road:${uid}:${since}`;
+
 // The window starts at a timestamp; the runner reads a date, and the date they
 // remember is the one on their own clock, not UTC's.
 const istDay = (iso) => new Date(Date.parse(iso) + 330 * 60000).toISOString().slice(0, 10);
-
-// The server already refuses to talk to Strava more than once every ten
-// minutes, so a cached read for the same window costs nothing and a reload
-// never spends rate limit.
-const CACHE_MS = 10 * 60 * 1000;
-const cacheKey = (uid, since) => `runcal:road:${uid}:${since}`;
 
 function readCache(uid, since) {
   try {
@@ -35,7 +37,7 @@ function writeCache(uid, since, rows) {
 }
 
 // Ask the function for a sync through our own host. It is a no-op inside its
-// own ten-minute gap, so calling it on a cold cache costs no Strava request.
+// own ten-minute gap, so a cold cache costs no Strava request.
 async function askForSync() {
   try {
     const { data } = await supabase.auth.getSession();
@@ -45,18 +47,18 @@ async function askForSync() {
   } catch { /* the cached rows still render */ }
 }
 
-// One bar per week, anchored on the Monday of the week the race was added, and
+// One bar per week, anchored on the Monday of the week the window opens, and
 // the last twelve at most. No smoothing, no projection.
-function weekly(rows, since) {
-  const monday = new Date(since);
+function weekly(rows, fromIso) {
+  const monday = new Date(fromIso);
   monday.setUTCHours(0, 0, 0, 0);
   monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
   const buckets = [];
   const now = Date.now();
-  for (let t = monday.getTime(); t <= now; t += 7 * 86400000) buckets.push({ at: t, km: 0 });
+  for (let t = monday.getTime(); t <= now; t += 7 * DAY) buckets.push({ at: t, km: 0 });
   if (!buckets.length) buckets.push({ at: monday.getTime(), km: 0 });
   for (const r of rows) {
-    const i = Math.floor((Date.parse(r.started_at) - monday.getTime()) / (7 * 86400000));
+    const i = Math.floor((Date.parse(r.started_at) - monday.getTime()) / (7 * DAY));
     if (i >= 0 && i < buckets.length) buckets[i].km += Number(r.distance_m || 0) / 1000;
   }
   return buckets.slice(-12);
@@ -85,8 +87,7 @@ function decodePolyline(str) {
 // The card is drawn in the site's own light palette, whatever the reader's
 // device is set to: a shared image should not depend on the viewer's theme.
 const CARD = {
-  bg: '#f6f5f1', surface: '#ffffff', ink: '#121417', muted: '#737981',
-  line: '#e3e2dc', accent: '#df4f25',
+  bg: '#f6f5f1', ink: '#121417', muted: '#737981', line: '#e3e2dc', accent: '#df4f25',
 };
 
 function wrap(ctx, text, maxWidth, maxLines) {
@@ -102,7 +103,7 @@ function wrap(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
-function drawCard({ name, date, daysToGo, km, count, polyline, sinceLabel }) {
+function drawCard({ name, date, daysToGo, km, count, polyline, label }) {
   const W = 1080, H = 1350;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -113,7 +114,6 @@ function drawCard({ name, date, daysToGo, km, count, polyline, sinceLabel }) {
   ctx.fillStyle = CARD.bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = CARD.muted;
   ctx.font = font(28, 600);
   ctx.letterSpacing = '8px';
@@ -132,7 +132,6 @@ function drawCard({ name, date, daysToGo, km, count, polyline, sinceLabel }) {
   ctx.fillText(when, 80, y);
   y += 40;
 
-  // The numbers, straight from the runs in the window.
   ctx.fillStyle = CARD.accent;
   ctx.font = font(150, 700);
   const kmText = km >= 100 ? km.toFixed(0) : km.toFixed(1);
@@ -147,11 +146,10 @@ function drawCard({ name, date, daysToGo, km, count, polyline, sinceLabel }) {
   ctx.fillText(`${count} ${count === 1 ? 'run' : 'runs'}`, 80, y + 280);
   ctx.fillStyle = CARD.muted;
   ctx.font = font(30, 400);
-  ctx.fillText(sinceLabel, 80, y + 330);
+  wrap(ctx, label, W - 160, 2).forEach((l, i) => ctx.fillText(l, 80, y + 330 + i * 38));
 
-  // The shape of the longest run in the window, scaled to the space left.
   const pts = decodePolyline(polyline);
-  const top = y + 380, bottom = H - 150;
+  const top = y + 400, bottom = H - 150;
   if (pts.length > 1 && bottom - top > 160) {
     const lats = pts.map((p) => p[0]), lons = pts.map((p) => p[1]);
     const minLat = Math.min(...lats), maxLat = Math.max(...lats);
@@ -195,7 +193,6 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
   const [since, setSince] = useState(null);
   const [rows, setRows] = useState(null);
   const [note, setNote] = useState(null);
-  const canvasRef = useRef(null);
 
   const load = useCallback(async () => {
     if (!supabase || !user || !enabled) return;
@@ -217,13 +214,18 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
     const cached = readCache(user.id, from);
     if (cached) { setRows(cached); return; }
 
+    // One read covers both windows: the real one, and the 90 days the block
+    // falls back to when the real one is empty.
+    const ninety = new Date(Date.now() - 90 * DAY).toISOString();
+    const earliest = Date.parse(from) < Date.parse(ninety) ? from : ninety;
+
     const read = async () => {
       const { data } = await supabase
         .from('strava_activities')
         .select('strava_activity_id, name, started_at, distance_m, summary_polyline')
-        .gte('started_at', from)
+        .gte('started_at', earliest)
         .order('started_at', { ascending: false })
-        .limit(60);
+        .limit(80);
       return data || [];
     };
 
@@ -235,29 +237,33 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const stats = useMemo(() => {
-    if (!rows) return null;
-    const km = rows.reduce((n, r) => n + Number(r.distance_m || 0), 0) / 1000;
-    const longest = rows.reduce((a, b) => (Number(b.distance_m || 0) > Number(a?.distance_m || -1) ? b : a), null);
-    return { count: rows.length, km, longest, last: rows[0] || null, weeks: since ? weekly(rows, since) : [] };
+  const view = useMemo(() => {
+    if (!rows || !since) return null;
+    const sinceMs = Date.parse(since);
+    const ninetyMs = Date.now() - 90 * DAY;
+    const inWindow = rows.filter((r) => Date.parse(r.started_at) >= sinceMs);
+    const recent = rows.filter((r) => Date.parse(r.started_at) >= ninetyMs);
+    const mode = inWindow.length ? 'since' : (recent.length ? 'recent' : 'empty');
+    const list = mode === 'since' ? inWindow : recent;
+    const km = list.reduce((n, r) => n + Number(r.distance_m || 0), 0) / 1000;
+    const longest = list.reduce((a, b) => (Number(b.distance_m || 0) > Number(a?.distance_m || -1) ? b : a), null);
+    const from = mode === 'since' ? since : new Date(ninetyMs).toISOString();
+    return { mode, count: list.length, km, longest, last: list[0] || null, weeks: weekly(list, from) };
   }, [rows, since]);
 
-  if (!user || !enabled || !since || !stats) return null;
+  if (!user || !enabled || !since || !view) return null;
 
   const daysToGo = date ? daysBetween(todayIST(), date) : null;
-  const sinceDay = istDay(since);
-  const sinceLabel = `since you added it on ${medDate(sinceDay)}`;
-  const maxWeek = Math.max(1, ...stats.weeks.map((w) => w.km));
+  const sinceDay = medDate(istDay(since));
+  const sinceLabel = view.mode === 'since'
+    ? `Runs since you added it on ${sinceDay}.`
+    : `Runs in the 90 days before you added it on ${sinceDay}.`;
+  const maxWeek = Math.max(1, ...view.weeks.map((w) => w.km));
 
   const save = () => {
     const canvas = drawCard({
-      name,
-      date,
-      daysToGo,
-      km: stats.km,
-      count: stats.count,
-      polyline: stats.longest?.summary_polyline,
-      sinceLabel: `Runs ${sinceLabel}.`,
+      name, date, daysToGo, km: view.km, count: view.count,
+      polyline: view.longest?.summary_polyline, label: sinceLabel,
     });
     canvas.toBlob((blob) => {
       if (!blob) { setNote('Could not make the image on this device.'); return; }
@@ -281,33 +287,36 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
         )}
       </div>
 
-      {stats.count === 0 ? (
+      {view.mode === 'empty' ? (
         <p className="road-empty">
-          No runs logged since you added this race on {medDate(sinceDay)}. Nothing to show until you run.
+          No runs logged in the 90 days before you added this race on {sinceDay}. Nothing to show until you run.
         </p>
       ) : (
         <>
           <dl className="road-facts">
-            <div><dt>Runs</dt><dd>{stats.count}</dd></div>
-            <div><dt>Total</dt><dd>{stats.km.toFixed(1)} km</dd></div>
-            <div><dt>Longest</dt><dd>{(Number(stats.longest?.distance_m || 0) / 1000).toFixed(2)} km</dd></div>
+            <div><dt>Runs</dt><dd>{view.count}</dd></div>
+            <div><dt>Total</dt><dd>{view.km.toFixed(1)} km</dd></div>
+            <div><dt>Longest</dt><dd>{(Number(view.longest?.distance_m || 0) / 1000).toFixed(2)} km</dd></div>
             <div>
               <dt>Last run</dt>
               <dd>
-                {stats.last ? `${medDate(stats.last.started_at.slice(0, 10))} · ${(Number(stats.last.distance_m || 0) / 1000).toFixed(2)} km` : '—'}
+                {view.last ? `${medDate(view.last.started_at.slice(0, 10))} · ${(Number(view.last.distance_m || 0) / 1000).toFixed(2)} km` : '—'}
               </dd>
             </div>
           </dl>
 
           <div className="road-bars">
-            {stats.weeks.map((w, i) => (
+            {view.weeks.map((w) => (
               <span key={w.at} className="road-bar" title={`Week of ${medDate(new Date(w.at).toISOString().slice(0, 10))}: ${w.km.toFixed(1)} km`}>
                 <i style={{ height: `${Math.max(2, (w.km / maxWeek) * 100)}%` }} data-empty={w.km === 0 ? '1' : '0'} />
               </span>
             ))}
           </div>
+
           <p className="road-note muted">
-            Your own runs since {medDate(sinceDay)}, one bar per week.
+            {view.mode === 'since'
+              ? `Your own runs since ${sinceDay}, one bar per week.`
+              : `Your last 90 days, before you added this race on ${sinceDay}. It switches to runs since you added it as soon as you log one.`}
           </p>
 
           <div className="road-actions">
@@ -316,7 +325,6 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
           </div>
         </>
       )}
-      <canvas ref={canvasRef} width="1080" height="1350" hidden />
     </section>
   );
 }

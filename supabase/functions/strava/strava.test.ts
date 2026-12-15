@@ -3,7 +3,7 @@
 import { assertEquals, assertRejects, assertStringIncludes } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, grantedScopes,
-  canReadActivities, isRun, toRow,
+  canReadActivities, isRun, toRow, withRoadLine,
 } from './strava.ts';
 
 const realFetch = globalThis.fetch;
@@ -91,4 +91,26 @@ Deno.test('a failed exchange says so instead of storing an empty token', async (
   stub(() => json({ message: 'bad code' }, 400));
   await assertRejects(() => exchangeCode('nope'), Error, 'token exchange failed');
   restore();
+});
+
+Deno.test('the countdown line is appended, never rewritten', () => {
+  const line = 'RunCal · 32 days to Tata Mumbai Marathon';
+  assertEquals(withRoadLine('', line), line);
+  assertEquals(withRoadLine('Easy 5k with the club.\nFelt good.', line), `Easy 5k with the club.\nFelt good.\n${line}`);
+});
+
+Deno.test('the same line twice changes nothing', () => {
+  const line = 'RunCal · 32 days to Tata Mumbai Marathon';
+  assertEquals(withRoadLine(`Morning run.\n${line}`, line), null);
+});
+
+Deno.test('only our own line is refreshed, and it stays where it was', () => {
+  const old = 'RunCal · 40 days to Tata Mumbai Marathon';
+  const fresh = 'RunCal · 32 days to Tata Mumbai Marathon';
+  assertEquals(withRoadLine(`Morning run.\n${old}\nCool down after.`, fresh), `Morning run.\n${fresh}\nCool down after.`);
+});
+
+Deno.test('text that merely mentions RunCal is left alone', () => {
+  const line = 'RunCal · 32 days to Tata Mumbai Marathon';
+  assertEquals(withRoadLine('RunCal is a race calendar.', line), `RunCal is a race calendar.\n${line}`);
 });

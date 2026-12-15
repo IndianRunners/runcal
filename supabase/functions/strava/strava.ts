@@ -94,6 +94,48 @@ export async function pullActivities(accessToken: string, perPage = 30): Promise
   return await res.json();
 }
 
+// One page of history, for the backfill. per_page 200 is Strava's maximum, so
+// a long history is a handful of reads rather than dozens.
+export type Page = { activities: Activity[]; usage: { read15: number; readDaily: number } };
+
+const usageOf = (h: string | null) => {
+  const [a, b] = (h ?? '').split(',').map((n) => Number(n));
+  return { read15: Number.isFinite(a) ? a : 0, readDaily: Number.isFinite(b) ? b : 0 };
+};
+
+export async function pullActivitiesPage(accessToken: string, page = 1, perPage = 200): Promise<Page> {
+  const u = new URL('/api/v3/athlete/activities', API_BASE());
+  u.searchParams.set('per_page', String(perPage));
+  u.searchParams.set('page', String(page));
+  const res = await fetch(u, { headers: { authorization: `Bearer ${accessToken}` } });
+  if (res.status === 429) throw new Error('strava rate limit reached, try again in 15 minutes');
+  if (!res.ok) throw new Error(`activity pull failed: ${res.status}`);
+  return { activities: await res.json(), usage: usageOf(res.headers.get('x-ratelimit-usage')) };
+}
+
+// How many runs the athlete has in total, so the page can say how much of the
+// history is still to read instead of guessing.
+export async function athleteRunCount(accessToken: string, athleteId: number): Promise<number | null> {
+  const res = await fetch(new URL(`/api/v3/athletes/${athleteId}/stats`, API_BASE()), { headers: { authorization: `Bearer ${accessToken}` } });
+  if (!res.ok) return null;
+  const j = await res.json();
+  const n = j?.all_run_totals?.count;
+  return typeof n === 'number' ? n : null;
+}
+
+// The line we own in a runner's activity description. Append once, and after
+// that refresh only our own line in place: nothing he wrote is ever moved,
+// reordered or rewritten. Returns null when the line is already right.
+export const ROAD_LINE_TAG = 'RunCal ·';
+
+export function withRoadLine(description: string, line: string): string | null {
+  const lines = description ? description.split('\n') : [];
+  const at = lines.findIndex((l) => l.trim().startsWith(ROAD_LINE_TAG));
+  if (at >= 0 && lines[at].trim() === line) return null;
+  const next = at >= 0 ? lines.map((l, i) => (i === at ? line : l)) : [...lines, line];
+  return next.join('\n');
+}
+
 export const isRun = (a: Activity) => ['Run', 'VirtualRun', 'TrailRun'].includes(a.sport_type ?? a.type ?? '');
 
 export function toRow(userId: string, a: Activity) {

@@ -10,6 +10,7 @@ import { EmailForm, Sheet } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
 import Icon from '@/components/ui/Icon';
 import { celebrate } from '@/lib/fx';
+import PuneCovered from '@/components/runs/PuneCovered';
 
 const DURATIONS = [30, 45, 60, 75, 90, 120, 150, 180, 240];
 const friendly = (m = '') =>
@@ -515,6 +516,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
         </div>
       </div>
       {tab === 'mine' && user && <CalendarLink />}
+      {tab === 'mine' && user && <PuneCovered />}
 
       <Sheet open={!!sel} onClose={() => show(null)} title={known?.title || 'Run'}>
         {sel && <RunDetail key={sel} id={sel} known={known} raceNames={raceNames} onClose={() => show(null)} onChanged={load}
