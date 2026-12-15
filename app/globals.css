@@ -609,3 +609,6 @@ main { animation: enter .28s cubic-bezier(.2, .8, .2, 1); }
   .home-runs { padding: 0 14px; }
   .home-runs ul { grid-template-columns: 1fr; gap: 8px; }
 }
+
+.scope-note { margin: 0; padding: 10px 16px 0; color: var(--muted); font-size: 13.5px; }
+.empty-state .select { margin-top: 10px; }

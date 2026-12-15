@@ -67,20 +67,17 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
       : rows.filter((r) => r.flagship)), [rows, split, near, myCity]);
   const flagshipCount = useMemo(() => rows.filter((r) => r.flagship).length, [rows]);
   const nearCount = useMemo(() => (myCity ? rows.filter((r) => r.citySlug === myCity.slug).length : 0), [rows, myCity]);
-  const [q, setQ] = useState('');
   const [city, setCity] = useState(lockCity || '');
   const [dist, setDist] = useState(lockDistance || '');
   const [openOnly, setOpenOnly] = useState(false);
   const today = useToday(buildDay);
 
   const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
     return scoped.filter((r) =>
       (near || !city || r.citySlug === city) &&
       (!dist || r.buckets.includes(dist)) &&
-      (!needle || `${r.name} ${r.city} ${r.state}`.toLowerCase().includes(needle)) &&
       (!openOnly || ['open', 'closing'].includes(regState(r, today).kind)));
-  }, [scoped, near, q, city, dist, openOnly, today]);
+  }, [scoped, near, city, dist, openOnly, today]);
 
   const months = useMemo(() => {
     const m = new Map();
@@ -106,18 +103,31 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
     return new Set(allMonths.map(([k]) => k).filter((k) => k !== 'tba' && seen.get(k.slice(5)) > 1));
   }, [allMonths]);
 
-  const reset = () => { setQ(''); if (!lockCity) setCity(''); if (!lockDistance) setDist(''); setOpenOnly(false); };
-  const filteredOn = q || (!lockCity && city) || (!lockDistance && dist) || openOnly;
+  const reset = () => { if (!lockCity) setCity(''); if (!lockDistance) setDist(''); setOpenOnly(false); };
+  const filteredOn = (!lockCity && city) || (!lockDistance && dist) || openOnly;
+
+  const cityPicker = (
+    <select className="select" value={myCity?.slug || ''} onChange={(e) => session.setCity(cities.find((c) => c.slug === e.target.value)?.name || '')} aria-label="Your city">
+      <option value="" disabled>Your city</option>
+      {cities.filter((c) => c.count > 0).sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>)}
+    </select>
+  );
 
   return (
     <div className="cal">
       {split && (
         <div className="scope" role="tablist" aria-label="Which races">
-          <button role="tab" aria-selected={!near} className={!near ? 'on' : ''} onClick={() => setScope('flagship')}>Flagship<span>{flagshipCount}</span></button>
+          <button role="tab" aria-selected={!near} className={!near ? 'on' : ''} onClick={() => setScope('flagship')}>Flagship races<span>{flagshipCount}</span></button>
           <button role="tab" aria-selected={near} className={near ? 'on' : ''} onClick={() => setScope('near')}>
-            {myCity ? <>Near you · {myCity.name}<span>{nearCount}</span></> : 'Near you'}
+            {myCity ? <>In {myCity.name}<span>{nearCount}</span></> : 'In your city'}
           </button>
         </div>
+      )}
+      {split && (
+        <p className="scope-note">
+          {near ? (myCity ? `Every race in ${myCity.name}, big and small.` : 'Every race in your city, big and small.')
+            : 'India’s AIMS and World Athletics certified races, the ones runners travel for.'}
+        </p>
       )}
       <div className="cal-filters">
         {!lockDistance && (
@@ -129,12 +139,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
             <button className={`open-only ${openOnly ? 'on' : ''}`} aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}>Entries open</button>
           </div>
         )}
-        {near && (
-          <select className="select" value={myCity?.slug || ''} onChange={(e) => session.setCity(cities.find((c) => c.slug === e.target.value)?.name || '')} aria-label="Your city">
-            <option value="" disabled>Your city</option>
-            {cities.filter((c) => c.count > 0).sort((a, b) => a.name.localeCompare(b.name)).map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.count})</option>)}
-          </select>
-        )}
+        {near && myCity && cityPicker}
         {lockDistance && (
           <select className="select" value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
             <option value="">All cities</option>
@@ -157,7 +162,8 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
       <div className="list" role="list">
         {near && !myCity && (
           <div className="empty-state">
-            <p>Pick your city to see every race there, big and small.</p>
+            <p>Pick your city to see every race there.</p>
+            {cityPicker}
           </div>
         )}
         {months.length === 0 && !(near && !myCity) && (
@@ -169,7 +175,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
         {months.map(([k, list]) => (
           <section key={k} id={`m-${k}`} className="month-group" aria-label={monthName(k)}>
             <h3 className="month-head">{monthName(k)} <span>{list.length}</span></h3>
-            {list.map((r) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity && !near} showCert={!split || near} />)}
+            {list.map((r) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity && !near} />)}
           </section>
         ))}
       </div>
