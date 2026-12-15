@@ -5,7 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, isRun, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
-  pullActivitiesPage, athleteRunCount, roadBlock, withRoadBlock, pickQuote, unbrokenWeeks,
+  roadBlock, withRoadBlock, pickQuote, unbrokenWeeks,
 } from './strava.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 
@@ -356,41 +356,6 @@ Deno.serve(async (req) => {
     await db.from('strava_tokens').delete().eq('user_id', me.id);
     await db.from('strava_connections').delete().eq('user_id', me.id);
     return json(req, { disconnected: true });
-  }
-
-  // The backfill the coverage map needs: one page of history per call, written
-  // to the runner's own cached activities so a reload resumes where it stopped
-  // rather than starting again.
-  if (action === 'backfill') {
-    const me = await runner(req);
-    if (!me) return json(req, { error: 'sign in first' }, 401);
-    const db = admin();
-    const { data: conn } = await db.from('strava_connections').select('athlete_id, revoked').eq('user_id', me.id).maybeSingle();
-    if (!conn || conn.revoked) return json(req, { error: 'not connected' }, 400);
-    const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', me.id).maybeSingle();
-    if (!tok) return json(req, { error: 'no tokens' }, 400);
-
-    let access = tok.access_token;
-    if (Date.parse(tok.expires_at) - 60_000 < Date.now()) {
-      const fresh = await refreshTokens(tok.refresh_token);
-      access = fresh.access_token;
-      await db.from('strava_tokens').upsert({
-        user_id: me.id, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
-        expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
-      });
-    }
-
-    const page = Math.max(1, Number(url.searchParams.get('page') ?? '1') || 1);
-    try {
-      const p = await pullActivitiesPage(access, page);
-      const rows = p.activities.filter(isRun).map((a) => toRow(me.id, a));
-      if (rows.length) await db.from('strava_activities').upsert(rows, { onConflict: 'user_id,strava_activity_id' });
-      const { count } = await db.from('strava_activities').select('*', { count: 'exact', head: true }).eq('user_id', me.id);
-      const totalRuns = page === 1 ? await athleteRunCount(access, conn.athlete_id) : null;
-      return json(req, { page, fetched: p.activities.length, runs: rows.length, stored: count ?? 0, totalRuns, usage: p.usage });
-    } catch (e) {
-      return json(req, { error: String((e as Error).message ?? e) }, 429);
-    }
   }
 
   if (action === 'sync') {

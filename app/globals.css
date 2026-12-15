@@ -662,6 +662,3 @@ main { animation: enter .28s cubic-bezier(.2, .8, .2, 1); }
 .road-note { margin: 0; font-size: 12px; }
 .road-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
-/* Pune covered: the grid is the map, so it keeps the city's proportions. */
-.covered { display: grid; gap: 12px; }
-.covered-map { width: 100%; height: auto; display: block; border-radius: var(--radius-sm); background: var(--sunk); }

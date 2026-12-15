@@ -146,7 +146,8 @@ Deno.test('a block in the middle of his text is replaced where it stands', () =>
   const his = 'Warm up first.';
   const tail = 'Cool down after.';
   const block = roadBlock({ days: 5, raceName: 'Pune Half', monthRuns: 2, weeks: 1 }, null);
-  const once = withRoadBlock(`${his}\n${block}\n${tail}`, block, null);
+  // The block is already sitting between his two lines, so this is the refresh.
+  const once = withRoadBlock(`${his}\n${block}\n${tail}`, block, block);
   const next = roadBlock({ days: 4, raceName: 'Pune Half', monthRuns: 2, weeks: 1 }, null);
   const twice = withRoadBlock(once, next, block);
   assertEquals(twice, `${his}\n${next}\n${tail}`);

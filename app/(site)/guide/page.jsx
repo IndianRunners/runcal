@@ -41,8 +41,6 @@ const STRAVA = [
     'On your page, tap “This is … , tick it off” next to the run.'],
   ['Road to your race', 'On a race you are going to, see what you have actually run since you added it: your own numbers from Strava. It reports; it does not coach or predict.',
     'Open the race page while signed in with Strava.'],
-  ['Pune covered', 'A map of the squares of Pune you have run through, built from your own Strava routes.',
-    'Open Runs, then My runs.'],
   ['Countdown in your Strava activity', 'If you allow it, each new Strava activity gets one line with the days left to your next race. Whatever you wrote in the description stays as it is.',
     'Allow “edit activities” when Strava asks. Without it, nothing is written.'],
   ['Disconnect any time', 'Disconnecting removes your Strava runs from RunCal.',
