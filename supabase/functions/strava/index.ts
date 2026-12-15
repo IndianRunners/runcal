@@ -7,9 +7,23 @@ import {
   canReadActivities, MIN_SYNC_GAP_MS,
 } from './strava.ts';
 
+// The service key, whichever shape this project hands out. Newer projects
+// inject SUPABASE_SECRET_KEYS (a JSON dictionary of sb_secret_ keys) and leave
+// the legacy SUPABASE_SERVICE_ROLE_KEY empty, which would otherwise make every
+// database call here fail silently.
+function serviceKey(): string {
+  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  if (legacy) return legacy;
+  try {
+    const dict = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}');
+    const first = Object.values(dict).find((v) => typeof v === 'string' && v.length > 0);
+    return (first as string) ?? '';
+  } catch { return ''; }
+}
+
 const admin = () => createClient(
   Deno.env.get('SUPABASE_URL')!,
-  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  serviceKey(),
   { auth: { persistSession: false } },
 );
 
@@ -23,11 +37,18 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 async function runner(req: Request): Promise<{ id: string } | null> {
   const auth = req.headers.get('authorization') ?? '';
   if (!auth.toLowerCase().startsWith('bearer ')) return null;
-  const c = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
-    global: { headers: { authorization: auth } }, auth: { persistSession: false },
+  const token = auth.slice(7).trim();
+  if (!token) return null;
+  // Ask the auth server who this token belongs to. A plain fetch rather than
+  // the supabase client: the client's getUser() reads its own session, which a
+  // server-side client never has, so it reports every caller as signed out.
+  const base = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
+  const res = await fetch(`${base}/auth/v1/user`, {
+    headers: { authorization: `Bearer ${token}`, apikey: Deno.env.get('SUPABASE_ANON_KEY') ?? '' },
   });
-  const { data } = await c.auth.getUser();
-  return data?.user ? { id: data.user.id } : null;
+  if (!res.ok) return null;
+  const user = await res.json().catch(() => null);
+  return user?.id ? { id: user.id as string } : null;
 }
 
 async function syncOne(userId: string): Promise<{ pulled: number; skipped?: string }> {
