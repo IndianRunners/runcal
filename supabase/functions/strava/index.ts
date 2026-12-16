@@ -157,16 +157,42 @@ async function groupRuns(userId: string): Promise<Array<GroupRun & { host_id: st
   return rows.map((r) => ({ ...r, host_name: first.get(r.host_id) ?? null }));
 }
 
+
+// A connection without a profile row is a half-finished signup: the site has
+// nothing to greet the runner with and the calendar has no name to show. The
+// row is created here from Strava's own athlete record, never from a guess.
+async function ensureProfile(userId: string, access?: string): Promise<void> {
+  const db = admin();
+  const { data: row } = await db.from('profiles').select('user_id').eq('user_id', userId).maybeSingle();
+  if (row) return;
+  let name = '';
+  let city = '';
+  if (access) {
+    const res = await fetch(new URL('/api/v3/athlete', API_BASE()), { headers: { authorization: `Bearer ${access}` } });
+    if (res.ok) {
+      const a: any = await res.json().catch(() => null);
+      name = `${a?.firstname ?? ''} ${a?.lastname ?? ''}`.trim();
+      city = String(a?.city ?? '').trim();
+    }
+  }
+  const { error } = await db.from('profiles').insert({
+    user_id: userId,
+    display_name: name.length >= 2 ? name.slice(0, 40) : 'Runner',
+    city: city.length >= 2 ? city.slice(0, 40) : 'India',
+  });
+  if (error && !/duplicate/i.test(error.message)) console.error('profile insert failed', error.message);
+}
+
 // A new activity: put the countdown into its description. Only ever for the
 // athlete the event names, and only for an athlete we hold a live grant for.
-async function stampActivity(ownerId: number, activityId: number): Promise<void> {
+async function stampActivity(ownerId: number, activityId: number): Promise<string> {
   try {
     const db = admin();
     const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked').eq('athlete_id', ownerId).maybeSingle();
-    if (!conn || conn.revoked) return;
+    if (!conn || conn.revoked) return 'no connection for that athlete';
     const race = await nextRace(conn.user_id);
     const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', conn.user_id).maybeSingle();
-    if (!tok) return;
+    if (!tok) return 'no tokens';
 
     let access = tok.access_token;
     if (Date.parse(tok.expires_at) - 60_000 < Date.now()) {
@@ -178,11 +204,12 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
       });
     }
 
+    await ensureProfile(conn.user_id, access);
     const got = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), { headers: { authorization: `Bearer ${access}` } });
-    if (!got.ok) return; // a grant without activity:write lands here; leave the activity alone
+    if (!got.ok) return `strava said ${got.status} on the activity read`;
     const act: any = await got.json();
-    if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return;
-    if (!act?.id || !isRun(act)) return; // a ride or a swim gets no running line
+    if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return 'activity belongs to another athlete';
+    if (!act?.id || !isRun(act)) return 'not a run';
     // Store the run before counting, so the numbers include it and the line we
     // write has a row to be remembered on.
     await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
@@ -203,7 +230,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
         moment = longestSinceLine(Number(act.distance || 0), act.start_date, signed, (prior ?? []) as any[]);
       }
     }
-    if (!race && !moment) return; // nothing on the calendar and nothing to mark: write nothing at all
+    // No race and no moment is not a reason to write nothing: the block then
+    // carries the quote and the numbers, which is the shape he specified.
 
     // Only what he actually did. The distance stats look back WINDOW_DAYS; the
     // streak needs longer history than that to be able to say anything.
@@ -234,19 +262,19 @@ async function stampActivity(ownerId: number, activityId: number): Promise<void>
     const before = String(act.description ?? '');
     // Ours is already there and we have no record of writing it: a repeated
     // event must not add a second copy.
-    if (!row?.road_line && before.includes(CREDIT)) return;
+    if (!row?.road_line && before.includes(CREDIT)) return 'our block is already there and unrecorded';
     const next = withRoadBlock(before, block, row?.road_line ?? null);
-    if (next === before) return; // already right, leave the activity alone
+    if (next === before) return 'already right';
     const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
       method: 'PUT',
       headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
       body: JSON.stringify({ description: next }),
     });
-    if (put.ok) {
-      await db.from('strava_activities').update({ road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null })
-        .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
-    }
-  } catch { /* a webhook must never throw back at Strava */ }
+    if (!put.ok) return `strava said ${put.status} on the write`;
+    await db.from('strava_activities').update({ road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null })
+      .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
+    return 'wrote the block';
+  } catch (err) { return `threw: ${String(err).slice(0, 120)}`; }
 }
 
 // The signed-in runner, from their own JWT. Never from a parameter.
@@ -272,6 +300,40 @@ function isService(req: Request): boolean {
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const auth = req.headers.get('authorization') ?? '';
   return key.length > 20 && auth === `Bearer ${key}`;
+}
+
+
+// One row per webhook event: what arrived, whether we hold a connection for the
+// athlete, whether a race was found, and what the handler decided. Written
+// before the work starts so an event that dies mid-way still shows up.
+async function recordEvent(body: any): Promise<void> {
+  const db = admin();
+  const ownerId = body?.owner_id ? Number(body.owner_id) : null;
+  const activityId = body?.object_id ? Number(body.object_id) : null;
+  let connected: boolean | null = null;
+  let raced: boolean | null = null;
+  let decision = 'no action for this event type';
+  try {
+    if (ownerId) {
+      const { data: conn } = await db.from('strava_connections').select('user_id, revoked').eq('athlete_id', ownerId).maybeSingle();
+      connected = Boolean(conn && !conn.revoked);
+      if (conn?.user_id) raced = Boolean(await nextRace(conn.user_id));
+    }
+    if (body?.object_type === 'activity' && body?.aspect_type === 'create' && activityId && ownerId) {
+      decision = await stampActivity(ownerId, activityId);
+    } else if (body?.object_type === 'activity' && body?.aspect_type === 'delete' && activityId && ownerId) {
+      await forgetActivity(ownerId, activityId);
+      decision = 'deleted our record of that activity';
+    } else if (body?.object_type === 'athlete' && String(body?.updates?.authorized) === 'false' && ownerId) {
+      await forget(ownerId);
+      decision = 'grant withdrawn: forgot the athlete';
+    }
+  } catch (err) {
+    decision = `threw: ${String(err).slice(0, 120)}`;
+  }
+  console.log('strava webhook', JSON.stringify({ body, owner_id: ownerId, activity_id: activityId, connected, raced, decision }));
+  const { error } = await db.from('strava_webhook_log').insert({ body, owner_id: ownerId, activity_id: activityId, connected, raced, decision });
+  if (error) console.error('webhook log insert failed', error.message);
 }
 
 // Strava told us the athlete withdrew the grant: the same clean-up as Disconnect.
@@ -375,11 +437,15 @@ Deno.serve(async (req) => {
 
     const name = (t.athlete_name ?? '').trim();
     const city = (t.athlete_city ?? '').trim();
-    await db.from('profiles').upsert({
+    // The profile is what makes the account usable, so this must not be a
+    // best-effort insert: if it fails, say so and repair it below.
+    const { error: profileErr } = await db.from('profiles').upsert({
       user_id: userId,
       display_name: name.length >= 2 ? name.slice(0, 40) : 'Runner',
       city: city.length >= 2 ? city.slice(0, 40) : 'India',
     }, { onConflict: 'user_id', ignoreDuplicates: true });
+    if (profileErr) console.error('signup profile insert failed', profileErr.message);
+    await ensureProfile(userId, t.access_token);
 
     await db.from('strava_connections').upsert({ user_id: userId, athlete_id: athleteId, scope: t.scope, revoked: false });
     await db.from('strava_tokens').upsert({
@@ -490,25 +556,12 @@ Deno.serve(async (req) => {
     // Only our own subscription may speak here.
     const { data: hook } = await admin().from('strava_webhook').select('subscription_id').maybeSingle();
     if (hook?.subscription_id && Number(body?.subscription_id) !== Number(hook.subscription_id)) return json(req, { received: true });
-    // He removed the app on Strava's side, or deleted a run: ours goes too.
-    if (body?.object_type === 'athlete' && String(body?.updates?.authorized) === 'false' && body?.owner_id) {
-      const work = forget(Number(body.owner_id));
-      // @ts-ignore EdgeRuntime is provided by the Supabase runtime
-      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
-      else work.catch(() => {});
-    }
-    if (body?.object_type === 'activity' && body?.aspect_type === 'delete' && body?.object_id && body?.owner_id) {
-      const work = forgetActivity(Number(body.owner_id), Number(body.object_id));
-      // @ts-ignore EdgeRuntime is provided by the Supabase runtime
-      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
-      else work.catch(() => {});
-    }
-    if (body?.object_type === 'activity' && body?.aspect_type === 'create' && body?.object_id && body?.owner_id) {
-      const work = stampActivity(Number(body.owner_id), Number(body.object_id));
-      // @ts-ignore EdgeRuntime is provided by the Supabase runtime
-      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
-      else work.catch(() => {});
-    }
+    // Every event is logged and handled in one place, so a write that does not
+    // happen can be explained afterwards instead of guessed at.
+    const work = recordEvent(body);
+    // @ts-ignore EdgeRuntime is provided by the Supabase runtime
+    if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
+    else work.catch(() => {});
     return json(req, { received: true });
   }
 
