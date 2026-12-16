@@ -100,8 +100,10 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
 // only ever refresh our own line in place.
 // His own quote bank, reused rather than rewritten. The running-facing
 // categories only: a line about wealth under a run would read as noise.
-const QUOTE_BANK = (quotesCore as Array<{ t: string; a: string; c?: string }>)
-  .filter((q) => q?.t && q?.a && ['runners', 'goggins', 'thinkers', 'mavericks'].includes(q.c ?? ''))
+// Of those, only the short ones about effort (marked "m" in the file): one
+// quiet line under a run, never a paragraph and never off the subject.
+const QUOTE_BANK = (quotesCore as Array<{ t: string; a: string; c?: string; m?: number }>)
+  .filter((q) => q?.t && q?.a && q.m === 1)
   .map((q) => ({ t: q.t, a: q.a }));
 
 // The race the countdown is about: the next one he has said he is going to,
