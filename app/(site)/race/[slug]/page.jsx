@@ -128,7 +128,7 @@ export default async function RacePage({ params }) {
             </section>
           )}
 
-          {e?.date && <Conditions city={r.city} coords={cities[r.city] || null} date={e.date} startTimes={e.start_times} buildDay={BUILD_DAY} />}
+          {e?.date && <Conditions city={r.city} coords={cities[r.city] || null} date={e.date} startTimes={e.start_times} />}
 
           {show && <PaceCalc distances={show.distances || []} cutoffs={show.cutoffs} />}
 
@@ -182,7 +182,7 @@ export default async function RacePage({ params }) {
               {e?.registration_note && e.status !== 'provisional' && <p className="note" style={{ marginTop: 10 }}>{e.registration_note}</p>}
             </div>
             <div className="actions">
-              <FollowButton raceId={r.id} name={r.name} closes={e?.registration_closes} />
+              <FollowButton raceId={r.id} name={r.name} />
               {r.official_url && <a className="btn dark" href={r.official_url} target="_blank" rel="noopener">Official site<Icon name="ext" size={14} /></a>}
               {e?.date && (
                 <div className="actions-2">
@@ -195,7 +195,7 @@ export default async function RacePage({ params }) {
           </section>
           {e && (
             <div className="mobile-bar">
-              <FollowButton raceId={r.id} name={r.name} closes={e.registration_closes} />
+              <FollowButton raceId={r.id} name={r.name} />
               {r.official_url && <a className="btn dark" href={r.official_url} target="_blank" rel="noopener">Official site</a>}
             </div>
           )}

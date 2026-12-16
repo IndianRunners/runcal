@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { startStrava } from '@/components/runs/Strava';
 import { useSession, rememberPage } from '@/components/account/Session';
@@ -37,8 +37,16 @@ function StravaButton() {
       const r = await startStrava('signup');
       rememberPage();
       window.location.href = r.url;
+      // No Strava app on the phone: the app link does nothing, so fall back to the web sign-in.
+      if (r.mobile) setTimeout(() => { if (document.visibilityState === 'visible') window.location.href = r.web; }, 1500);
     } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
   };
+  // Coming back with the Back button restores this page from cache, still "Opening…".
+  useEffect(() => {
+    const reset = () => setBusy(false);
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
   return <button className="btn small strava" onClick={go} disabled={busy}><Icon name="route" /><span>{busy ? 'Opening…' : <>Strava<span className="hide-sm"> sign in</span></>}</span></button>;
 }
 

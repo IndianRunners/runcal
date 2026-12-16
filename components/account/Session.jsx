@@ -1,6 +1,6 @@
 'use client';
 // Session, the runner's follows and RSVPs, and their home city.
-// Signing in is email only: Supabase sends a one-time link, nothing to remember.
+// Signing in is through Strava. Old emailed sign-in links still land here and are handled below.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, arrival } from '@/lib/supabase';
 

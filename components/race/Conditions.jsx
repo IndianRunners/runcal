@@ -48,14 +48,15 @@ async function load({ lat, lon }, date, hour, today) {
 
 const clock = (h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
 
-export default function Conditions({ city, coords, date, startTimes, buildDay }) {
-  const today = useToday(buildDay);
+export default function Conditions({ city, coords, date, startTimes }) {
+  // Wait for the browser's own day, so the build day does not cost a second fetch.
+  const today = useToday(null);
   const [c, setC] = useState(null);
   const first = Object.values(startTimes || {}).filter((t) => /^\d{2}:\d{2}$/.test(t)).sort()[0] || null;
   const hour = first ? Number(first.slice(0, 2)) : 6;
   useEffect(() => {
     let live = true;
-    if (coords && date) load(coords, date, hour, today).then((v) => { if (live) setC(v); });
+    if (coords && date && today) load(coords, date, hour, today).then((v) => { if (live) setC(v); });
     return () => { live = false; };
   }, [coords, date, hour, today]);
 

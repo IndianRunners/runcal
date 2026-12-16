@@ -169,8 +169,11 @@ const WANT_KEY = 'runcal:pending-going';
 const WANT_FOR = 30 * 60000;
 
 // Public counts only: edition_city_counts is a cached aggregate, never the rsvps rows.
-export function Going({ editionId, distances, raceName, past, date = null, where = '', url = '' }) {
+export function Going({ editionId, distances, raceName, past: pastAtBuild, date = null, where = '', url = '' }) {
   const { user, profile, city, rsvps, setRsvp, saveProfile, enabled, say } = useSession();
+  // The page was built up to 8 hours ago: a race that has happened since is past too.
+  const today = useToday(null);
+  const past = pastAtBuild || Boolean(date && today && date < today);
   const [counts, setCounts] = useState(null);
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState('');

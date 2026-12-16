@@ -408,8 +408,9 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
       role === 'volunteer' ? 'Thank you. The host can see you are helping.' : 'You are in. Now bring a friend.');
   };
   const tick = async (p) => {
-    const { error } = await supabase.from('run_joins').update({ attended: !p.attended }).eq('run_id', id).eq('user_id', p.user_id);
+    const { data, error } = await supabase.from('run_joins').update({ attended: !p.attended }).eq('run_id', id).eq('user_id', p.user_id).select('run_id');
     if (error) return say('Could not save that.');
+    if (!data?.length) return say('That runner has left this run.');
     setRoster((list) => list.map((x) => (x.user_id === p.user_id ? { ...x, attended: !p.attended } : x)));
   };
   const leave = () => act(() => supabase.from('run_joins').delete().eq('run_id', id).eq('user_id', user.id), 'You left this run.');

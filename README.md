@@ -52,18 +52,25 @@ on your own activities.
 
 One blank line separates it from the text above. With a race on the calendar the quote gives way
 to the countdown at milestones, for example `🗓️ 30 days to Tata Mumbai Marathon`. Rides lead with
-🚴 and walks with 🚶. A moment (a century ride, a group run, a longest run) becomes the activity's
-name while that is still Strava's default, such as "Morning Run"; otherwise it is a 🏅 line in the
-block. Your own text is never rewritten
+🚴 and walks with 🚶. A moment (a first half marathon, marathon or 100K ride, a century ride, a group
+run, a longest run) becomes the activity's name while that is still Strava's default, such as
+"Morning Run"; otherwise it is a 🏅 line in the block. A "first" is only claimed once the runner's
+whole Strava history has been read: each sync reads one older page of 200 activities, keeping only
+the numbers, until it reaches the first. With "names from the day" turned on (off by default), a
+default-named activity with no moment is named from its own facts: weekday or fixed Indian holiday,
+hour in India, distance, climbing, streak, or days to the next race (`Sunday dawn 10K`,
+`Race-eve 4K shakeout · Pune Half`). The pick comes from the activity id, so it never re-rolls. Your own text is never rewritten
 or reordered. The block is replaced in place if it is already there, so a repeated event cannot
 add a second copy, and an activity is never touched twice.
 
 **The race-day name and tag.** A run on the date of a race you are going to is named after it,
-`Tata Mumbai Marathon · 42.2K`, and tagged `Competition`. That happens once. If you rename the
+`Tata Mumbai Marathon · 42.2K`, and marked a race (Strava's run type 1), but only if it still has Strava's
+default name and is at least half the race distance. That happens once. If you rename the
 activity afterwards, RunCal treats it as yours, records that, and never touches its name again.
 
 **The two tags you set yourself.** On your runs page, each of your recent runs has a `For a cause`
-and a `Competition` checkbox. They set exactly that tag on exactly that activity. Nothing is
+and a `Competition` checkbox. Competition sets Strava's race type on that activity; For a cause stays on
+RunCal, since Strava takes no free tags. Nothing is
 inferred from a run: an easy day is not guessed to be recovery.
 
 **The switches.** The block and the race-day name each have a switch on the account page, both on
@@ -179,6 +186,10 @@ the organiser has not published one, and a blank means nobody has published it. 
 `data/races.json` and dates that differ. It writes nothing: a person checks the organiser's page
 first. World Athletics labels are the 2026 season's. The Athletics Federation of India's approved
 list stops at 2022, so no race carries an AFI entry.
+
+When a race moves, change the edition's `date` and add `"moved_from": "<old date>"` to it. The seed then
+moves the existing row, so everyone going to it and following it moves with it, instead of leaving the
+old date live as a second edition.
 
 ## Search and answer engines
 

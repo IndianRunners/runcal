@@ -15,10 +15,20 @@ export type Going = { name: string; date: string | null; distance: string | null
 
 // "Marathon day · Tata Mumbai Marathon". The word comes from the distance he
 // signed up for, and falls back to "Race day".
-// The name a race day earns: the race and the distance he signed up for.
-export function raceTitle(startedAt: string, going: Going[]): string | null {
+// The race he is going to on that day, if this activity can be it: a warm-up
+// or a shakeout under half the race distance is not the race.
+function raceOn(startedAt: string, going: Going[], distanceM?: number): Going | null {
   const day = istDay(startedAt);
   const race = going.find((g) => g.date === day);
+  if (!race) return null;
+  const km = parseFloat(String(race.distance ?? '').replace(/[^\d.]/g, ''));
+  if (distanceM !== undefined && km > 0 && distanceM < km * 500) return null;
+  return race;
+}
+
+// The name a race day earns: the race and the distance he signed up for.
+export function raceTitle(startedAt: string, going: Going[], distanceM?: number): string | null {
+  const race = raceOn(startedAt, going, distanceM);
   if (!race) return null;
   return race.distance ? `${race.name} · ${race.distance}` : race.name;
 }
@@ -51,14 +61,16 @@ export function momentTitle(moment: string | null, name: string, recorded: strin
 // The name this activity should carry, if any. Each kind of name has its own
 // switch: race day by the race-day switch, a moment by the moments switch.
 export function nameFor(raceName: string | null, moment: string | null, name: string, recorded: string | null,
-  on: { race: boolean; moments: boolean }): string | null {
-  if (raceName) return on.race ? raceName : null;
-  return on.moments ? momentTitle(moment, name, recorded) : null;
+  on: { race: boolean; moments: boolean }, smart: string | null = null): string | null {
+  const ours = isDefaultName(name) || (recorded !== null && name === recorded);
+  // A name he wrote is his, race day or not: only Strava's own, or the one we gave, may change.
+  if (raceName) return on.race && ours ? raceName : null;
+  // A moment first; with no moment, a name made of the day's own facts, if he asked for those.
+  return (on.moments ? momentTitle(moment, name, recorded) : null) ?? (smart && ours ? smart : null);
 }
 
-export function raceDayLine(startedAt: string, going: Going[]): string | null {
-  const day = istDay(startedAt);
-  const race = going.find((g) => g.date === day);
+export function raceDayLine(startedAt: string, going: Going[], distanceM?: number): string | null {
+  const race = raceOn(startedAt, going, distanceM);
   if (!race) return null;
   const d = (race.distance ?? '').toUpperCase();
   const word = d.startsWith('42') ? 'Marathon day' : d.startsWith('21') ? 'Half marathon day' : 'Race day';
@@ -110,4 +122,87 @@ export function longestSinceLine(distanceM: number, startedAt: string, race: Goi
   const before = earlier.filter((a) => { const x = Date.parse(a.started_at); return x >= from && x < t; });
   if (!before.length || before.some((a) => Number(a.distance_m || 0) >= distanceM)) return null;
   return `Longest run since signing up for ${race.name}`;
+}
+
+// A distance reached for the first time, from his whole Strava history. Only
+// called once that history is all here; otherwise "first" could be wrong.
+// GPS reads a measured course a little short, hence the half a percent.
+const FIRSTS = {
+  run: [[50000, 'First ultra'], [42195, 'First marathon'], [21097.5, 'First half marathon'], [10000, 'First 10K']],
+  ride: [[200000, 'First 200K ride'], [100000, 'First 100K ride'], [50000, 'First 50K ride']],
+  walk: [] as Array<[number, string]>,
+} as Record<'run' | 'ride' | 'walk', Array<[number, string]>>;
+// The shortest distance that can be a first of this kind, so only those rows need reading.
+export const firstFloorM = (kind: 'run' | 'ride' | 'walk') => Math.min(Infinity, ...FIRSTS[kind].map(([m]) => m * 0.995));
+export function firstMoment(kind: 'run' | 'ride' | 'walk', distanceM: number, earlierM: number[]): string | null {
+  for (const [m, label] of FIRSTS[kind]) {
+    const reach = m * 0.995;
+    if (distanceM >= reach) return earlierM.some((e) => e >= reach) ? null : label;
+  }
+  return null;
+}
+
+// Fixed-date days of the Indian year, and the two that close and open it.
+const DAYS: Record<string, string> = {
+  '01-01': 'New Year’s Day', '01-26': 'Republic Day', '08-15': 'Independence Day',
+  '10-02': 'Gandhi Jayanti', '12-25': 'Christmas', '12-31': 'New Year’s Eve',
+};
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+// Words for the hour it started, in India. Each bucket has a few, so names do not repeat.
+const WHEN: Array<[number, string[]]> = [
+  [5, ['Pre-dawn', 'Before-dawn', 'Dark-o’clock']], [7, ['Dawn', 'First-light', 'Sunrise']],
+  [11, ['Morning', 'Breakfast', 'Mid-morning']], [15, ['Midday', 'Noon', 'Lunch-hour']],
+  [18, ['Afternoon', 'Post-lunch', 'Late-afternoon']], [20, ['Evening', 'Sunset', 'Dusk']],
+  [24, ['Night', 'Late-night', 'Moonlight']],
+];
+
+export type TitleFacts = {
+  kind: 'run' | 'ride' | 'walk'; hike?: boolean; distanceM: number; startedAt: string; elevationM?: number | null;
+  streakDays?: number | null; race?: { name: string; days: number } | null;
+};
+
+// A name for an activity that still has Strava's own, made only of what is
+// true of it: the day, the hour, the distance, the climbing, a streak, the
+// next race. Picked from the activity id, so a refresh gives the same name.
+export function smartTitle(f: TitleFacts, seed: number): string | null {
+  if (!(f.distanceM > 0) || !f.startedAt) return null;
+  const local = new Date(Date.parse(f.startedAt) + IST_MS);
+  const hour = local.getUTCHours();
+  // FNV-1a over the id as text: Strava ids are past the size plain multiplication keeps exact.
+  const roll = (n: number, salt: number) => {
+    let h = 2166136261;
+    for (const ch of `${seed}:${salt}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return (h >>> 0) % n;
+  };
+  const km = f.distanceM / 1000;
+  const dist = f.kind === 'ride' ? `${Math.round(km)}K`
+    : f.kind === 'run' && km >= 42.0 && km < 43.5 ? 'Marathon'
+    : f.kind === 'run' && km >= 21.0 && km < 22 ? 'Half'
+    : km >= 9.95 && km < 10.3 ? '10K' : km >= 4.95 && km < 5.3 ? '5K'
+    : `${km < 10 ? km.toFixed(1).replace(/\.0$/, '') : Math.round(km)}K`;
+  const noun = f.kind === 'walk' ? (f.hike ? 'hike' : 'walk') : f.kind;
+  const whenSet = WHEN.find(([h]) => hour < h)![1];
+  const when = whenSet[roll(whenSet.length, 1)];
+  const day = DAYS[local.toISOString().slice(5, 10)] ?? WEEKDAYS[local.getUTCDay()];
+  // 15 m of climbing per km is a hilly run; rides need more to count.
+  const perKm = (f.elevationM ?? 0) / Math.max(km, 0.1);
+  const hilly = perKm >= (f.kind === 'ride' ? 10 : 15);
+  const what = `${hilly ? (roll(2, 2) ? 'hilly ' : 'hill ') : ''}${dist}`;
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  const forms = [
+    `${day} ${what} ${noun}`,
+    `${when} ${what} ${noun}`,
+    `${day} ${when.toLowerCase()} ${what}`,
+    `${cap(what)} ${noun}, ${day} ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}`,
+    `${when} ${what} on ${DAYS[local.toISOString().slice(5, 10)] ? '' : 'a '}${day}`,
+  ];
+  let name = forms[roll(forms.length, 3)];
+
+  // One tail at most, and the one that matters most: the race, then the streak.
+  const r = f.race;
+  if (r && r.days === 1 && f.kind === 'run' && km < 8) name = `Race-eve ${dist} shakeout · ${r.name}`;
+  else if (r && r.days >= 1 && r.days <= 14) name += ` · ${r.days === 1 ? 'race tomorrow' : `${r.days} days to ${r.name}`}`;
+  else if (f.streakDays && f.streakDays >= 3) name += ` · day ${f.streakDays} of the streak`;
+  return name.length > 80 ? name.slice(0, 80).replace(/\s+\S*$/, '') : name;
 }

@@ -85,10 +85,11 @@ export type Activity = {
 };
 
 // One page, newest first. One read against the limit.
-export async function pullActivities(accessToken: string, perPage = 30): Promise<Activity[]> {
+export async function pullActivities(accessToken: string, perPage = 30, beforeMs?: number): Promise<Activity[]> {
   const u = new URL('/api/v3/athlete/activities', API_BASE());
   u.searchParams.set('per_page', String(perPage));
   u.searchParams.set('page', '1');
+  if (beforeMs) u.searchParams.set('before', String(Math.floor(beforeMs / 1000)));
   const res = await fetch(u, { headers: { authorization: `Bearer ${accessToken}` } });
   if (res.status === 429) throw new Error('strava rate limit reached, try again in 15 minutes');
   if (!res.ok) throw new Error(`activity pull failed: ${res.status}`);
@@ -195,8 +196,25 @@ export const SPORTS = {
 } as const;
 export type Kind = keyof typeof SPORTS;
 // His switches. A switch he has never touched is on.
-export type Prefs = Partial<Record<'run' | 'ride' | 'walk' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line', boolean>>;
-export const isOn = (p: Prefs | null | undefined, k: keyof Prefs) => p?.[k] !== false;
+type Switch = 'run' | 'ride' | 'walk' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line';
+export type QuoteKind = 'grit' | 'calm';
+// smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
+export type Prefs = Partial<Record<Switch, boolean>> & { quote_kind?: 'any' | QuoteKind; smart_names?: boolean };
+export const isOn = (p: Prefs | null | undefined, k: Switch) => p?.[k] !== false;
+
+// The kind of quote a runner picked, read from the words of the quote itself.
+const GRIT = /\b(pain|hard|harder|strong|strength|effort|fight|endur\w*|courage|suffer\w*|tough|persever\w*|struggle|quit|never give|fail\w*|obstacle|discipline)\b/i;
+const CALM = /\b(patien\w*|peace\w*|quiet|still|calm|breath\w*|slow\w*|rest|gentle|simple|simplicity|present|moment)\b/i;
+export function quoteKind(q: { t: string; c?: string }): QuoteKind | null {
+  if (q.c === 'goggins' || q.c === 'mavericks' || GRIT.test(q.t)) return 'grit';
+  return CALM.test(q.t) ? 'calm' : null;
+}
+// That kind only, or the whole bank when he picked none.
+export function quotesFor<Q extends { t: string; k?: QuoteKind | null }>(bank: Q[], kind?: string): Q[] {
+  if (kind !== 'grit' && kind !== 'calm') return bank;
+  const pool = bank.filter((q) => q.k === kind);
+  return pool.length ? pool : bank;
+}
 
 export function kindOf(a: Pick<Activity, 'sport_type' | 'type'>): Kind | null {
   const t = a.sport_type ?? a.type ?? '';
@@ -239,3 +257,26 @@ export function toRow(userId: string, a: Activity) {
   };
 }
 
+
+// The sign-up round trip starts with nobody signed in, so it cannot leave a row
+// keyed to a user. The state is signed instead, and carries when it was made
+// and a value the browser chose and kept: a sign-up started by someone else,
+// or one left lying around, is refused.
+export const STATE_TTL_MS = 30 * 60 * 1000;
+const enc = new TextEncoder();
+async function hmac(secret: string, msg: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function signStateWith(secret: string, purpose: string, browser: string, now = Date.now()): Promise<string> {
+  const body = `${purpose}.${now.toString(36)}.${browser}`;
+  return `${body}.${await hmac(secret, body)}`;
+}
+export async function checkStateWith(secret: string, state: string, now = Date.now()): Promise<{ purpose: string; browser: string } | null> {
+  const [purpose, at, browser, sig, extra] = state.split('.');
+  if (!purpose || !at || !browser || !sig || extra !== undefined) return null;
+  if ((await hmac(secret, `${purpose}.${at}.${browser}`)) !== sig) return null;
+  const age = now - parseInt(at, 36);
+  return age >= 0 && age <= STATE_TTL_MS ? { purpose, browser } : null;
+}

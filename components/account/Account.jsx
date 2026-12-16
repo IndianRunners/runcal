@@ -83,7 +83,12 @@ export default function Account({ races, buildDay }) {
         <label className="field">
           <span>Your page <small>optional. Shows your name, city, the races you are going to and your open runs. Leave empty to have no page.</small></span>
           <span className="handle-in"><i>runcal.link/@</i><input maxLength={20} pattern="[a-z0-9_]{3,20}" placeholder="yourname" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} /></span>
+            value={handle} onChange={(e) => {
+              const v = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+              // A page is public by nature: choosing one turns the profile public, shown before Save.
+              if (v && !handle) setPub(true);
+              setHandle(v);
+            }} /></span>
         </label>
         {profile?.handle && (
           <div className="btn-row">
@@ -91,7 +96,7 @@ export default function Account({ races, buildDay }) {
             <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`My running calendar\nhttps://runcal.link/@${profile.handle}`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
           </div>
         )}
-        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, only you can read your name and city.</span></label>
+        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, only you can read your name and city{handle ? ', and your page is hidden' : ''}.</span></label>
         <div className="btn-row">
           <button className="btn primary">Save</button>
           <button type="button" className="btn" onClick={signOut}>Sign out</button>

@@ -51,7 +51,7 @@ export function RaceRow({ r, buildDay, showCity = true, showCert = true }) {
       </div>
       <Distances list={r.distances} />
       <span className="row-reg"><RegBadge ed={r} buildDay={buildDay} quiet /></span>
-      <span className="row-act"><FollowButton compact raceId={r.raceId} name={r.name} closes={r.registration_closes} /></span>
+      <span className="row-act"><FollowButton compact raceId={r.raceId} name={r.name} /></span>
     </div>
   );
 }
@@ -76,6 +76,8 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
 
   const filtered = useMemo(() => {
     return scoped.filter((r) =>
+      // Built up to 8 hours ago: a race that has happened since leaves the list now.
+      (!r.date || r.date >= today) &&
       (near || !city || r.citySlug === city) &&
       (!dist || r.buckets.includes(dist)) &&
       (!openOnly || ['open', 'closing'].includes(regState(r, today).kind)));
