@@ -132,9 +132,11 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
     const counting = input.days > 0 && input.countdown !== false;
-    lines.push(counting ? `${plural(input.days, 'day', 'days')} to ${input.raceName} · ${numbers}` : numbers);
+    // The countdown stands on its own line: one thought to a line reads clean.
+    if (counting) lines.push(`${plural(input.days, 'day', 'days')} to ${input.raceName}`);
+    lines.push(numbers);
   } else {
-    if (quote?.t && quote?.a) lines.push(`"${quote.t}" ${quote.a}`);
+    if (quote?.t && quote?.a) lines.push(`“${quote.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${quote.a}`);
     lines.push(numbers);
   }
   lines.push(CREDIT);
