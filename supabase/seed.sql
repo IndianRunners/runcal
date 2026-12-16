@@ -322,7 +322,7 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   updated_at = now();
 
 insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship)
-values ('tata-ultra-marathon', 'Tata Ultra Marathon', 'Lonavala', 'Maharashtra', 'Striders', 'https://tataultra.com/', 'https://tataultra.com/marathon-winners.html', '[]'::jsonb, false)
+values ('tata-ultra-marathon', 'Tata Ultra Marathon', 'Lonavala', 'Maharashtra', 'Striders', 'https://tataultra.com/', 'https://tataultra.com/marathon-winners.html', '[]'::jsonb, true)
 on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship, updated_at = now();
