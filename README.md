@@ -2,18 +2,16 @@
 
 # RunCal
 
-**See who's running. Go together.**
+**India's running race calendar, and the road to the races on it.**
 
-India's running race calendar. Say you're going to a race, host a run others can join,
-and share your whole season as one link.
+Find the races, say you are going, see your own training against the date, and let RunCal
+write a line into your Strava runs.
 
 **[runcal.link](https://runcal.link)**
 
 [![Deploy](https://github.com/IndianRunners/runcal/actions/workflows/deploy.yml/badge.svg)](https://github.com/IndianRunners/runcal/actions/workflows/deploy.yml)
 [![Database tests](https://github.com/IndianRunners/runcal/actions/workflows/db.yml/badge.svg)](https://github.com/IndianRunners/runcal/actions/workflows/db.yml)
 [![Function tests](https://github.com/IndianRunners/runcal/actions/workflows/functions.yml/badge.svg)](https://github.com/IndianRunners/runcal/actions/workflows/functions.yml)
-![Next.js 15](https://img.shields.io/badge/Next.js-15-black)
-![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ecf8e)
 
 ![The RunCal home page](docs/screenshot-desktop.png)
 
@@ -27,41 +25,83 @@ and share your whole season as one link.
 
 | | |
 | --- | --- |
-| **Flagship races** | The home page lists the marquee races of the tier-1 cities and the destination races runners travel for, picked in `data/flagship.json`. *In your city* lists every race where you live. |
-| **Who is going** | Say you're going to a race. Everyone sees how many runners are in and from which cities; names stay private. |
-| **Runs** | Host an open group run in a minute: pick a template, a day and a meeting point. Others join in one tap or sign up as volunteers. Open runs are hosted in eight big cities; your own runs stay private. |
-| **Shakeout runs** | Two weeks before a race, its page opens for shakeout runs. The form arrives filled in; the host adds a meeting spot and sends the ready-made invite on WhatsApp. |
-| **Runner pages** | Pick a name and `runcal.link/@you` shows your races and the open runs you host. No page exists until you choose one. |
-| **Race pages** | Date, distances, start times, cut-offs, the registration window, a live countdown, results, and a finish-time calculator with even-pace splits. |
-| **Race morning** | Temperature, humidity, sunrise and air quality at start time: the forecast inside two weeks, the same date a year earlier before that. |
-| **Reminders** | Tap the bell and get an email when entries open and 7, 3 and 1 day before they close. |
-| **Calendar sync** | An `.ics` per race, one for the whole calendar, and a private feed of your own runs for Apple, Outlook or Google Calendar. |
-| **Strava** | Connect an account to see your own recent runs and tick off the race you ran. Shown to you only. |
-| **Find anything** | `/` or `Ctrl/⌘ K` jumps to a race, city or distance. Landing pages per city, distance and month. |
-| **For organisers** | Submit a race, claim a listing or send a correction; a person reviews each one. A two-line widget puts the calendar on a club site. |
+| **Race calendar** | Indian races with dates, distances, start times, cut-offs, the registration window, fees and results. Flagship races first, then everything in your city. |
+| **Race pages** | One page per race: a live countdown, every distance, the entry window, a finish-time calculator with even-pace splits, and the weather at start time on race morning. |
+| **Who is going** | Say you are going to a race. Everyone sees how many runners are in and from which cities; names stay private. |
+| **Road to this race** | On a race you are going to, a block built from your own Strava runs: days to go, runs logged since you added the race, total km, your longest run, your last run, and a week by week bar of your km. It reports what happened. No predicted finish, no training-plan advice. |
+| **Strava** | Connect your own account to see your recent runs, tick off the race you ran, and let RunCal add its line to new runs. Your data is yours: no other runner can read it. |
+| **Share cards** | Every race page and your own road to a race can be rendered as a share card, sized for a phone screenshot, carrying the race and the shape of the route. |
+| **Runs** | Host an open group run in a minute: a template, a day, a meeting point. Others join in one tap or sign up as volunteers. Shakeout runs open on a race page two weeks before the race. |
+| **Runner pages** | Choose a name and `runcal.link/@you` shows your races and the open runs you host. No page exists until you choose one. |
+| **Reminders and calendar** | An email when entries open and 7, 3 and 1 day before they close. An `.ics` per race, one for the whole calendar, and a private feed of your own runs for Apple, Outlook or Google Calendar. |
+| **For organisers** | Submit a race, claim a listing or send a correction. A person reviews each one. A two-line widget puts the calendar on a club site. |
+
+## Strava, and exactly what it writes
+
+Signing up or connecting asks Strava for `read`, `activity:read_all` and `activity:write`. Reading
+is for your own runs page and the road to your race. Writing is only ever the following, and only
+on your own activities.
+
+**The block.** On a new run, RunCal appends a few lines to the end of the activity description:
+
+```
+"Quote." Author
+3 runs of 10K this month · 12 days unbroken
+Powered by RunCal.link
+```
+
+With a race on the calendar the first line becomes the countdown, for example `12 days to Tata
+Mumbai Marathon · 3 runs of 10K this month · 12 days unbroken`. Your own text is never rewritten
+or reordered. The block is replaced in place if it is already there, so a repeated event cannot
+add a second copy, and an activity is never touched twice.
+
+**The race-day name and tag.** A run on the date of a race you are going to is named after it,
+`Tata Mumbai Marathon · 42.2K`, and tagged `Competition`. That happens once. If you rename the
+activity afterwards, RunCal treats it as yours, records that, and never touches its name again.
+
+**The two tags you set yourself.** On your runs page, each of your recent runs has a `For a cause`
+and a `Competition` checkbox. They set exactly that tag on exactly that activity. Nothing is
+inferred from a run: an easy day is not guessed to be recovery.
+
+**The switches.** The block and the race-day name each have a switch on the account page, both on
+by default and shown, with an example of the block, before anyone connects. Turning one off stops
+future writes and leaves whatever is already written alone. The account page also shows what the
+block looks like before you connect.
+
+**How it reaches Strava.** A Strava push subscription posts every new activity to a Deno edge
+function at `/strava/webhook`. The event is acknowledged inside two seconds and the write happens
+after it. Every event is also written to `strava_webhook_log` with the owner, the activity, whether
+a connection was found, whether a race was found, and what the handler decided, so a write that did
+not happen can be explained instead of guessed at.
 
 ## How it is built
 
-Static on purpose. Every page is prerendered HTML built from one database read, so browsing
-never touches the database. Signing in, going to a race and daily runs are the only things
-that do.
+Static on purpose. Every page is prerendered HTML built from one database read, so browsing never
+touches the database. Signing in, going to a race, daily runs and Strava are the only things that do.
 
 ```mermaid
 flowchart LR
-  J[data/races.json] -->|seed| DB[(Supabase Postgres<br/>Mumbai)]
+  J[data/races.json] -->|seed| DB[(Supabase Postgres)]
   DB -->|calendar view, once per build| B[build-data.mjs]
   B --> N[Next.js static export]
   N --> V[Vercel CDN]
   V --> U((Runner))
   U -->|sign in, going, runs<br/>row level security| DB
   DB -->|pg_cron + pg_net| M[Reminder emails]
+  S[Strava] -->|push event| F[Edge function /strava]
+  F -->|description, name, tags| S
+  F --> DB
 ```
 
-- **Front end:** Next.js app router, statically exported. One inlined stylesheet, no UI
-  library. Phones get a tab bar and bottom sheets; dark mode follows the device.
-- **Back end:** Supabase Postgres with row level security on every table. There is no
-  application server. `supabase/README.md` is the guide to the schema and the calls.
-- **Privacy by design:** counts are public, names are not.
+- **Front end:** Next.js app router, statically exported (`output: 'export'`). One inlined
+  stylesheet, no UI library. Phones get a tab bar and bottom sheets; dark mode follows the device.
+- **Back end:** Supabase Postgres with row level security on every table. There is no application
+  server. `supabase/README.md` is the guide to the schema and the calls.
+- **Edge function:** one Deno function, `supabase/functions/strava`, serving the Strava OAuth
+  round trip, the webhook, the runs sync and the two tags. `vercel.json` rewrites `/strava/`,
+  `/auth/google/` and `/feed/:token/` to it, so the address bar stays on `runcal.link`.
+- **Privacy by design:** counts are public, names are not, and one runner's Strava data is
+  readable only by that runner. Row level security enforces it, not the UI.
 
 ## Where things are
 
@@ -70,33 +110,10 @@ app/            pages and routes (static export)
 components/     calendar · race · runs · account · organisers · ui
 lib/            dates, distances, the build-time catalogue, structured data, iCalendar
 data/           races.json (the source for the seed), flagship.json, cities.json, sources.md
-scripts/        build-data, seed-sql, db-deploy, geocode, sync-aims, vercel-config, indexnow
+scripts/        build-data, seed-sql, db-deploy, geocode, sync-aims, vercel-config, indexnow, check-races
 supabase/       migrations, functions, seed, and the backend guide
 tests/          database tests: access rules, reminders, daily runs, Strava
 ```
-
-## Automation
-
-| Workflow | When | Does |
-| --- | --- | --- |
-| Deploy | every merge to `main`, and after a database deploy | Builds the site and ships it to Vercel. |
-| Database deploy | merges that touch migrations or the seed | Applies pending migrations, then loads the races. |
-| Race update | Every 8 hours | Checks the race data against its sources and reports what needs a look, rebuilds from the database, then pings IndexNow. |
-| Database tests | changes to `supabase/`, `tests/` or the race data | Runs every migration on a fresh database, then the access-rule tests. |
-| Function tests | changes to `supabase/functions/` | Tests the Strava function against a stub. |
-| keep-warm | every three days | One small read so the database is not paused. |
-
-## The data
-
-Every date and registration window comes from an organiser page or a named public listing,
-read on 14 December 2026. `data/sources.md` records the URL behind each value. *Date to be
-announced* means the organiser has not published one, and a blank means nobody has published it.
-Nothing is estimated.
-
-`node scripts/sync-aims.mjs` reads the AIMS calendar and reports Indian races missing from
-`data/races.json` and dates that differ. It writes nothing: a person checks the organiser's page
-first. World Athletics labels are the 2026 season's. The Athletics Federation of India's approved
-list stops at 2022, so no race carries an AFI entry.
 
 ## Run it
 
@@ -113,20 +130,65 @@ to `.env.local` and fill in the two public values from `supabase status`.
 | `npm run build` | Reads the database once and writes the static site to `out/`. |
 | `npm run test:db` | Access rules, reminders, daily runs and Strava against the local database. |
 | `npm run seed:sql` | Regenerates `supabase/seed.sql` and `data/sources.md` from `data/races.json`. |
-| `node scripts/geocode.mjs` | Looks up coordinates for new race cities. |
+| `deno test --allow-all supabase/functions/strava/` | The edge function's own tests. |
+| `node scripts/check-races.mjs` | Reports race data that needs a person to look at it. Writes nothing. |
 | `node scripts/sync-aims.mjs` | Reports AIMS races missing from the data. Writes nothing. |
+
+### Environment variables
+
+Names only. The two `NEXT_PUBLIC_` values are public by design, which is why they are the only
+ones in `.env.production`.
+
+| Variable | Used by | For |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | site | The Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | site | The publishable key. Row level security protects the data. |
+| `RUNCAL_REQUIRE_DB` | site build | Fail the build if the database cannot be read. |
+| `NEXT_PUBLIC_GOOGLE_VERIFICATION`, `NEXT_PUBLIC_BING_VERIFICATION`, `NEXT_PUBLIC_YANDEX_VERIFICATION` | site | Search console verification tokens, optional. |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | edge function | The same project, from the function. |
+| `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEYS` | edge function | Server-side writes. Never shipped to a browser. |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REDIRECT_URI` | edge function | The Strava API application. |
+| `SITE_URL` | edge function | Absolute links back to the site. |
+| `STRAVA_API_BASE` | edge function | Override for the Strava API host in tests. |
+
+## Automation
+
+| Workflow | When | Does |
+| --- | --- | --- |
+| Deploy | every merge to `main`, and after a database deploy | Builds the site and ships it to Vercel. |
+| Database deploy | merges that touch migrations or the seed | Applies pending migrations, then loads the races. |
+| Race update | every 8 hours | Checks the race data against its sources and reports what needs a look, rebuilds from the database, then pings IndexNow. |
+| Database tests | changes to `supabase/`, `tests/` or the race data | Runs every migration on a fresh database, then the access-rule tests. |
+| Function tests | changes to `supabase/functions/` | Type-checks and tests the Strava function. |
+| keep-warm | every three days | One small read so the database is not paused. |
+
+The edge function is deployed by hand: `supabase functions deploy strava --no-verify-jwt`.
+JWT verification is off at the gateway because the webhook path authenticates with the Strava
+subscription instead; every other action checks the caller's own session or the service key.
+
+## The data
+
+Every date and registration window comes from an organiser page or a named public listing, read on
+14 December 2026. `data/sources.md` records the URL behind each value. *Date to be announced* means
+the organiser has not published one, and a blank means nobody has published it. Nothing is estimated.
+
+`node scripts/sync-aims.mjs` reads the AIMS calendar and reports Indian races missing from
+`data/races.json` and dates that differ. It writes nothing: a person checks the organiser's page
+first. World Athletics labels are the 2026 season's. The Athletics Federation of India's approved
+list stops at 2022, so no race carries an AFI entry.
 
 ## Search and answer engines
 
 `robots.txt`, `sitemap.xml`, `feed.xml`, `llms.txt` and `llms-full.txt` are generated at build.
-Every dated race carries `SportsEvent` structured data with its own share image, list pages
-carry `ItemList` and breadcrumbs, and pages have canonical URLs on `runcal.link`.
+Every dated race carries `SportsEvent` structured data with its own share image, list pages carry
+`ItemList` and breadcrumbs, and pages have canonical URLs on `runcal.link`.
 
 ## Not built yet
 
-- Reminder emails need a Resend key in the database vault; without it the daily job runs and
-  sends nothing.
+- Reminder emails need a Resend key in the database vault; without it the daily job runs and sends
+  nothing.
 - Results are links to the timing partner, not tables of times.
 - No organiser dashboard. Submissions are reviewed by hand.
 - Daily runs export to your calendar; they do not read from it.
 - No native app. The site installs to a phone's home screen.
+- No media upload to Strava: the media endpoint is not generally available, so it is not attempted.
