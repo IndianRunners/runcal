@@ -1,6 +1,7 @@
 'use client';
 // The embeddable calendar. Rendered inside an iframe on other sites; every link
 // opens RunCal in a new tab, and the footer is the backlink.
+import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { parts, shortDate } from '@/lib/dates';
 import RegBadge from '@/components/calendar/RegBadge';
@@ -14,8 +15,20 @@ export default function Widget({ rows, buildDay }) {
   const limit = Math.min(Number(q.get('limit')) || 8, 30);
   const list = rows.filter((r) => (!city || r.citySlug === city) && (!dist || r.buckets.includes(dist))).slice(0, limit);
   const utm = '?utm_source=widget';
+  // Tell the page this sits in how tall the list is, so the frame shows all of
+  // it and no empty space under a short one.
+  const box = useRef(null);
+  useEffect(() => {
+    if (window.parent === window || !box.current) return undefined;
+    const tell = () => window.parent.postMessage({ runcal: 'height', h: box.current.getBoundingClientRect().height }, '*');
+    tell();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(tell);
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
   return (
-    <div className="embed embed-body">
+    <div className="embed embed-body" ref={box}>
       {list.length === 0 && <p className="muted" style={{ padding: 14 }}>No upcoming races.</p>}
       {list.map((r) => {
         const p = r.date ? parts(r.date) : null;

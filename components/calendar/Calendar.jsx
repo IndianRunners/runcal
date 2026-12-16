@@ -2,7 +2,7 @@
 // The calendar: filters, a month strip and a dense race list.
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { monthKey, monthShort, monthName, parts, regState } from '@/lib/dates';
+import { monthKey, monthShort, monthName, parts, regState, longDate } from '@/lib/dates';
 import RegBadge, { useToday } from '@/components/calendar/RegBadge';
 import FollowButton from '@/components/calendar/FollowButton';
 import { useSession } from '@/components/account/Session';
@@ -37,6 +37,8 @@ export function RaceRow({ r, buildDay, showCity = true, showCert = true }) {
       <div className="row-main">
         <Link href={`/race/${r.slug}/`} className="row-name stretch">
           {r.name}
+          {/* The date beside the row is drawn for the eye; a screen reader hears it here. */}
+          <span className="sr">, {r.date ? longDate(r.date) : 'date to be announced'}</span>
           {r.verified && <span className="verified" title="Claimed by the organiser"><Icon name="badge" size={14} /></span>}
         </Link>
         <span className="row-sub">

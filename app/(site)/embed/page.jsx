@@ -1,4 +1,5 @@
 import { cities } from '@/lib/catalog';
+import EmbedPreview from '@/components/calendar/EmbedPreview';
 
 export const metadata = {
   title: 'Embed the race calendar on your site',
@@ -31,7 +32,7 @@ export default function EmbedPage() {
         <aside className="side">
           <section className="card card-pad">
             <h2>Preview</h2>
-            <iframe src="/widget/?city=pune&limit=5" title="Widget preview" style={{ width: '100%', height: 5 * 53 + 40, border: '1px solid var(--line)', borderRadius: 10 }} />
+            <EmbedPreview src="/widget/?city=pune&limit=5" rows={5} />
           </section>
         </aside>
       </div>

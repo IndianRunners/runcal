@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: '35 0,8,16 * * *' # 06:05, 14:05 and 22:05 IST
   workflow_dispatch:
+# One production deploy at a time, in the order they were asked for.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest

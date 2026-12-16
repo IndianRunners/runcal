@@ -12,7 +12,8 @@ export default function HomeRuns() {
   const [runs, setRuns] = useState(null);
   useEffect(() => {
     if (!supabase) return;
-    supabase.from('open_runs').select('id, title, next_at, city, meeting_point, distance_km, joined').order('next_at').limit(40)
+    // Runs only: a ride belongs to ride mode on the runs page and nowhere else.
+    supabase.from('open_runs').select('id, title, next_at, city, meeting_point, distance_km, joined').neq('kind', 'ride').order('next_at').limit(40)
       .then(({ data }) => setRuns(data || null));
   }, []);
   if (!runs || !runs.length) return null;

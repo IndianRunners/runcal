@@ -4,7 +4,8 @@ import { races, raceBySlug, upcoming, distances, months, BUILD_DAY, SITE } from 
 import { longDate, medDate, monthKey, parts } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
-import { Countdown, DaysToGo, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
+import { Countdown, DaysToGo, EntryFacts, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
+import RegBadge from '@/components/calendar/RegBadge';
 import Conditions from '@/components/race/Conditions';
 import Shakeouts from '@/components/runs/Shakeouts';
 import RoadToRace from '@/components/runs/RoadToRace';
@@ -87,6 +88,7 @@ export default async function RacePage({ params }) {
             <div className="race-meta">
               <span><Icon name="cal" />{longDate(e?.date || null)}</span>
               {e?.date && <DaysToGo date={e.date} />}
+              {e && <span className="reg-chip"><RegBadge ed={e} buildDay={BUILD_DAY} /></span>}
               <span><Icon name="pin" />{where}</span>
               {r.organiser && <span><Icon name="users" />{r.organiser}</span>}
             </div>
@@ -96,8 +98,7 @@ export default async function RacePage({ params }) {
               <dl className="facts">
                 <div className="fact"><dt>Race day</dt><dd>{e?.date ? medDate(e.date) : 'To be announced'}</dd></div>
                 {dists.length > 0 && <div className="fact"><dt>Distances</dt><dd>{dists.join(' · ')}</dd></div>}
-                {e?.registration_opens && <div className="fact"><dt>Entries open</dt><dd>{medDate(e.registration_opens)}</dd></div>}
-                {e?.registration_closes && <div className="fact"><dt>Entries close</dt><dd>{medDate(e.registration_closes)}</dd></div>}
+                {e && <EntryFacts ed={e} buildDay={BUILD_DAY} />}
               </dl>
             </div>
           </section>

@@ -9,7 +9,7 @@ import FollowButton from '@/components/calendar/FollowButton';
 import { ConnectStrava } from '@/components/runs/Strava';
 
 export default function Account({ races, buildDay }) {
-  const { user, ready, follows, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
+  const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
   const today = useToday(buildDay);
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
@@ -28,26 +28,31 @@ export default function Account({ races, buildDay }) {
     );
   }
 
-  const followed = races.filter((r) => follows.has(r.id)).sort((a, b) => byDate(a.registration_closes || a.date, b.registration_closes || b.date));
+  // Every race the runner has a stake in: the ones they said they are going to,
+  // and the ones whose deadlines they asked to be reminded of.
+  const going = (r) => !!r.editionId && rsvps.has(r.editionId);
+  const followed = races.filter((r) => follows.has(r.id) || going(r)).sort((a, b) => byDate(a.date, b.date));
 
   return (
     <>
       <header className="page-head">
         <h1>Your races</h1>
-        <p>Signed in as {user.email}. We email this address before entries close for every race you follow.</p>
+        {noMail
+          ? <p>Signed in with Strava. Races you are going to or following. Strava gives us no email address, so deadline emails cannot reach this account.</p>
+          : <p>Signed in as {user.email}. Races you are going to or following. With the bell on, we email you before entries close.</p>}
       </header>
       <section className="card" style={{ marginBottom: 16 }}>
-        <table className="tbl dl-table">
+        <table className="tbl dl-table my-races">
           <thead><tr><th>Race</th><th>Registration</th><th>Race day</th><th className="act"></th></tr></thead>
           <tbody>
-            {followed.length === 0 && <tr><td colSpan={4} className="muted">You are not following any race yet. Tap the bell on a race to get its deadlines by email.</td></tr>}
+            {followed.length === 0 && <tr><td colSpan={4} className="muted">No races yet. On a race, tap I’m going, or the bell to {noMail ? 'keep it on this list' : 'get its deadlines by email'}. <Link href="/" style={{ textDecoration: 'underline' }}>Open the calendar</Link></td></tr>}
             {followed.map((r) => {
               const s = r.hasNext ? regState(r, today) : { label: null };
               return (
                 <tr key={r.id}>
-                  <td><Link href={`/race/${r.slug}/`}>{r.name}</Link><small>{r.city}</small></td>
+                  <td><Link href={`/race/${r.slug}/`}>{r.name}</Link><small>{r.city}{going(r) && <> · <span className="going-n">Going{rsvps.get(r.editionId) ? ` ${rsvps.get(r.editionId)}` : ''}</span></>}</small></td>
                   <td>{s.label ? <span className={`reg reg-${s.kind}`}>{s.label}</span> : <span className="muted">Not published</span>}</td>
-                  <td>{r.hasNext ? medDate(r.date) : <span className="muted">Not announced</span>}</td>
+                  <td>{r.hasNext ? medDate(r.date) : <span className="muted">Date not announced</span>}</td>
                   <td className="act"><FollowButton compact raceId={r.id} name={r.name} /></td>
                 </tr>
               );

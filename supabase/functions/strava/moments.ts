@@ -47,7 +47,7 @@ export function raceDayLine(startedAt: string, going: Going[]): string | null {
 }
 
 export type GroupRun = {
-  kind: string; starts_at: string; duration_min: number; repeats_weekly: boolean;
+  kind: string; starts_at: string; duration_min: number; repeats_weekly: boolean; repeat_until?: string | null;
   hosted_by: string | null; host_name: string | null; joined: number;
 };
 
@@ -58,6 +58,8 @@ export function matchRun(startedAt: string, runs: GroupRun[], slackMs = 90 * 600
   for (const r of runs) {
     const s = Date.parse(r.starts_at);
     if (!Number.isFinite(s) || t < s - slackMs) continue;
+    // A weekly run that has ended is over: its last day is the last it can match.
+    if (r.repeats_weekly && r.repeat_until && istDay(startedAt) > String(r.repeat_until).slice(0, 10)) continue;
     const off = r.repeats_weekly ? (((t - s) % WEEK_MS) + WEEK_MS) % WEEK_MS : t - s;
     const near = Math.min(off, r.repeats_weekly ? WEEK_MS - off : Infinity);
     if (near <= slackMs) return r;

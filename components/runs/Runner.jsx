@@ -41,17 +41,29 @@ const handleFromUrl = () => {
 
 export default function Runner({ races }) {
   const { profile, say } = useSession();
-  const [page, setPage] = useState(undefined); // undefined loading, null not found
+  const [page, setPage] = useState(undefined); // undefined loading, null not found, false could not ask
   const [handle, setHandle] = useState('');
 
-  useEffect(() => {
+  const load = () => {
     const h = handleFromUrl();
     setHandle(h);
     if (!supabase || !h) { setPage(null); return; }
-    supabase.rpc('runner_page', { p_handle: h }).then(({ data, error }) => setPage(error ? null : data));
-  }, []);
+    setPage(undefined);
+    // A request that failed says nothing about whether the runner exists.
+    supabase.rpc('runner_page', { p_handle: h }).then(({ data, error }) => setPage(error ? false : data), () => setPage(false));
+  };
+  useEffect(load, []);
 
   if (page === undefined) return <div className="card card-pad"><p className="muted">Loading…</p></div>;
+  if (page === false) {
+    return (
+      <div className="card card-pad" role="alert">
+        <h1>Could not load this page</h1>
+        <p className="muted" style={{ margin: '6px 0 14px' }}>Check your connection and try again.</p>
+        <button type="button" className="btn primary" onClick={load}>Try again</button>
+      </div>
+    );
+  }
   if (!page) {
     return (
       <div className="card card-pad">
@@ -65,7 +77,8 @@ export default function Runner({ races }) {
   const url = `${window.location.origin}/@${page.handle}`;
   const first = page.name.split(' ')[0];
   const going = page.races.map((g) => ({ ...g, race: races[g.slug] })).filter((g) => g.race);
-  const runs = page.runs.map((r) => ({ ...r, visibility: 'open', at: Date.parse(r.next_at) }));
+  // Runs only: rides live in ride mode on the runs page.
+  const runs = page.runs.filter((r) => r.kind !== 'ride').map((r) => ({ ...r, visibility: 'open', at: Date.parse(r.next_at) }));
   const mine = profile?.handle === page.handle;
   const copy = async () => { try { await navigator.clipboard.writeText(url); say('Link copied.'); } catch {} };
 

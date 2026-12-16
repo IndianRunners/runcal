@@ -23,6 +23,20 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
   results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship, updated_at = now();`
   );
   for (const e of r.editions) {
+    // A date announced for the edition that was "to be announced": the row that
+    // was waiting takes the date, so everyone going to it or following it comes
+    // along. Without this the dated edition is a second row and they stay behind
+    // on one with no date. Only for a day still to come; a past edition added
+    // later is its own row.
+    if (e.date) out.push(
+      `update public.race_editions e set date = ${q(e.date)}, date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = ${q(r.slug)} and e.date is null
+  and ${q(e.date)}::date >= (now() at time zone 'Asia/Kolkata')::date
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = ${q(e.date)});`
+    );
+    // What an organiser corrected and an admin approved stays as they set it.
+    const keep = (col) => `${col} = case when '${col}' = any (race_editions.organiser_set) then race_editions.${col} else excluded.${col} end`;
     out.push(
       `insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
   registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
@@ -30,10 +44,10 @@ select id, ${q(e.date)}, ${q(e.date ? 'confirmed' : 'tba')}, ${arr(e.distances)}
   ${q(e.registration_opens)}, ${q(e.registration_closes)}, ${q(e.registration_note)}, ${q(e.results_url)},
   ${q(e.status)}, ${q(e.source_url)}, ${q(e.source_label)}, ${q(src.verified_on)}
 from public.races where slug = ${q(r.slug)}
-on conflict ${e.date ? '(race_id, date)' : '(race_id) where date is null'} do update set distances = excluded.distances, entry_price = excluded.entry_price,
-  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = excluded.venue,
-  registration_opens = excluded.registration_opens, registration_closes = excluded.registration_closes,
-  registration_note = excluded.registration_note, results_url = excluded.results_url, status = excluded.status,
+on conflict ${e.date ? '(race_id, date)' : '(race_id) where date is null'} do update set distances = excluded.distances, ${keep('entry_price')},
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, ${keep('venue')},
+  ${keep('registration_opens')}, ${keep('registration_closes')},
+  registration_note = excluded.registration_note, ${keep('results_url')}, status = excluded.status,
   source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
   updated_at = now();`
     );

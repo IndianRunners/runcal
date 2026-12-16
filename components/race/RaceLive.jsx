@@ -141,7 +141,19 @@ export function RegTimeline({ ed, buildDay }) {
   );
 }
 
-// Public counts only: edition_city_counts is a cached aggregate, never the rsvps rows.
+// The two entry dates in the hero, in the tense that is true today: a closing
+// date that has passed reads "Entries closed", not "Entries close".
+export function EntryFacts({ ed, buildDay }) {
+  const today = useToday(buildDay);
+  const { registration_opens: o, registration_closes: c } = ed;
+  return (
+    <>
+      {o && <div className="fact"><dt>{o > today ? 'Entries open' : 'Entries opened'}</dt><dd>{medDate(o)}</dd></div>}
+      {c && <div className="fact"><dt>{c < today ? 'Entries closed' : 'Entries close'}</dt><dd>{medDate(c)}</dd></div>}
+    </>
+  );
+}
+
 // Days left, beside the date. Phones only: the full countdown sits further down there.
 export function DaysToGo({ date }) {
   const [days, setDays] = useState(null);
@@ -150,6 +162,13 @@ export function DaysToGo({ date }) {
   return <span className="days-chip">{days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days to go`}</span>;
 }
 
+// A runner who tapped "I'm going" and was sent off to sign in comes back to the
+// same page. The tap is remembered for a short while so the question they were
+// answering is open again, instead of making them find the button a second time.
+const WANT_KEY = 'runcal:pending-going';
+const WANT_FOR = 30 * 60000;
+
+// Public counts only: edition_city_counts is a cached aggregate, never the rsvps rows.
 export function Going({ editionId, distances, raceName, past, date = null, where = '', url = '' }) {
   const { user, profile, city, rsvps, setRsvp, saveProfile, enabled, say } = useSession();
   const [counts, setCounts] = useState(null);
@@ -169,6 +188,20 @@ export function Going({ editionId, distances, raceName, past, date = null, where
   useEffect(() => { load(); }, [editionId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setPick(mine || distances[0] || ''); }, [mine, distances]);
   useEffect(() => { setName(profile?.display_name || ''); setHomeCity(profile?.city || city || ''); }, [profile, city]);
+  // Back from signing in: pick up where the tap left off.
+  useEffect(() => {
+    if (!user || !editionId) return;
+    let want = null;
+    try { want = JSON.parse(localStorage.getItem(WANT_KEY) || 'null'); } catch {}
+    if (!want) return;
+    if (want.id !== editionId && Date.now() - want.at < WANT_FOR) return; // meant for another race page
+    try { localStorage.removeItem(WANT_KEY); } catch {}
+    if (want.id === editionId && Date.now() - want.at < WANT_FOR && !past) setOpen(true);
+  }, [user, editionId, past]);
+  const ask = () => {
+    if (!user) { try { localStorage.setItem(WANT_KEY, JSON.stringify({ id: editionId, at: Date.now() })); } catch {} }
+    setOpen(true);
+  };
 
   if (!enabled || !editionId) return null;
   const total = (counts || []).reduce((n, c) => n + c.going, 0);
@@ -221,11 +254,11 @@ export function Going({ editionId, distances, raceName, past, date = null, where
       )}
       {!past && (
         <div className="btn-row">
-          <button className={`btn ${going ? 'on' : ''}`} onClick={() => setOpen(true)}>
+          <button className={`btn ${going ? 'on' : ''}`} onClick={ask}>
             <Icon name={going ? 'check' : 'users'} />{going ? `Going${mine ? ` · ${mine}` : ''}` : "I'm going"}
           </button>
           {going && <button className="btn" onClick={card}><Icon name="share" />My race card</button>}
-          {going && <button className="btn ghost" onClick={async () => { await setRsvp(editionId, undefined); say('Removed.'); load(); }}>Not going</button>}
+          {going && <button className="btn ghost" onClick={async () => { const { error } = await setRsvp(editionId, undefined); say(error ? 'Could not remove that. Try again.' : 'Removed.'); if (!error) load(); }}>Not going</button>}
         </div>
       )}
       {!past && myCity && others > 0 && (

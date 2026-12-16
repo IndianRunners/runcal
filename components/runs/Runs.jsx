@@ -3,7 +3,7 @@
 // runs anyone can join. Lists load live; nothing here is built ahead of time.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText } from '@/lib/runs';
+import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText, clockOf, dowOf, atIST, awayFromIST } from '@/lib/runs';
 import { todayIST } from '@/lib/dates';
 import { useMode } from '@/lib/mode';
 import { useSession } from '@/components/account/Session';
@@ -21,6 +21,7 @@ const friendly = (m = '') =>
           : /shakeout: opens/.test(m) ? 'Shakeout runs open two weeks before race day.'
             : /shakeout: flagship/.test(m) ? 'Shakeout runs are for flagship races only.'
             : /shakeout:/.test(m) ? 'A shakeout run happens in the two weeks before race day.'
+              : /start time:/.test(m) ? 'That start time has already passed. Pick a later time, or another day.'
               : /open runs:/.test(m) ? 'Pick one of the listed cities for an open run.'
           : /runs_check|check constraint/.test(m) ? 'Check the details: no links in the text, and an open run needs a meeting point.'
             : /map_url/.test(m) ? 'The map link must be a Google Maps or OpenStreetMap link.'
@@ -73,8 +74,6 @@ export function RunList({ rows, onOpen, empty }) {
   ));
 }
 
-const pad = (n) => String(n).padStart(2, '0');
-const localDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const TEMPLATES = [
   ['Easy run', { distance_km: 5, duration_min: 45 }],
   ['Long run', { distance_km: 16, duration_min: 120 }],
@@ -97,14 +96,27 @@ const RIDE_LINES = ['No-drop ride', 'Helmet needed', 'Lights for the dark', 'Bri
 const BDAY_LINES = ['My age in km', 'Run any part of it', 'All paces welcome', 'Cake after'];
 // Today, tomorrow and the coming weekend, as quick picks.
 function quickDays() {
-  const now = new Date(), out = [['Today', localDay(now)], ['Tomorrow', localDay(new Date(now.getTime() + 864e5))]];
+  const now = Date.now(), out = [['Today', dayKey(now)], ['Tomorrow', dayKey(now + 864e5)]];
   for (let i = 2; i < 8; i++) {
-    const d = new Date(now.getTime() + i * 864e5);
-    if (d.getDay() === 6) out.push(['Sat', localDay(d)]);
-    if (d.getDay() === 0) out.push(['Sun', localDay(d)]);
+    const t = now + i * 864e5;
+    if (dowOf(t) === 6) out.push(['Sat', dayKey(t)]);
+    if (dowOf(t) === 0) out.push(['Sun', dayKey(t)]);
   }
   return out;
 }
+
+// A half-filled form survives a stray tap outside the sheet: it is kept for
+// this tab until the run is saved or the runner starts again.
+const DRAFT_KEY = 'runcal:run-draft';
+const DRAFT_FOR = 12 * 36e5;
+function readDraft(key) {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+    if (v && v.key === key && Date.now() - v.at < DRAFT_FOR && v.f && typeof v.f === 'object') return v.f;
+  } catch {}
+  return null;
+}
+const dropDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch {} };
 
 // Invite friends: the message is ready, the runner only picks who gets it.
 export function Invite({ r, at, title = 'Invite friends' }) {
@@ -133,24 +145,48 @@ export function Invite({ r, at, title = 'Invite friends' }) {
 export function RunForm({ run, races = [], preset, onDone, ride = false }) {
   const { say, city: myCity } = useSession();
   const { field, isBot } = useHoneypot();
-  const start = run ? new Date(run.starts_at) : new Date(Date.now() + 864e5);
+  const start = run ? Date.parse(run.starts_at) : Date.now() + 864e5;
   const shake = (slug) => {
     const race = races.find((x) => x.slug === slug);
     if (!race) return null;
-    const today = localDay(new Date());
+    const today = dayKey(Date.now());
     return { kind: 'shakeout', race_slug: slug, title: `${race.name} shakeout run`.slice(0, 80), date: dayBefore(race.date) < today ? today : dayBefore(race.date),
       time: '06:30', distance_km: 5, duration_min: 45, open: true, repeats_weekly: false, city: race.city };
   };
-  const [f, setF] = useState(() => ({
+  // What a new form starts as, and the same form as the runner left it.
+  const draftKey = run ? null : `${ride ? 'ride' : 'run'}:${preset?.race || ''}:${preset?.city || ''}:${preset?.open ? 'open' : 'own'}`;
+  const fresh = () => ({
     kind: run?.kind || (ride ? 'ride' : 'run'), race_slug: run?.race_slug || '',
-    title: run?.title || '', date: localDay(start),
-    time: run ? `${pad(start.getHours())}:${pad(start.getMinutes())}` : '06:00',
+    title: run?.title || '', date: dayKey(start),
+    time: run ? clockOf(start) : '06:00',
     duration_min: run?.duration_min || 60, repeats_weekly: run?.repeats_weekly || false,
     distance_km: run?.distance_km ?? '',
     open: run ? run.visibility === 'open' : !!preset?.open, city: run?.city || preset?.city || (RUN_CITIES.includes(myCity) ? myCity : ''), meeting_point: run?.meeting_point || '',
     map_url: run?.map_url || '', capacity: run?.capacity ?? '', notes: run?.notes || '', hosted_by: run?.hosted_by || '',
     ...(!run && preset?.race ? shake(preset.race) : {}),
-  }));
+  });
+  const boot = useRef(null);
+  if (boot.current === null) {
+    const init = fresh();
+    let kept = draftKey ? readDraft(draftKey) : null;
+    // A shakeout draft for a race whose window has shut is no use to anyone.
+    if (kept?.kind === 'shakeout' && !races.some((x) => x.slug === kept.race_slug)) kept = null;
+    boot.current = {
+      blank: JSON.stringify(init), kept: !!kept,
+      // A draft whose day has gone by keeps its words and takes the new day.
+      f: kept ? { ...init, ...kept, date: kept.date >= dayKey(Date.now()) ? kept.date : init.date } : init,
+    };
+  }
+  const [f, setF] = useState(boot.current.f);
+  const [resumed, setResumed] = useState(boot.current.kept);
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      if (JSON.stringify(f) === boot.current.blank) sessionStorage.removeItem(DRAFT_KEY);
+      else sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ key: draftKey, at: Date.now(), f }));
+    } catch {}
+  }, [f, draftKey]);
+  const startAgain = () => { dropDraft(); setResumed(false); setErr(''); setF(JSON.parse(boot.current.blank)); };
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
@@ -179,13 +215,18 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
   const submit = async (e) => {
     e.preventDefault();
     setErr('');
-    if (isBot()) { onDone(); return; }
-    const at = new Date(`${f.date}T${f.time}`);
+    // Only the hidden field counts here. The runner is signed in and the database
+    // limits how many runs a day one account may post, while a quick thumb on a
+    // template, or a draft picked up again, is ready to send in under a second.
+    if (!run && isBot(false)) { onDone(); return; }
+    const at = atIST(f.date, f.time);
     if (Number.isNaN(at.getTime())) return setErr('Pick a date and a time.');
     if (f.map_url.trim() && !MAP_LINK.test(f.map_url.trim())) return setErr('That is not a Google Maps link. In Google Maps tap Share, then Copy link, and paste it here.');
     if (f.open && !f.meeting_point.trim()) return setErr('Say where to meet.');
     if (f.open && !isShake && !f.city) return setErr('Pick a city.');
     if (isShake && !race && !run) return setErr('Pick the race this shakeout is for.');
+    // An open run that has already started is listed nowhere and nobody can join it.
+    if (!run && f.open && !f.repeats_weekly && at.getTime() < Date.now()) return setErr('That start time has already passed. Pick a later time, or another day.');
     const row = {
       title: f.title.trim(), starts_at: at.toISOString(), duration_min: Number(f.duration_min), repeats_weekly: isShake ? false : f.repeats_weekly,
       distance_km: f.distance_km === '' ? null : Number(f.distance_km),
@@ -199,6 +240,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
     const { data, error } = await q.select().single();
     setBusy(false);
     if (error) return setErr(friendly(error.message));
+    if (!run) dropDraft();
     const what = f.kind === 'ride' ? 'ride' : 'run';
     say(run ? 'Saved.' : f.open ? `Your ${what} is live.` : `Added. Only you can see this ${what}.`);
     onDone(data);
@@ -206,6 +248,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
 
   return (
     <form className="form run-form" onSubmit={submit}>
+      {resumed && <p className="resumed">Picked up where you left off. <button type="button" className="linkish" onClick={startAgain}>Start again</button></p>}
       {!run && (
         <div className="picks" role="group" aria-label="Kind of run">
           {(ride ? RIDES : TEMPLATES).map(([name, t]) => (
@@ -229,7 +272,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
       )}
       <label className="field">Name<input required minLength={2} maxLength={80} value={f.title} onChange={set('title')} placeholder={f.kind === 'ride' ? 'Sunday long ride' : f.kind === 'birthday' ? 'My 30th birthday run' : 'Saturday long run'} /></label>
 
-      <div className="field"><span>When</span>
+      <div className="field"><span>When{awayFromIST() && <small> India time</small>}</span>
         <div className="picks">
           {days.filter(([, d]) => !race || d <= race.date).map(([label, d]) => <button type="button" key={label} className={f.date === d ? 'on' : ''} onClick={() => setF({ ...f, date: d })}>{label}</button>)}
           <input type="date" required aria-label="Date" value={f.date} max={race?.date} onChange={set('date')} />
@@ -268,7 +311,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
       </div>
 
       {f.open && (
-        <label className="field">Hosted by<em className="opt">optional</em>
+        <label className="field"><span>Hosted by <small>optional</small></span>
           <input maxLength={80} value={f.hosted_by} onChange={set('hosted_by')} placeholder="Your run club, or two clubs together" />
         </label>
       )}
@@ -302,7 +345,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
 }
 
 export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChanged = () => {} }) {
-  const { user, say } = useSession();
+  const { user, ready, say } = useSession();
   const [r, setR] = useState(known || null);
   const [missing, setMissing] = useState(false);
   const [people, setPeople] = useState([]);
@@ -315,21 +358,39 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
   const hadKnown = useRef(!!known);
   hadKnown.current = !!known;
 
+  // Each load is numbered and only the latest may paint: a slower, older answer
+  // (asked before the runner signed in, or before they joined) must not land on
+  // top of a newer one and bring back buttons that no longer apply.
+  const turn = useRef(0);
   const load = useCallback(async () => {
-    let row = null;
-    if (user) row = (await supabase.from('runs').select('*').eq('id', id).maybeSingle()).data;
-    if (!row) row = (await supabase.from('open_runs').select('*').eq('id', id).maybeSingle()).data;
-    if (!row) { setMissing(!hadKnown.current); return; }
+    const mine = ++turn.current;
+    const stale = () => mine !== turn.current;
+    let row = null, lost = false;
+    // A request that cannot leave throws; that is a connection problem, not a
+    // run that has gone, and must not be reported as one.
+    const get = (q) => q.then((x) => { if (x.error && !x.error.code) lost = true; return x.data; }, () => { lost = true; return null; });
+    if (user) row = await get(supabase.from('runs').select('*').eq('id', id).maybeSingle());
+    if (!row) row = await get(supabase.from('open_runs').select('*').eq('id', id).maybeSingle());
+    if (stale()) return;
+    if (!row) { setMissing(hadKnown.current ? false : lost ? 'lost' : true); return; }
+    setMissing(false);
     setR({ visibility: 'open', ...row, at: nextAt(row) ?? Date.parse(row.starts_at), hosting: !!user && row.host_id === user.id });
     const [p, h, j] = await Promise.all([
       supabase.rpc('run_people', { p_run: id }), supabase.rpc('run_host_name', { p_run: id }),
       user ? supabase.from('run_joins').select('role').eq('run_id', id).eq('user_id', user.id) : { data: [] },
-    ]);
+    ]).catch(() => [{}, {}, {}]);
+    if (stale()) return;
     setPeople(p.data || []); setHost(h.data || null); setMine((j.data || [])[0]?.role || null);
-    if (user && row.host_id === user.id) setRoster((await supabase.rpc('run_roster', { p_run: id })).data || []);
+    if (user && row.host_id === user.id) {
+      const list = (await supabase.rpc('run_roster', { p_run: id }).then((x) => x, () => ({}))).data || [];
+      if (!stale()) setRoster(list);
+    }
   }, [id, user]);
-  useEffect(() => { load(); }, [load]);
+  // Wait for the session: a runner's own private run is invisible until the
+  // request carries their sign-in, and asking too early reports it as gone.
+  useEffect(() => { if (ready) load(); }, [ready, load]);
 
+  if (missing === 'lost') return <div className="empty-state" role="alert"><p>Could not load this run. Check your connection.</p><button className="btn small" onClick={load}>Try again</button></div>;
   if (missing) return <p className="muted">This run is private, cancelled or no longer on the calendar.</p>;
   if (!r) return <p className="muted">Loading…</p>;
 
@@ -361,7 +422,11 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
   const download = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([runIcs(r, r.visibility === 'open' ? runUrl(r) : null)], { type: 'text/calendar' }));
-    a.download = 'run.ics'; a.click(); URL.revokeObjectURL(a.href);
+    a.download = 'run.ics';
+    // In the page while it is clicked, and the file kept until the browser has
+    // had time to start the download: Safari drops one that is released at once.
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
   const isOpen = r.visibility === 'open';
   const helpers = r.volunteers || 0, runners = (r.joined || 0) - helpers;
@@ -462,7 +527,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
   const [tab, setTab] = useState('open');
   const [open, setOpen] = useState(null);
   const [mine, setMine] = useState([]);
-  const [off, setOff] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [city, setCity] = useState(fixedCity);
   const [when, setWhen] = useState('all');
   const [mode, setMode] = useMode();
@@ -483,13 +548,16 @@ export default function Runs({ races = [], fixedCity = '' }) {
   const load = useCallback(async () => {
     if (!supabase) return;
     // All three reads leave together; the joined runs come with their join.
+    // A request that cannot leave at all throws rather than answering with an error.
     const [o, h, j] = await Promise.all([
       supabase.from('open_runs').select('*').order('next_at').limit(200),
       user ? supabase.from('runs').select('*').eq('host_id', user.id) : { data: [] },
       user ? supabase.from('run_joins').select('runs(*)').eq('user_id', user.id) : { data: [] },
-    ]);
-    if (o.error) { setOff(true); return; }
-    setOff(false);
+    ]).catch((e) => [{ error: e }, { data: [] }, { data: [] }]);
+    // One failed request is a bad moment on the line, not the feature being off:
+    // say so, keep whatever list is already on screen, and offer another go.
+    if (o.error) { setFailed(true); return; }
+    setFailed(false);
     const hosted = h.data || [];
     const joined = (j.data || []).map((x) => x.runs).filter(Boolean);
     const hostIds = new Set(hosted.map((r) => r.id)), joinIds = new Set(joined.map((r) => r.id));
@@ -522,16 +590,27 @@ export default function Runs({ races = [], fixedCity = '' }) {
     ? r.kind === 'shakeout' // runners travel for races: show shakeouts everywhere
     : (!city || r.city === city) && (when === 'all' || (when === 'shakeout' || when === 'birthday' ? r.kind === when : weekend(r.at) === (when === 'weekend'))))), [open, city, when, fixedCity, ride]);
   const known = sel ? [...mine, ...(open || [])].find((r) => r.id === sel) : null;
-  const add = (preset = { open: tab === 'open' }) => (user ? setForm(preset) : (setWant(null), setSignIn(true)));
+  const add = (preset = { open: tab === 'open' }) => {
+    if (user) return setForm(preset);
+    setWant(null);
+    // The ask goes in the address while the runner signs in. The email link and
+    // Google both come back to this address, and the form then opens by itself.
+    window.history.replaceState(null, '', `?new=1${preset.race ? `&race=${encodeURIComponent(preset.race)}` : ''}`);
+    setSignIn(true);
+  };
+  const asked = () => !!new URLSearchParams(window.location.search).get('new');
 
   // Arrived from "Host a run" or "Host a shakeout": open the form, or sign-in first.
   useEffect(() => {
-    if (!want || !ready || off || !today) return;
+    if (!want || !ready || !today) return;
     setWant(null);
-    if (user) setForm(want); else setSignIn(true);
-  }, [want, ready, user, off, today]);
+    if (!user) return setSignIn(true);
+    setForm(want);
+    // Asked and answered: a reload must not open the form again.
+    if (asked()) window.history.replaceState(null, '', window.location.pathname);
+  }, [want, ready, user, today]);
 
-  if (!enabled || off) {
+  if (!enabled) {
     return <div className="card card-pad"><p className="muted">Daily runs are being switched on. Check back soon.</p></div>;
   }
   const none = when === 'weekend' ? 'this weekend' : when === 'weekday' ? 'on weekdays' : 'yet';
@@ -569,7 +648,10 @@ export default function Runs({ races = [], fixedCity = '' }) {
           <button className="btn primary push" onClick={() => add()}><Icon name="plus" />{ride ? 'Host a ride' : 'Host a run'}</button>
         </div>
         <div className="list" role="tabpanel">
-          {tab === 'open' && (open === null
+          {tab === 'open' && failed && (
+            <div className="empty-state" role="alert"><p>Could not load {ride ? 'rides' : 'runs'}. Check your connection.</p><button className="btn small" onClick={load}>Try again</button></div>
+          )}
+          {tab === 'open' && !(failed && open === null) && (open === null
             ? <div className="empty-state"><p>Loading runs…</p></div>
             : <RunList rows={openRows} onOpen={show} empty={<><p>{when === 'shakeout' ? 'No shakeout runs yet' : when === 'birthday' ? 'No birthday runs yet' : `No open ${ride ? 'rides' : 'runs'} ${none}`}{city && (when !== 'shakeout' || fixedCity) ? ` in ${city}` : ''}.</p><button className="btn small" onClick={() => add({ open: true })}>Host the first one</button></>} />)}
           {tab === 'mine' && (!user
@@ -585,25 +667,25 @@ export default function Runs({ races = [], fixedCity = '' }) {
         </button>
       </p>
 
-      <Sheet open={!!sel} onClose={() => show(null)} title={known?.title || 'Run'}>
+      <Sheet open={!!sel} onClose={() => show(null)} title={known?.title || (ride ? 'Ride' : 'Run')}>
         {sel && <RunDetail key={sel} id={sel} known={known} raceNames={raceNames} onClose={() => show(null)} onChanged={load}
           onEdit={(r) => { show(null); setForm(r); }} />}
       </Sheet>
-      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.id ? 'Edit run' : form?.race ? 'Host a shakeout run' : 'New run'}>
+      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.id ? (form.kind === 'ride' ? 'Edit ride' : 'Edit run') : form?.race ? 'Host a shakeout run' : ride ? 'New ride' : 'New run'}>
         {form && <RunForm ride={form.id ? form.kind === 'ride' : ride} run={form.id ? form : null} races={shakeRaces} preset={form.id ? null : { ...form, race: shakeRaces.some((x) => x.slug === form.race) ? form.race : null, city: fixedCity }}
           onDone={(saved) => { const fresh = !form.id; setForm(null); if (saved) { setTab('mine'); load(); if (fresh && saved.visibility === 'open') setInvite(saved); } }} />}
       </Sheet>
-      <Sheet open={!!invite} onClose={() => setInvite(null)} title="Your run is live">
+      <Sheet open={!!invite} onClose={() => setInvite(null)} title={invite?.kind === 'ride' ? 'Your ride is live' : 'Your run is live'}>
         {invite && (
           <div className="run-detail">
-            <p className="muted">Send it to your running group. Friends join in one tap.</p>
+            <p className="muted">Send it to your {invite.kind === 'ride' ? 'riding' : 'running'} group. Friends join in one tap.</p>
             <Invite r={invite} at={Date.parse(invite.starts_at)} title={invite.title} />
             <button className="btn block" onClick={() => setInvite(null)}>Done</button>
           </div>
         )}
       </Sheet>
-      <Sheet open={signIn} onClose={() => setSignIn(false)} title="Sign in to add a run">
-        <EmailForm intro="Runs are saved to your account. Private unless you open them." />
+      <Sheet open={signIn} onClose={() => { setSignIn(false); if (asked()) window.history.replaceState(null, '', window.location.pathname); }} title={ride ? 'Sign in to add a ride' : 'Sign in to add a run'}>
+        <EmailForm intro={`${ride ? 'Rides' : 'Runs'} are saved to your account. Private unless you open them.`} />
       </Sheet>
     </>
   );
