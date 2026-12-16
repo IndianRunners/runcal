@@ -13,6 +13,12 @@ import Icon from '@/components/ui/Icon';
 import { celebrate } from '@/lib/fx';
 
 const DURATIONS = [30, 45, 60, 75, 90, 120, 150, 180, 240];
+// How long a group outing lasts, worked out from its distance so the host need
+// not say: an easy group pace, plus a quarter hour to gather and chat.
+export const autoMinutes = (km, kind) => {
+  const m = Number(km) * (kind === 'ride' ? 3 : 7.5) + 15;
+  return km > 0 ? DURATIONS.find((d) => d >= m) || 240 : null;
+};
 const friendly = (m = '') =>
   /full/.test(m) ? 'This run is full.'
     : /cancelled/.test(m) ? 'This run was cancelled.'
@@ -74,11 +80,12 @@ export function RunList({ rows, onOpen, empty }) {
   ));
 }
 
+// The runs people host most, each one tap from ready. open and capacity
+// set the switch and the limit; line is the first word in Details.
 const TEMPLATES = [
-  ['Easy run', { distance_km: 5, duration_min: 45 }],
-  ['Long run', { distance_km: 16, duration_min: 120 }],
-  ['Tempo run', { distance_km: 8, duration_min: 60 }],
-  ['Hill repeats', { distance_km: 6, duration_min: 60 }],
+  ['Community run', { distance_km: 5, duration_min: 60, open: true, capacity: '', line: 'All paces welcome' }],
+  ['Run with partners', { distance_km: 8, duration_min: 75, open: true, capacity: 4, line: 'Looking for running partners' }],
+  ['Long run', { distance_km: 16, duration_min: 150, open: true, capacity: '', line: 'No one left behind' }],
 ];
 const RIDES = [
   ['Easy ride', { distance_km: 30, duration_min: 90 }],
@@ -191,6 +198,9 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState('');
   const set = (k) => (e) => { setErr(''); setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }); };
+  // The length follows the distance until the host picks one himself.
+  const [ownLength, setOwnLength] = useState(!!run);
+  const setKm = (e) => { setErr(''); const km = e.target.value; setF({ ...f, distance_km: km, ...(!ownLength && autoMinutes(km, f.kind) ? { duration_min: autoMinutes(km, f.kind) } : {}) }); };
   const isShake = f.kind === 'shakeout';
   const race = isShake ? races.find((x) => x.slug === f.race_slug) : null;
   const days = useMemo(quickDays, []);
@@ -251,15 +261,15 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
       {resumed && <p className="resumed">Picked up where you left off. <button type="button" className="linkish" onClick={startAgain}>Start again</button></p>}
       {!run && (
         <div className="picks" role="group" aria-label="Kind of run">
+          {!ride && <button type="button" className={isShake ? 'on' : ''} onClick={() => (races.length ? setF({ ...f, ...shake(f.race_slug || races[0].slug) }) : setErr('Shakeouts open in the two weeks before a big race. None is that close yet.'))}>Shakeout</button>}
           {(ride ? RIDES : TEMPLATES).map(([name, t]) => (
             <button type="button" key={name} className={!isShake && f.title === name ? 'on' : ''}
-              onClick={() => setF({ ...f, ...t, kind: ride ? 'ride' : 'run', race_slug: '', title: name, city: isShake ? '' : f.city })}>{name}</button>
+              onClick={() => { const { line, ...rest } = t; setF({ ...f, ...rest, notes: !f.notes || TEMPLATES.some(([, x]) => x.line === f.notes) ? line || '' : f.notes, kind: ride ? 'ride' : 'run', race_slug: '', title: name, city: isShake ? '' : f.city }); }}>{name}</button>
           ))}
           {!ride && (
             <button type="button" className={f.kind === 'birthday' ? 'on' : ''}
               onClick={() => setF({ ...f, ...BIRTHDAY[1], kind: 'birthday', race_slug: '', title: BIRTHDAY[0], open: true, repeats_weekly: false, city: isShake ? '' : f.city })}>Birthday run</button>
           )}
-          {!ride && races.length > 0 && <button type="button" className={isShake ? 'on' : ''} onClick={() => setF({ ...f, ...shake(f.race_slug || races[0].slug) })}>Shakeout</button>}
         </div>
       )}
       {isShake && !run && (
@@ -316,27 +326,23 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
         </label>
       )}
 
-      <div className="field"><span>Details</span>
-        <textarea maxLength={500} aria-label="Details" value={f.notes} onChange={set('notes')} placeholder="Route, what to bring, where to park" />
+      <div className="field"><span>Details <small>optional</small></span>
+        <textarea maxLength={500} aria-label="Details" value={f.notes} onChange={set('notes')} placeholder="Anything runners should know: pace, route, parking. Or tap below." />
         <div className="picks">
           {(f.kind === 'ride' ? RIDE_LINES : f.kind === 'birthday' ? BDAY_LINES : LINES).map((l) => <button type="button" key={l} className={f.notes.includes(l) ? 'on' : ''} onClick={() => addLine(l)}>{l}</button>)}
         </div>
       </div>
 
-      <div className="form-grid">
-        <label className="field">Distance, km<input type="number" inputMode="decimal" min="0.5" max="200" step="0.1" value={f.distance_km} onChange={set('distance_km')} placeholder={f.kind === 'birthday' ? 'Your age?' : f.kind === 'ride' ? '40' : '10'} /></label>
-        <label className="field">For
-          <select value={f.duration_min} onChange={set('duration_min')}>{DURATIONS.map((d) => <option key={d} value={d}>{duration(d)}</option>)}</select>
-        </label>
-      </div>
+      <label className="field"><span>Distance, km <small>optional</small></span><input type="number" inputMode="decimal" min="0.5" max="200" step="0.1" value={f.distance_km} onChange={setKm} placeholder={f.kind === 'birthday' ? 'Your age?' : f.kind === 'ride' ? '40' : '10'} /></label>
 
-      {(f.open || !isShake) && (
-        <details className="more-opts" open={!!(run && (run.capacity || run.repeats_weekly))}>
-          <summary>More options: limit, repeat</summary>
-          {f.open && <label className="field">Most runners<input type="number" inputMode="numeric" min="2" max="500" value={f.capacity} onChange={set('capacity')} placeholder="No limit" /></label>}
-          {!isShake && <label className="switch"><input type="checkbox" checked={f.repeats_weekly} onChange={set('repeats_weekly')} /><span>Repeat every week</span></label>}
-        </details>
-      )}
+      <details className="more-opts" open={!!(run && (run.capacity || run.repeats_weekly))}>
+        <summary>More options <small>about {duration(Number(f.duration_min))}{f.open ? `, ${f.capacity ? `up to ${f.capacity}` : 'no limit'}` : ''}</small></summary>
+        <label className="field"><span>Lasts about <small>for calendars; set from the distance</small></span>
+          <select value={f.duration_min} onChange={(e) => { setOwnLength(true); set('duration_min')(e); }}>{DURATIONS.map((d) => <option key={d} value={d}>{duration(d)}</option>)}</select>
+        </label>
+        {f.open && <label className="field">Most runners<input type="number" inputMode="numeric" min="2" max="500" value={f.capacity} onChange={set('capacity')} placeholder="No limit" /></label>}
+        {!isShake && <label className="switch"><input type="checkbox" checked={f.repeats_weekly} onChange={set('repeats_weekly')} /><span>Repeat every week</span></label>}
+      </details>
       {field}
       {err && <p className="error" role="alert">{err}</p>}
       <button className="btn primary block" disabled={busy}>{run ? 'Save changes' : f.kind === 'ride' ? (f.open ? 'Host this ride' : 'Add ride') : f.open ? 'Host this run' : 'Add run'}</button>

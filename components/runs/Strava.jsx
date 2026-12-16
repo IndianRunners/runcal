@@ -132,7 +132,6 @@ function WriteSwitches({ conn, setConn }) {
   };
   return (
     <fieldset className="switches" disabled={busy}>
-      <legend className="muted">What goes in</legend>
       {SWITCHES.map(([k, label]) => (
         <Fragment key={k}>
           <label className={`check${GAP.has(k) ? ' gap' : ''}`}>
@@ -234,11 +233,10 @@ export function ConnectStrava() {
           <input type="checkbox" checked={!!conn.description_opt_in} disabled={busy}
             onChange={(e) => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
           <span className="muted">
-            Add a few lines to the description of each new run, ride and walk: your own numbers, sometimes a short quote, and a small RunCal.link.
-            Nothing you have written changes, and you can turn this off at any time.
+            Add a few lines to new activities: your numbers and a small RunCal.link. Your own words stay.
           </span>
         </label>
-        {conn.description_opt_in && <WriteSwitches conn={conn} setConn={setConn} />}
+        {conn.description_opt_in && <details className="more-opts"><summary>Choose what goes in</summary><WriteSwitches conn={conn} setConn={setConn} /></details>}
         </>
       )}
       </>

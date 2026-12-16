@@ -44,9 +44,7 @@ export default function Account({ races, buildDay }) {
       <Hello ahead={ahead} />
       <header className="page-head">
         <h2>Your races</h2>
-        {noMail
-          ? <p>Signed in with Strava. Races you are going to or following. Strava gives us no email address, so deadline emails cannot reach this account.</p>
-          : <p>Signed in as {user.email}. Races you are going to or following. With the bell on, we email you before entries close.</p>}
+        <p className="muted">{noMail ? 'Going to or following. Bell on keeps a race here.' : 'Going to or following. Bell on, and we email you before entries close.'}</p>
       </header>
       <section className="card" style={{ marginBottom: 16 }}>
         <table className="tbl dl-table my-races">
@@ -70,7 +68,7 @@ export default function Account({ races, buildDay }) {
 
       <section className="card card-pad" style={{ marginBottom: 16 }}>
         <h2>Strava</h2>
-        <p className="muted" style={{ margin: '4px 0 10px' }}>Connect Strava and the runs you actually ran show on your page, ready to tick off against the races you said you were going to. <a href="/guide/#strava">Everything Strava adds</a>.</p>
+        <p className="muted" style={{ margin: '4px 0 10px' }}>Your runs, next to your races. <a href="/guide/#strava">What it adds</a></p>
         <ConnectStrava />
       </section>
 
