@@ -8,6 +8,7 @@ import { SignInForm } from '@/components/account/SignIn';
 import FollowButton from '@/components/calendar/FollowButton';
 import { ConnectStrava } from '@/components/runs/Strava';
 import Goals from '@/components/account/Goals';
+import Hello from '@/components/account/Hello';
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -34,10 +35,15 @@ export default function Account({ races, buildDay }) {
   const going = (r) => !!r.editionId && rsvps.has(r.editionId);
   const followed = races.filter((r) => follows.has(r.id) || going(r)).sort((a, b) => byDate(a.date, b.date));
 
+  // The race the countdown and the plan aim at: the next one he is going to, else the next he follows.
+  const ahead = followed.filter((r) => r.hasNext && r.date >= today);
+  const next = ahead.find(going) || ahead[0] || null;
+
   return (
     <>
+      <Hello next={next} />
       <header className="page-head">
-        <h1>Your races</h1>
+        <h2>Your races</h2>
         {noMail
           ? <p>Signed in with Strava. Races you are going to or following. Strava gives us no email address, so deadline emails cannot reach this account.</p>
           : <p>Signed in as {user.email}. Races you are going to or following. With the bell on, we email you before entries close.</p>}
@@ -68,7 +74,7 @@ export default function Account({ races, buildDay }) {
         <ConnectStrava />
       </section>
 
-      <Goals />
+      <Goals next={next} />
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();

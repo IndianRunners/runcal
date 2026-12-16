@@ -1,0 +1,95 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useSession } from '@/components/account/Session';
+import { daysBetween, istDay, startOfIST, todayIST } from '@/lib/dates';
+import { dayStreak, weekPlan } from '@/lib/plan';
+import { weekStreak } from '@/components/account/Goals';
+import { RACE_GOALS } from '@/components/account/Training';
+
+const DAY = 86400000;
+const RUN = ['Run', 'VirtualRun', 'TrailRun'];
+const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊' };
+const k1 = (m) => (m / 1000).toFixed(1).replace(/\.0$/, '');
+const one = (a) => `${MARK[a.sport_type] || '✨'} ${k1(a.distance_m)} km`;
+
+function greet(now) {
+  const h = new Date(now + 330 * 60000).getUTCHours();
+  return h >= 5 && h < 12 ? ['Good morning', '☀️'] : h >= 12 && h < 17 ? ['Good afternoon', '🌤️'] : h >= 17 && h < 22 ? ['Good evening', '🌇'] : ['Hello, night owl', '🌙'];
+}
+
+export default function Hello({ next }) {
+  const { user, profile } = useSession();
+  const [data, setData] = useState(undefined);
+  useEffect(() => {
+    if (!supabase || !user) return;
+    const from = new Date(Date.now() - 366 * DAY).toISOString();
+    Promise.all([
+      supabase.from('strava_connections').select('revoked, goals, prefs').maybeSingle(),
+      supabase.from('strava_activities').select('sport_type, distance_m, moving_time_s, started_at').gte('started_at', from).order('started_at', { ascending: false }).limit(3000),
+    ]).then(([c, a]) => setData(c.data && !c.data.revoked ? { conn: c.data, acts: a.data ?? [] } : null)).catch(() => setData(null));
+  }, [user]);
+
+  const now = Date.now();
+  const [hi, sun] = greet(now);
+  const first = (profile?.display_name || '').trim().split(/\s+/)[0];
+  const today = todayIST(now);
+  const days = next ? daysBetween(today, next.date) : null;
+
+  const acts = data?.acts ?? [];
+  const times = acts.map((a) => Date.parse(a.started_at));
+  const todays = acts.filter((a) => istDay(a.started_at) === today);
+  const ds = dayStreak(times, now), ws = weekStreak(times, now);
+  const wk = startOfIST('week', now);
+  const weekRunKm = acts.filter((a) => RUN.includes(a.sport_type) && Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
+  const weekH = acts.filter((a) => Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
+  const wp = data ? weekPlan(acts, RACE_GOALS.find((g) => g.v === data.conn.prefs?.race_goal), next, now) : null;
+  const target = wp && !wp.starts ? wp.rows[0].km : data?.conn.goals?.run?.week_km || null;
+
+  const line = todays.length ? 'You moved today. Lovely.'
+    : days !== null && days <= 7 ? (days === 0 ? 'Race day. Go get it.' : 'Race week. Easy does it.')
+      : ds > 1 ? `Day ${ds + 1} is yours if you want it.` : 'One step is a start.';
+
+  return (
+    <section className="hello" aria-label="Today">
+      <h1><span aria-hidden="true">{sun}</span> {hi}{first ? `, ${first}` : ''}</h1>
+      <p className="hello-line">{data === undefined ? '\u00a0' : line}</p>
+      <div className="hello-tiles">
+        {data && (
+          <div className="hello-tile">
+            <span>Today</span>
+            <b>{todays.length ? one(todays[0]) : 'Not yet'}</b>
+            <small>{todays.length > 1 ? `+ ${todays.slice(1).map(one).join(', ')}` : todays.length ? 'on Strava' : 'Rest counts too'}</small>
+          </div>
+        )}
+        {data && (
+          <div className="hello-tile">
+            <span>Streak</span>
+            <b>{ds ? `🔥 ${ds} ${ds === 1 ? 'day' : 'days'}` : '—'}</b>
+            <small>{ws ? `${ws} ${ws === 1 ? 'week' : 'weeks'} in a row` : 'Start one today'}</small>
+          </div>
+        )}
+        {data && (
+          <div className="hello-tile">
+            <span>This week</span>
+            <b>{k1(weekRunKm * 1000)}{target ? <i> / {target}</i> : ''} km</b>
+            {target ? <span className="hello-bar"><i style={{ width: `${Math.min(100, (weekRunKm / target) * 100)}%` }} /></span>
+              : <small>{weekH.toFixed(1).replace(/\.0$/, '')} h moving</small>}
+          </div>
+        )}
+        <div className="hello-tile">
+          <span>Next race</span>
+          {next ? <>
+            <b>{days === 0 ? 'Today 🎉' : days === 1 ? 'Tomorrow' : `${days} days`}</b>
+            <small><Link href={`/race/${next.slug}/`}>{next.name}</Link></small>
+          </> : <>
+            <b>None yet</b>
+            <small><Link href="/">Find one</Link></small>
+          </>}
+        </div>
+      </div>
+      {data === null && <p className="hello-line muted">Connect Strava below to see today, your streak and your week here.</p>}
+    </section>
+  );
+}
