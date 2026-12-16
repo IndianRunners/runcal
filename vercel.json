@@ -31,10 +31,6 @@
       "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/strava"
     },
     {
-      "source": "/auth/google/",
-      "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/auth/v1/authorize"
-    },
-    {
       "source": "/feed/:token/",
       "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/rest/v1/rpc/run_feed?token=:token&apikey=sb_publishable__vGt15hSXmIKOs54idVsIg_QIDmp8XD"
     },

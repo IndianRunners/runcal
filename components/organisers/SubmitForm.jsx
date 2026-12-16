@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { EmailForm } from '@/components/account/SignIn';
+import { SignInForm } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
 
 const STATUS = { pending: 'In review', approved: 'Approved', rejected: 'Not approved' };
@@ -31,7 +31,7 @@ export default function SubmitForm({ races }) {
     return (
       <section className="card card-pad" style={{ maxWidth: 440 }}>
         <h2>Sign in first</h2>
-        <EmailForm intro="Sign in, and we tell you when your race is reviewed." />
+        <SignInForm intro="Sign in to send a race for review." />
       </section>
     );
   }

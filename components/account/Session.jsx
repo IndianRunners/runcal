@@ -6,7 +6,7 @@ import { supabase, arrival } from '@/lib/supabase';
 
 const Ctx = createContext(null);
 const CITY_KEY = 'runcal:city';
-const PENDING_KEY = 'runcal:pending-follow';
+export const PENDING_KEY = 'runcal:pending-follow';
 const RETURN_KEY = 'runcal:return-to';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // A sign-up through Strava has no email address: the account gets a made-up one
@@ -73,10 +73,13 @@ export function SessionProvider({ children }) {
     // The link itself carries the race too, for a link opened in another browser.
     let pending = null;
     try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch {}
-    try { localStorage.removeItem(PENDING_KEY); } catch {}
     if (!pending?.raceId && linked) pending = { raceId: linked };
+    if (!pending?.raceId || !UUID.test(pending.raceId) || fs.has(pending.raceId)) { try { localStorage.removeItem(PENDING_KEY); } catch {} }
     if (pending?.raceId && UUID.test(pending.raceId) && !fs.has(pending.raceId)) {
       const { error } = await supabase.from('follows').insert({ user_id: u.id, race_id: pending.raceId });
+      // Cleared only once the database answers (an error with a code): a page that
+      // navigates away mid-request, as the Strava return does, leaves it for the next page.
+      if (!error || error.code) { try { localStorage.removeItem(PENDING_KEY); } catch {} }
       if (!error) {
         fs.add(pending.raceId);
         // From the link there is only the id: the name is looked up for the message.
@@ -121,7 +124,7 @@ export function SessionProvider({ children }) {
         const rest = query.toString();
         window.history.replaceState({}, '', window.location.pathname + (rest ? `?${rest}` : ''));
       }
-      if (failed && !data.session) say('That sign-in link has expired or was already used. Ask for a new one.');
+      if (failed && !data.session) say('That sign-in link has expired or was already used. Sign in with Strava instead.');
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
@@ -135,32 +138,6 @@ export function SessionProvider({ children }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [load, say]);
-
-  const sendLink = useCallback(async (email, pendingFollow) => {
-    if (!supabase) return { error: { message: 'Accounts are not switched on for this build.' } };
-    if (pendingFollow) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow)); } catch {} }
-    // Back to this page. The race goes in the link as well, so the follow still
-    // happens when the email opens in a different browser from this one.
-    const back = new URL(window.location.origin + window.location.pathname + window.location.search);
-    if (pendingFollow?.raceId) back.searchParams.set('follow', pendingFollow.raceId);
-    return supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: back.toString() } });
-  }, []);
-
-  // Google: no email to deliver, so no rate limit and no inbox round trip.
-  // Comes back to the same page, so a pending follow completes the same way.
-  const signInWithGoogle = useCallback(async (pendingFollow) => {
-    if (!supabase) return { error: { message: 'Accounts are not switched on for this build.' } };
-    if (pendingFollow) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow)); } catch {} }
-    // Straight to Google through our own host. /auth/google/ is a rewrite to
-    // Supabase's authorize endpoint, so the address bar never shows supabase.
-    const here = window.location.origin + window.location.pathname + window.location.search;
-    const u = new URL('/auth/google/', window.location.origin);
-    u.searchParams.set('provider', 'google');
-    u.searchParams.set('redirect_to', here);
-    u.searchParams.set('prompt', 'select_account');
-    window.location.href = u.toString();
-    return { error: null };
-  }, []);
 
   const deleteAccount = useCallback(async () => {
     // Strava first. Once the account is gone nothing is left that could tell
@@ -225,8 +202,8 @@ export function SessionProvider({ children }) {
 
   const value = useMemo(() => ({
     enabled: !!supabase, ready, user, noMail: hasNoMail(user), follows, rsvps, profile, city, setCity,
-    sendLink, signInWithGoogle, deleteAccount, toggleFollow, saveProfile, setRsvp, signOut, say,
-  }), [ready, user, follows, rsvps, profile, city, setCity, sendLink, signInWithGoogle, deleteAccount, toggleFollow, saveProfile, setRsvp, signOut, say]);
+    deleteAccount, toggleFollow, saveProfile, setRsvp, signOut, say,
+  }), [ready, user, follows, rsvps, profile, city, setCity, deleteAccount, toggleFollow, saveProfile, setRsvp, signOut, say]);
 
   return (
     <Ctx.Provider value={value}>

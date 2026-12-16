@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { startStrava } from '@/components/runs/Strava';
-import { useSession } from '@/components/account/Session';
-import { SignInButton } from '@/components/account/SignIn';
+import { useSession, rememberPage } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import { openSearch } from '@/components/ui/Palette';
 
@@ -23,7 +22,7 @@ export function TabBar() {
       {NAV.map(([href, label, icon]) => (
         <Link key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}><Icon name={icon} size={22} />{label}</Link>
       ))}
-      <Link href="/account/" className={on('/account/') ? 'on' : ''}><Icon name="user" size={22} />{user ? 'You' : 'Sign in'}</Link>
+      <Link href="/account/" className={on('/account/') ? 'on' : ''}><Icon name="user" size={22} />You</Link>
     </nav>
   );
 }
@@ -36,6 +35,7 @@ function StravaButton() {
     setBusy(true);
     try {
       const r = await startStrava('signup');
+      rememberPage();
       window.location.href = r.url;
     } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
   };
@@ -62,7 +62,7 @@ export default function Header() {
           </button>
           {enabled && ready && (user
             ? <Link href="/account/" className="btn small icon-left" aria-label="Account"><Icon name="user" /><span className="hide-sm">Account</span></Link>
-            : <><StravaButton /><SignInButton className="btn small dark" /></>)}
+            : <StravaButton />)}
         </div>
       </div>
     </header>
