@@ -296,6 +296,18 @@ await admin.auth.admin.deleteUser(dee.id);
   ok(q.data?.ran_together === 1, `the runner page counts runs the host ticked (${q.data?.ran_together})`);
 }
 
+// Rides and birthday runs are kinds of hosted outing; nothing else is.
+{
+  let q = await host.c.from('runs').insert({ title: 'Sunday long ride', kind: 'ride', starts_at: inDays(3), city: 'Pune', meeting_point: 'Pashan circle', visibility: 'open', distance_km: 80 }).select().single();
+  ok(!q.error && q.data.kind === 'ride', `a ride can be hosted ${q.error?.message || ''}`);
+  q = await anon.from('open_runs').select('kind').eq('id', q.data.id).single();
+  ok(q.data?.kind === 'ride', 'the open list says it is a ride');
+  q = await host.c.from('runs').insert({ title: 'My 30th birthday run', kind: 'birthday', starts_at: inDays(4), city: 'Pune', meeting_point: 'University gate', visibility: 'open', distance_km: 30 }).select().single();
+  ok(!q.error && q.data.kind === 'birthday', `a birthday run can be hosted ${q.error?.message || ''}`);
+  q = await host.c.from('runs').insert({ title: 'Swim', kind: 'swim', starts_at: inDays(4), city: 'Pune', meeting_point: 'Pool', visibility: 'open' });
+  ok(!!q.error, 'no other kinds');
+}
+
 // Deleting an account takes its runs and joins with it.
 await host.c.rpc('delete_my_account');
 r = await admin.from('runs').select('id').eq('host_id', host.id);

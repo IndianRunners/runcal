@@ -150,7 +150,8 @@ async function groupRuns(userId: string): Promise<Array<GroupRun & { host_id: st
     db.from('runs').select(cols).eq('host_id', userId).eq('visibility', 'open').eq('cancelled', false),
     ids.length ? db.from('runs').select(cols).in('id', ids).eq('cancelled', false) : Promise.resolve({ data: [] as any[] }),
   ]);
-  const rows = [...(mine.data ?? []), ...(theirs.data ?? [])] as any[];
+  // A ride is not something a run activity can be: rides are left out.
+  const rows = ([...(mine.data ?? []), ...(theirs.data ?? [])] as any[]).filter((r) => r.kind !== 'ride');
   const hosts = [...new Set(rows.map((r) => r.host_id))];
   const { data: names } = hosts.length ? await db.from('profiles').select('user_id, display_name').in('user_id', hosts) : { data: [] as any[] };
   const first = new Map((names ?? []).map((p: any) => [p.user_id, String(p.display_name ?? '').trim().split(' ')[0] || null]));

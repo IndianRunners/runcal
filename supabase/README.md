@@ -25,6 +25,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `20261225000000_pune_international_date.sql` | Moves one date-to-be-announced edition to its listed date in place. |
 | `20261227000100_hosts_attendance.sql` | `runs.hosted_by` (the club or clubs behind a run), attendance ticked by the host, and the two counts on a runner's page. |
 | `20261228000000_run_fixes.sql` | Joins lock the run while places are counted, the join limit counts runs still to come, attendance only after a run starts, a hosted run counts once somebody is ticked, and calendar feed links point at the real page. |
+| `20261231000000_rides_birthdays.sql` | Two more kinds of hosted outing: `ride` and `birthday`. |
 
 ## What the browser calls
 

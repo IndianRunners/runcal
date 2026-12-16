@@ -22,6 +22,8 @@ const SITE = [
     'Open Runs, tap a run, then Join this run. Use Weekdays, Weekend or the city filter to narrow the list.', ['/runs/', 'See open runs']],
   ['Host a run', 'Hosting takes a minute. Pick a kind of run, a day, a time and a meeting point. Paste a Google Maps link, or pin where you are standing. Add your run club, or two clubs hosting together. You see who joined by first name, and after the run you can tick who showed up.',
     'Tap Host a run. When it is live, send the ready-made invite on WhatsApp.', ['/runs/?new=1', 'Host a run']],
+  ['Birthday runs', 'Running your age in kilometres, or just a lap with friends? Host it as a birthday run. It gets its own badge and friends can find it under Birthdays.',
+    'Tap Host a run, then Birthday run. Put your distance in and send the invite.', ['/runs/?new=1', 'Host a birthday run']],
   ['Shakeout runs', 'A short, easy group run in the days before a flagship race. Hosting opens two weeks before race day, and the form arrives filled in.',
     'On a flagship race page in its last two weeks, tap Host one, or tap a shakeout to join it.', ['/shakeout-runs/', 'About shakeout runs']],
   ['Volunteer', 'Not running? Join a run as a volunteer for water, photos, pacing or sweeping. The host sees who is helping, and volunteers never take a runner’s place.',
