@@ -67,6 +67,13 @@ export function StravaStatus() {
   return <p className="muted" style={{ margin: '8px 0 0' }}>{conn ? `Strava connected, athlete ${conn.athlete_id}.` : 'Strava is not connected yet.'}</p>;
 }
 
+// The shape of the block a new connection gets, in the words it will use.
+// roadBlock() in the strava function builds the real one from the runner's own
+// numbers; this is the same lines with example numbers, shown before connecting.
+const BLOCK_EXAMPLE = `"When you're climbing a mountain or involved in any other difficult task, the only way to free yourself from the struggle is to finish it." David Goggins
+3 runs of 10K this month \u00b7 12 days unbroken
+Powered by RunCal.link`;
+
 export function ConnectStrava() {
   const { user, say } = useSession();
   const [conn, setConn] = useState(undefined);
@@ -75,7 +82,7 @@ export function ConnectStrava() {
 
   const load = useCallback(() => {
     if (!supabase || !user) { setConn(null); return; }
-    supabase.from('strava_connections').select('athlete_id, revoked, scope').maybeSingle()
+    supabase.from('strava_connections').select('athlete_id, revoked, scope, description_opt_in').maybeSingle()
       .then(({ data }) => setConn(data && !data.revoked ? data : null));
   }, [user]);
 
@@ -88,7 +95,22 @@ export function ConnectStrava() {
     // through the same authorize URL and the same callback, so the athlete id,
     // the cached runs and the row itself stay exactly where they are.
     const canWrite = /(^|[ ,])activity:write([ ,]|$)/.test(conn.scope || '');
+    // Their switch, not ours. Off until the runner turns it on, and it stays
+    // off until they say otherwise.
+    const setBlock = async (on) => {
+      setBusy(true);
+      try {
+        const at = on ? new Date().toISOString() : null;
+        const { error } = await supabase.from('strava_connections')
+          .update({ description_opt_in: on, description_opt_in_at: at }).eq('user_id', user.id);
+        if (error) throw new Error(error.message);
+        setConn({ ...conn, description_opt_in: on, description_opt_in_at: at });
+        say(on ? 'RunCal will add its lines to your new runs.' : 'RunCal will stop adding lines to your runs.');
+      } catch (e) { say(e.message || 'Could not change that setting.'); }
+      setBusy(false);
+    };
     return (
+      <>
       <div className="btn-row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <span><b>Connected</b>, athlete {conn.athlete_id}.</span>
         {!canWrite && (
@@ -119,6 +141,17 @@ export function ConnectStrava() {
         )}
         {fallback && <a className="btn" href={fallback}>Nothing happened? Continue in the browser</a>}
       </div>
+      {canWrite && (
+        <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10, maxWidth: 560 }}>
+          <input type="checkbox" checked={!!conn.description_opt_in} disabled={busy}
+            onChange={(e) => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
+          <span className="muted">
+            Add a few lines to the description of each new run: a running quote, your own numbers, and Powered by RunCal.link.
+            Nothing you have written changes, and you can turn this off at any time.
+          </span>
+        </label>
+      )}
+      </>
     );
   }
 
@@ -138,6 +171,13 @@ export function ConnectStrava() {
       }}>{busy ? 'Opening Strava…' : 'Connect Strava'}</button>
       <span className="muted">Reads your runs so you can tick off the races you actually ran.</span>
       {fallback && <a className="btn" href={fallback}>Nothing happened? Continue in the browser</a>}
+      <div style={{ flexBasis: '100%', maxWidth: 560, marginTop: 6 }}>
+        <p className="muted" style={{ margin: '0 0 6px' }}>Connecting also adds these lines to the description of each new activity:</p>
+        <pre style={{ whiteSpace: 'pre-wrap', margin: 0, font: 'inherit', opacity: 0.85 }}>{BLOCK_EXAMPLE}</pre>
+        <p className="muted" style={{ margin: '6px 0 0' }}>
+          You can turn it off any time on this page. Nothing you have written changes.
+        </p>
+      </div>
     </div>
   );
 }

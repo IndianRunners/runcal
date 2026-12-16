@@ -121,13 +121,12 @@ export type RoadBlockInput = {
   streak: string | null; // "12 days unbroken", or null
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
-  facts?: string[];       // his numbers, already chosen and worded; replaces distance and streak
 };
 
 // Two lines with a race, three without, and never a half-written block: the
 // streak simply drops out when there is not one worth stating.
 export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
-  const numbers = (input.facts?.length ? input.facts : [input.distance, input.streak]).filter(Boolean).join(' · ');
+  const numbers = [input.distance, input.streak].filter(Boolean).join(' · ');
   const lines: string[] = [];
   if (input.moment) lines.push(input.moment);
   if (input.raceName && input.days !== null && input.days >= 0) {

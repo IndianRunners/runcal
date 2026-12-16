@@ -5,7 +5,7 @@ import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, grantedScopes,
   canReadActivities, isRun, toRow, roadBlock, withRoadBlock, pickQuote, CREDIT,
 } from './strava.ts';
-import { distanceStat, streakStat, daysUnbroken, unbrokenWeeks, facts, pickFacts, mix, WINDOW_DAYS } from './stats.ts';
+import { distanceStat, streakStat, daysUnbroken, unbrokenWeeks, startOfMonth } from './stats.ts';
 
 const realFetch = globalThis.fetch;
 function stub(handler: (u: URL, init?: RequestInit) => Response) {
@@ -156,15 +156,19 @@ Deno.test('a 12K run counts as one 10K run and not as two 5K runs', () => {
   assertEquals(distanceStat([]), '0 runs this month');
 });
 
-Deno.test('the distance window is the one constant', () => {
-  assertEquals(WINDOW_DAYS, 30);
-  // Boundaries: a run inside the window counts, one just outside does not.
-  const now = Date.parse('2026-12-16T06:00:00Z');
-  const inside = new Date(now - 29 * 86400000).toISOString();
-  const outside = new Date(now - 31 * 86400000).toISOString();
-  const rows = [{ started_at: inside, distance_m: 10000 }, { started_at: outside, distance_m: 10000 }];
-  const cutoff = now - WINDOW_DAYS * 86400000;
-  assertEquals(distanceStat(rows.filter((r) => Date.parse(r.started_at) >= cutoff).map((r) => r.distance_m)), '1 run of 10K this month');
+Deno.test('the distance window is the calendar month', () => {
+  // 1 December 2026, 00:00 IST, is 30 November 18:30 UTC.
+  const monthStart = Date.parse('2026-11-30T18:30:00Z');
+  assertEquals(startOfMonth(Date.parse('2026-12-16T06:00:00Z')), monthStart);
+  assertEquals(startOfMonth(Date.parse('2026-12-01T00:00:00Z')), monthStart);
+  // The last half hour of November is not December.
+  assertEquals(startOfMonth(Date.parse('2026-11-30T18:29:00Z')), Date.parse('2026-10-31T18:30:00Z'));
+  const rows = [
+    { started_at: '2026-11-30T18:29:00Z', distance_m: 10000 },
+    { started_at: '2026-11-30T18:31:00Z', distance_m: 5000 },
+  ];
+  const distances = rows.filter((r) => Date.parse(r.started_at) >= monthStart).map((r) => r.distance_m);
+  assertEquals(distanceStat(distances), '1 run of 5K this month');
 });
 
 Deno.test('days unbroken counts back from the most recent run day', () => {
@@ -259,42 +263,3 @@ Deno.test('longest since signing up needs an earlier run to beat', () => {
 });
 
 // --- the composed line ------------------------------------------------------
-const NOW2 = Date.parse('2026-12-15T06:00:00Z');
-const ago = (days: number, m: number) => ({ started_at: new Date(NOW2 - days * 86400000).toISOString(), distance_m: m });
-const HISTORY = [ago(0, 12000), ago(1, 5200), ago(2, 8000), ago(5, 21100), ago(12, 10000), ago(20, 6000), ago(90, 15000), ago(200, 42195), ago(300, 30000)];
-
-Deno.test('every fact is a number from his own runs, in every wording', () => {
-  const pool = facts(HISTORY, NOW2);
-  const by = Object.fromEntries(pool.map((f) => [f.kind, f.forms]));
-  assertEquals(by.count[0], '3 runs of 10K this month');
-  assertEquals(by.volume[0], '62 km this month');
-  assertEquals(by.longest[0], 'longest 21 km this month');
-  assertEquals(by.week[0], '4 runs in 7 days');
-  assertEquals(by.streak[0], '3 days unbroken');
-  assertEquals(by.year[0], '149 km in a year');
-  for (const f of pool) for (const form of f.forms) assert(/\d/.test(form), form);
-});
-
-Deno.test('nothing to say means nothing is said', () => {
-  assertEquals(facts([], NOW2), []);
-  assertEquals(pickFacts([], 123), []);
-  assertEquals(facts([ago(3, 3000)], NOW2).map((f) => f.kind), ['count']);
-});
-
-Deno.test('one activity always reads the same, and different activities differ', () => {
-  const pool = facts(HISTORY, NOW2);
-  const a = pickFacts(pool, 20720307682);
-  for (let i = 0; i < 5; i += 1) assertEquals(pickFacts(pool, 20720307682), a);
-  assertEquals(a.length, 2);
-  assert(a[0] !== a[1]);
-  const seen = new Set<string>();
-  for (let id = 20720307000; id < 20720307400; id += 1) seen.add(pickFacts(pool, id).join(' | '));
-  // 6 facts, ordered pairs, 3 wordings each: 6 * 5 * 9 = 270 ways to say one runner's month.
-  assert(seen.size > 150, `only ${seen.size} distinct lines`);
-  assert(mix(1) !== mix(2) && mix(1, 0) !== mix(1, 1));
-});
-
-Deno.test('the composed facts go in the block as they are', () => {
-  const block = roadBlock({ days: null, raceName: null, distance: 'x', streak: 'y', facts: ['62 km in 30 days', 'day 3 without a miss'] }, QUOTES[0]);
-  assertEquals(block, `"First quote." Author One\n62 km in 30 days \u00b7 day 3 without a miss\n${CREDIT}`);
-});

@@ -7,7 +7,7 @@ import {
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
   roadBlock, withRoadBlock, pickQuote, CREDIT,
 } from './strava.ts';
-import { distanceStat, streakStat, facts, pickFacts, WINDOW_DAYS } from './stats.ts';
+import { distanceStat, streakStat, startOfMonth } from './stats.ts';
 import { isMilestone, raceDayLine, matchRun, groupRunLine, longestSinceLine, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 
@@ -188,8 +188,10 @@ async function ensureProfile(userId: string, access?: string): Promise<void> {
 async function stampActivity(ownerId: number, activityId: number): Promise<string> {
   try {
     const db = admin();
-    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked').eq('athlete_id', ownerId).maybeSingle();
+    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in').eq('athlete_id', ownerId).maybeSingle();
     if (!conn || conn.revoked) return 'no connection for that athlete';
+    // Their switch, not ours: nothing is written until the runner turns it on.
+    if (!conn.description_opt_in) return 'runner has not turned the description block on';
     const race = await nextRace(conn.user_id);
     const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', conn.user_id).maybeSingle();
     if (!tok) return 'no tokens';
@@ -233,12 +235,12 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // No race and no moment is not a reason to write nothing: the block then
     // carries the quote and the numbers, which is the shape he specified.
 
-    // Only what he actually did. The distance stats look back WINDOW_DAYS; the
-    // streak needs longer history than that to be able to say anything.
+    // Only what he actually did. The distance stats cover the calendar month;
+    // the streak needs longer history than that to be able to say anything.
     const since = new Date(Date.now() - 400 * 86400000).toISOString();
     const { data: acts } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).gte('started_at', since);
     const rows = (acts ?? []) as Array<{ started_at: string; distance_m: number }>;
-    const cutoff = Date.now() - WINDOW_DAYS * 86400000;
+    const cutoff = startOfMonth();
     const distances = rows.filter((a) => Date.parse(a.started_at) >= cutoff).map((a) => Number(a.distance_m || 0));
     const dates = rows.map((a) => a.started_at);
 
@@ -257,7 +259,6 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       countdown: race ? isMilestone(daysUntil(race.date)) : false,
       distance: distanceStat(distances),
       streak: streakStat(dates),
-      facts: pickFacts(facts(rows), activityId),
     }, quote);
     const before = String(act.description ?? '');
     // Ours is already there and we have no record of writing it: a repeated
