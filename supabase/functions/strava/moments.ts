@@ -37,6 +37,17 @@ export function titleDecision(
   return 'write';
 }
 
+// Strava's own name for an untouched activity ("Morning Run", "Lunch Gravel
+// Ride"). Only these may take a moment as their name: one he wrote never does.
+export const isDefaultName = (name: string) =>
+  /^(Morning|Lunch|Afternoon|Evening|Night) (Trail |Virtual |Gravel |Mountain Bike |E-Bike |E-Mountain Bike )?(Run|Ride|Walk|Hike)$/i.test(name.trim());
+
+// The name a moment earns: the moment itself, while the name is still Strava's
+// default or the one we gave it before.
+export function momentTitle(moment: string | null, name: string, recorded: string | null): string | null {
+  return moment && (isDefaultName(name) || (recorded !== null && name === recorded)) ? moment : null;
+}
+
 export function raceDayLine(startedAt: string, going: Going[]): string | null {
   const day = istDay(startedAt);
   const race = going.find((g) => g.date === day);

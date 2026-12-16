@@ -85,9 +85,9 @@ export function StravaStatus() {
 // The shape of the block a new connection gets, in the words it will use.
 // roadBlock() in the strava function builds the real one from the runner's own
 // numbers; this is the same lines with example numbers, shown before connecting.
-const BLOCK_EXAMPLE = `\u201cDon\u2019t stop when you\u2019re tired. Stop when you\u2019re done.\u201d \u2014 David Goggins
-3 runs of 10K this month \u00b7 12 days unbroken
-Powered by RunCal.link`;
+const BLOCK_EXAMPLE = `\u{1F3C3} 3 runs of 10K this month \u00b7 12 days unbroken
+\u{1F4AC} \u201cWell done is better than well said.\u201d \u2014 Benjamin Franklin
+\u21b3 RunCal.link`;
 
 export function ConnectStrava() {
   const { user, say } = useSession();
@@ -161,7 +161,7 @@ export function ConnectStrava() {
           <input type="checkbox" checked={!!conn.description_opt_in} disabled={busy}
             onChange={(e) => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
           <span className="muted">
-            Add a few lines to the description of each new run, ride and walk: your own numbers, sometimes a short quote, and Powered by RunCal.link.
+            Add a few lines to the description of each new run, ride and walk: your own numbers, sometimes a short quote, and a small RunCal.link.
             Nothing you have written changes, and you can turn this off at any time.
           </span>
         </label>

@@ -112,22 +112,22 @@ Deno.test('a quote is chosen once per activity and never re-rolls', () => {
 
 Deno.test('with a race the block carries the countdown and both stats', () => {
   const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '12 days unbroken' }, null);
-  assertEquals(block, `32 days to Tata Mumbai Marathon\n4 runs of 10K this month \u00b7 12 days unbroken\n${CREDIT}`);
+  assertEquals(block, `🏃 4 runs of 10K this month \u00b7 12 days unbroken\n🗓️ 32 days to Tata Mumbai Marathon\n${CREDIT}`);
 });
 
 Deno.test('without a streak the race line simply drops it', () => {
   const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null }, null);
-  assertEquals(block, `32 days to Tata Mumbai Marathon\n2 runs this month\n${CREDIT}`);
+  assertEquals(block, `🏃 2 runs this month\n🗓️ 32 days to Tata Mumbai Marathon\n${CREDIT}`);
 });
 
-Deno.test('without a race the quote comes first', () => {
+Deno.test('without a race the quote follows the numbers', () => {
   const block = roadBlock({ days: null, raceName: null, distance: '6 runs of 5K this month', streak: '3 weeks unbroken' }, QUOTES[0]);
-  assertEquals(block, `\u201cFirst quote.\u201d \u2014 Author One\n6 runs of 5K this month \u00b7 3 weeks unbroken\n${CREDIT}`);
+  assertEquals(block, `🏃 6 runs of 5K this month \u00b7 3 weeks unbroken\n💬 \u201cFirst quote.\u201d \u2014 Author One\n${CREDIT}`);
 });
 
 Deno.test('no race and no quote leaves the numbers and the credit', () => {
   const block = roadBlock({ days: null, raceName: null, distance: '2 runs this month', streak: null }, null);
-  assertEquals(block, `2 runs this month\n${CREDIT}`);
+  assertEquals(block, `🏃 2 runs this month\n${CREDIT}`);
 });
 
 Deno.test('a day streak of 3 shows days, not weeks', () => {
@@ -218,7 +218,7 @@ Deno.test('a block in the middle of his text is replaced where it stands', () =>
   const block = roadBlock({ days: 5, raceName: 'Pune Half', distance: '2 runs this month', streak: null }, null);
   const once = withRoadBlock(`${his}\n${block}\n${tail}`, block, block);
   const next = roadBlock({ days: 4, raceName: 'Pune Half', distance: '2 runs this month', streak: null }, null);
-  assertEquals(withRoadBlock(once, next, block), `${his}\n${next}\n${tail}`);
+  assertEquals(withRoadBlock(once, next, block), `${his}\n\n${next}\n${tail}`);
 });
 
 import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine } from './moments.ts';
@@ -227,9 +227,9 @@ Deno.test('the countdown is written on milestone days only', () => {
   assertEquals(isMilestone(30), true);
   assertEquals(isMilestone(32), false);
   const quiet = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(32) }, null);
-  assertEquals(quiet, `2 runs this month\n${CREDIT}`);
+  assertEquals(quiet, `🏃 2 runs this month\n${CREDIT}`);
   const marked = roadBlock({ days: 30, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(30) }, null);
-  assertEquals(marked, `30 days to Tata Mumbai Marathon\n2 runs this month\n${CREDIT}`);
+  assertEquals(marked, `🏃 2 runs this month\n🗓️ 30 days to Tata Mumbai Marathon\n${CREDIT}`);
 });
 
 Deno.test('race day says so, in the words of the distance he signed up for', () => {
@@ -240,7 +240,7 @@ Deno.test('race day says so, in the words of the distance he signed up for', () 
   assertEquals(raceDayLine('2027-01-16T23:30:00Z', going), 'Marathon day \u00b7 Tata Mumbai Marathon');
   assertEquals(raceDayLine('2027-01-17T01:00:00Z', [{ ...going[0], distance: '10K' }]), 'Race day \u00b7 Tata Mumbai Marathon');
   const block = roadBlock({ days: 0, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: null, moment: 'Marathon day \u00b7 Tata Mumbai Marathon' }, null);
-  assertEquals(block.split('\n')[0], 'Marathon day \u00b7 Tata Mumbai Marathon');
+  assertEquals(block.split('\n')[0], '🏅 Marathon day \u00b7 Tata Mumbai Marathon');
   assertEquals(block.includes('0 days'), false);
 });
 
@@ -294,7 +294,7 @@ Deno.test('the quotes under a run are short, on the subject, and from the bank',
   assert(marked.length >= 25, `only ${marked.length}`);
   for (const q of marked) { assert(q.t.length <= 90, q.t); assert(q.a && q.s, q.t); }
   const block = roadBlock({ days: null, raceName: null, distance: '2 runs this month', streak: null }, { t: '"Already quoted"', a: 'Someone' });
-  assertEquals(block.split('\n')[0], '\u201cAlready quoted\u201d \u2014 Someone');
+  assertEquals(block.split('\n')[1], '💬 \u201cAlready quoted\u201d \u2014 Someone');
 });
 
 Deno.test('a runner is not given a quote he has already had', () => {
@@ -355,9 +355,9 @@ Deno.test('a ride block: moment or quote, the month with its climbing, the strea
   const days = ['2027-01-08T01:00:00Z', '2027-01-09T01:00:00Z', '2027-01-10T01:00:00Z'];
   assertEquals(rideStreakStat(days, now), '3 days riding in a row');
   assertEquals(rideBlock({ moment: 'Century ride', month, streak: null }, { t: 'Unused', a: 'X' }),
-    `Century ride\n${month}\nPowered by RunCal.link`);
+    `🏅 Century ride\n🚴 ${month}\n${CREDIT}`);
   assertEquals(rideBlock({ moment: null, month, streak: '3 weeks of riding unbroken' }, { t: 'Ride on.', a: 'Someone' }),
-    `\u201cRide on.\u201d \u2014 Someone\n${month}\n3 weeks of riding unbroken\nPowered by RunCal.link`);
+    `🚴 ${month}\n🔥 3 weeks of riding unbroken\n💬 \u201cRide on.\u201d \u2014 Someone\n${CREDIT}`);
 });
 
 Deno.test('a ride earns a moment only from real numbers', () => {
@@ -373,7 +373,38 @@ Deno.test('a walk block is one plain line and the credit', () => {
   const week = walkWeekStat(dates, [4000, 5200, 5000], now);
   assertEquals(week, '3rd walk this week · 14.2 km walked this month');
   assertEquals(walkStreakStat(dates, now), '3 days in a row');
-  assertEquals(walkBlock({ week, streak: '3 days in a row' }), `${week} · 3 days in a row\nPowered by RunCal.link`);
+  assertEquals(walkBlock({ week, streak: '3 days in a row' }), `🚶 ${week} · 3 days in a row\n${CREDIT}`);
   assertEquals(walkWeekStat(['2027-01-13T01:00:00Z'], [3000], now).split(' ')[0], '1st');
   assertEquals(walkWeekStat(Array(11).fill('2027-01-13T01:00:00Z'), [3000], now).split(' ')[0], '11th');
+});
+
+import { hasOurBlock } from './strava.ts';
+import { isDefaultName, momentTitle } from './moments.ts';
+
+Deno.test('ours sits one blank line under other text, and refreshing keeps it there', () => {
+  const coros = '60 Training Load\n-- from COROS';
+  const block = roadBlock({ days: null, raceName: null, distance: '2 runs of 10K this month', streak: '25 weeks unbroken' }, null);
+  const once = withRoadBlock(coros, block, null);
+  assertEquals(once, `${coros}\n\n${block}`);
+  assertEquals(withRoadBlock(once, block, block), once);
+  assertEquals(withRoadBlock('', block, null), block);
+  assertEquals(withRoadBlock("Easy.\n", block, null), `Easy.\n\n${block}`); // his trailing newline already makes the gap
+  // A block written glued on, before the marks, is replaced and given its gap.
+  const old = '2 runs of 10K this month\nPowered by RunCal.link';
+  assert(hasOurBlock(`${coros}\n${old}`));
+  const mended = withRoadBlock(`${coros}\n${old}`, block, old);
+  assertEquals(mended, `${coros}\n\n${block}`);
+  assertEquals(withRoadBlock(mended, block, block), mended);
+});
+
+Deno.test('a moment names the activity only while the name is still Strava\'s own', () => {
+  assert(isDefaultName('Morning Run'));
+  assert(isDefaultName('Lunch Gravel Ride'));
+  assert(isDefaultName('Evening Walk'));
+  assert(!isDefaultName('Evening run with the club'));
+  assert(!isDefaultName('Pune long run'));
+  assertEquals(momentTitle('Century ride', 'Morning Ride', null), 'Century ride');
+  assertEquals(momentTitle('Century ride', 'Sinhagad climb', null), null);
+  assertEquals(momentTitle('Century ride', 'Century ride', 'Century ride'), 'Century ride'); // ours, kept up to date
+  assertEquals(momentTitle(null, 'Morning Ride', null), null);
 });

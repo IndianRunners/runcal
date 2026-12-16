@@ -130,14 +130,16 @@ export default function Privacy() {
         <ul>
           <li>
             A block appended to the end of a new run&rsquo;s description: a running quote, a line of your own
-            numbers, and &ldquo;Powered by RunCal.link&rdquo;. Your own text is never changed or reordered.
+            numbers, and &ldquo;RunCal.link&rdquo;. Your own text is never changed or reordered.
             An activity is never given a second copy.
           </li>
           <li>
             On the date of a race you have said you are going to, the activity may be named after the race,
             for example &ldquo;Tata Mumbai Marathon &middot; 42.2K&rdquo;, and tagged Competition. This
             happens once. If you rename the activity afterwards, RunCal treats the name as yours and never
-            changes it again.
+            changes it again. In the same way, a run or ride that still has Strava&rsquo;s own name, such as
+            &ldquo;Morning Run&rdquo;, may be named after a moment, such as &ldquo;Century ride&rdquo;. A name
+            you wrote yourself is never replaced.
           </li>
           <li>
             The tags For a cause and Competition, only on the activities where you tick those boxes yourself.

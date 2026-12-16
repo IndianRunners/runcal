@@ -97,8 +97,13 @@ export async function pullActivities(accessToken: string, perPage = 30): Promise
 
 // The block we own in a runner's activity description. Append once, and after
 // that replace only our own lines in place: nothing he wrote is ever moved,
-// reordered or rewritten. Plain text, because that is all Strava stores.
-export const CREDIT = 'Powered by RunCal.link';
+// reordered or rewritten. Plain text, because that is all Strava stores: one
+// small mark leads each line, so the block reads at a glance.
+export const CREDIT = '↳ RunCal.link';
+// Blocks written before the marks carried this credit; they count as ours too.
+export const hasOurBlock = (text: string) => text.includes(CREDIT) || text.includes('Powered by RunCal.link');
+const MARK = { run: '🏃', ride: '🚴', walk: '🚶', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬' } as const;
+const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
 const MAX_BLOCK = 400;
@@ -132,21 +137,19 @@ export type RoadBlockInput = {
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
 };
 
-// Two lines with a race, three without, and never a half-written block: the
-// streak simply drops out when there is not one worth stating.
+// The numbers lead; a race ahead adds the countdown, no race adds one short
+// quote. Never a half-written block: the streak drops out when there is not
+// one worth stating.
 export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
-  const numbers = [input.distance, input.streak].filter(Boolean).join(' · ');
   const lines: string[] = [];
-  if (input.moment) lines.push(input.moment);
+  if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
+  lines.push(`${MARK.run} ${[input.distance, input.streak].filter(Boolean).join(' · ')}`);
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
-    const counting = input.days > 0 && input.countdown !== false;
-    // The countdown stands on its own line: one thought to a line reads clean.
-    if (counting) lines.push(`${plural(input.days, 'day', 'days')} to ${input.raceName}`);
-    lines.push(numbers);
+    if (input.days > 0 && input.countdown !== false) lines.push(`${MARK.countdown} ${plural(input.days, 'day', 'days')} to ${input.raceName}`);
   } else {
-    if (quote?.t && quote?.a) lines.push(`“${quote.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${quote.a}`);
-    lines.push(numbers);
+    const q = quoteLine(quote);
+    if (q) lines.push(q);
   }
   lines.push(CREDIT);
   return lines.join('\n');
@@ -164,23 +167,20 @@ export function withRoadBlock(description: string, block: string, previous: stri
     }
   }
   const blockLines = block.split('\n');
-  const out = at >= 0
-    ? [...lines.slice(0, at), ...blockLines, ...lines.slice(at + prev.length)]
-    : [...lines, ...blockLines];
-  let text = out.join('\n');
+  // One blank line between ours and the text above it (his, or another app's).
+  // Also mends blocks written glued on before; the next refresh finds it blank.
+  const head = at >= 0 ? lines.slice(0, at) : lines;
+  const tail = at >= 0 ? lines.slice(at + prev.length) : [];
+  const gap = head.length && head[head.length - 1].trim() !== '' ? [''] : [];
+  const build = (ours: string[]) => [...head, ...(ours.length ? gap : []), ...ours, ...tail].join('\n');
+  let text = build(blockLines);
   if (text.length <= MAX_DESCRIPTION) return text;
   // Over the limit: shorten our own block, never his text.
   let trimmed = blockLines;
   while (trimmed.length > 1 && trimmed.join('\n').length > MAX_BLOCK) trimmed = trimmed.slice(0, -1);
-  const shortened = at >= 0
-    ? [...lines.slice(0, at), ...trimmed, ...lines.slice(at + prev.length)]
-    : [...lines, ...trimmed];
-  text = shortened.join('\n');
+  text = build(trimmed);
   if (text.length <= MAX_DESCRIPTION) return text;
-  const cut = trimmed.length ? trimmed.slice(0, -1) : [];
-  return (at >= 0
-    ? [...lines.slice(0, at), ...cut, ...lines.slice(at + prev.length)]
-    : [...lines, ...cut]).join('\n');
+  return build(trimmed.slice(0, -1));
 }
 
 // Three kinds, each counted only against its own: a ride never makes a run
@@ -201,17 +201,17 @@ export const isRun = (a: Activity) => kindOf(a) === 'run';
 // riding has gone on. One short quote when nothing else is worth a line.
 export function rideBlock(input: { moment: string | null; month: string; streak: string | null }, quote: Quote | null): string {
   const lines: string[] = [];
-  if (input.moment) lines.push(input.moment);
-  else if (quote?.t && quote?.a) lines.push(`“${quote.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${quote.a}`);
-  lines.push(input.month);
-  if (input.streak) lines.push(input.streak);
+  if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
+  lines.push(`${MARK.ride} ${input.month}`);
+  if (input.streak) lines.push(`${MARK.streak} ${input.streak}`);
+  if (!input.moment) { const q = quoteLine(quote); if (q) lines.push(q); }
   lines.push(CREDIT);
   return lines.join('\n');
 }
 
 // A walk: plain and quiet. The walk's place in the week and the month, nothing more.
 export function walkBlock(input: { week: string; streak: string | null }): string {
-  return [[input.week, input.streak].filter(Boolean).join(' · '), CREDIT].join('\n');
+  return [`${MARK.walk} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, CREDIT].join('\n');
 }
 
 export function toRow(userId: string, a: Activity) {

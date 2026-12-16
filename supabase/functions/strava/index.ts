@@ -5,10 +5,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
-  roadBlock, withRoadBlock, pickQuote, CREDIT,
+  roadBlock, withRoadBlock, pickQuote, hasOurBlock,
 } from './strava.ts';
 import { distanceStat, streakStat, startOfMonth, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, momentTitle, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -108,7 +108,9 @@ const QUOTE_BANK = (quotesCore as Array<{ t: string; a: string; c?: string; m?: 
   .map((q) => ({ t: q.t, a: q.a }))
   // Plus short quotes about effort taken from openly licensed collections
   // (see QUOTES.md), so two runners, or two runs, rarely carry the same one.
-  .concat((quotesOpen as Array<{ t: string; a: string }>).filter((q) => q?.t && q?.a));
+  .concat((quotesOpen as Array<{ t: string; a: string }>).filter((q) => q?.t && q?.a))
+  // One line on a phone, two at most: a long quote would take over the post.
+  .filter((q) => q.t.length + q.a.length <= 90);
 
 // The quotes this runner has already had, so he is not given one twice.
 async function usedQuotes(userId: string): Promise<Set<string>> {
@@ -229,7 +231,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // Store it before counting, so the numbers include it and the line we
     // write has a row to be remembered on.
     await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
-    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access);
+    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, Boolean(conn.race_title_opt_in));
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined, or his longest since signing up.
@@ -267,10 +269,19 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       ? { t: row.road_quote, a: row.road_author }
       : pickQuote(QUOTE_BANK, activityId, await usedQuotes(conn.user_id));
 
+    // The name first: a moment that becomes the name is not repeated below it.
+    const name = String(act.name ?? '');
+    const raceName = raceTitle(act.start_date ?? '', going);
+    const wanted = raceName ?? momentTitle(moment, name, row?.title_line ?? null);
+    const call = conn.race_title_opt_in
+      ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked))
+      : 'leave';
+    const titled = !raceName && wanted !== null && (call === 'write' || name === wanted);
+
     const block = roadBlock({
       days: race ? daysUntil(race.date) : null,
       raceName: race?.name ?? null,
-      moment,
+      moment: titled ? null : moment,
       countdown: race ? isMilestone(daysUntil(race.date)) : false,
       distance: distanceStat(distances),
       streak: streakStat(dates),
@@ -281,7 +292,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
     const before = String(act.description ?? '');
     let blockSay: string;
-    if (!row?.road_line && before.includes(CREDIT)) {
+    if (!row?.road_line && hasOurBlock(before)) {
       // Ours is already there and we have no record of writing it: a repeated
       // event must not add a second copy.
       blockSay = 'the block was already there and unrecorded';
@@ -291,14 +302,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       else { patch.description = next; blockSay = 'wrote the block'; }
     }
 
-    const wanted = raceTitle(act.start_date ?? '', going);
-    const name = String(act.name ?? '');
-    const call = conn.race_title_opt_in
-      ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked))
-      : 'leave';
     let titleSay: string;
-    if (!wanted) titleSay = 'no race on that date, name left alone';
-    else if (!conn.race_title_opt_in) titleSay = 'his race-day switch is off, name left alone';
+    if (!wanted) titleSay = 'no race or moment for the name, left alone';
+    else if (!conn.race_title_opt_in) titleSay = 'his name switch is off, name left alone';
     else if (call === 'lock') {
       titleSay = 'he renamed ours, locking it for good';
       await db.from('strava_activities').update({ title_locked: true })
@@ -306,8 +312,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     } else if (call === 'leave') titleSay = 'the name is already what it should be';
     else {
       patch.name = wanted;
-      patch.tags = { Competition: true };
-      titleSay = `named it ${wanted} and tagged it Competition`;
+      if (raceName) patch.tags = { Competition: true };
+      titleSay = raceName ? `named it ${wanted} and tagged it Competition` : `named it ${wanted}`;
     }
 
     if (!Object.keys(patch).length) return `${blockSay}; ${titleSay}`;
@@ -323,7 +329,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       remember.road_quote = quote?.t ?? null;
       remember.road_author = quote?.a ?? null;
     }
-    if (patch.name) { remember.title_line = patch.name; remember.tags_set = ['Competition']; }
+    if (patch.name) { remember.title_line = patch.name; if (patch.tags) remember.tags_set = ['Competition']; }
     await db.from('strava_activities').update(remember)
       .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
     return `${blockSay}; ${titleSay}`;
@@ -332,43 +338,56 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
 // A ride or a walk: its own block, counted only against its own kind. No race
 // name, no countdown and no Competition tag: those belong to runs.
-async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string): Promise<string> {
+async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, namesOn: boolean): Promise<string> {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
   const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m')
     .eq('user_id', userId).in('sport_type', SPORTS[kind]).gte('started_at', since);
   const rows = (acts ?? []) as Array<{ strava_activity_id: number; started_at: string; distance_m: number; elevation_m: number | null }>;
   const month = rows.filter((a) => Date.parse(a.started_at) >= startOfMonth());
   const dates = rows.map((a) => a.started_at);
-  const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line')
+  const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line, title_line, title_locked')
     .eq('user_id', userId).eq('strava_activity_id', act.id).maybeSingle();
 
   let block: string;
+  const patch: Record<string, unknown> = {};
   let quote: { t: string; a: string } | null = null;
   if (kind === 'ride') {
     const ride = matchRun(act.start_date, await groupRuns(userId, true));
     const earlier = month.filter((a) => a.strava_activity_id !== act.id && Date.parse(a.started_at) < Date.parse(act.start_date)).map((a) => Number(a.distance_m || 0));
     const moment = ride ? groupRunLine(ride, (ride as any).host_id === userId) : rideMoment(Number(act.distance || 0), earlier);
+    // A ride's moment becomes its name while the name is still Strava's own.
+    const name = String(act.name ?? '');
+    const wanted = momentTitle(moment, name, row?.title_line ?? null);
+    const call = namesOn ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked)) : 'leave';
+    if (call === 'write') patch.name = wanted;
+    if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
+    const titled = wanted !== null && (call === 'write' || name === wanted);
     if (!moment) {
       quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(QUOTE_BANK, act.id, await usedQuotes(userId));
     }
-    block = rideBlock({ moment, month: rideMonthStat(month), streak: rideStreakStat(dates) }, quote);
+    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates) }, quote);
   } else {
     block = walkBlock({ week: walkWeekStat(dates, month.map((a) => Number(a.distance_m || 0))), streak: walkStreakStat(dates) });
   }
 
   const before = String(act.description ?? '');
-  if (!row?.road_line && before.includes(CREDIT)) return `${kind}: the block was already there and unrecorded`;
-  const next = withRoadBlock(before, block, row?.road_line ?? null);
-  if (next === before) return `${kind}: the block was already right`;
+  const unrecorded = !row?.road_line && hasOurBlock(before);
+  if (!unrecorded) {
+    const next = withRoadBlock(before, block, row?.road_line ?? null);
+    if (next !== before) patch.description = next;
+  }
+  if (!Object.keys(patch).length) return `${kind}: ${unrecorded ? 'the block was already there and unrecorded' : 'the block was already right'}`;
   const put = await fetch(new URL(`/api/v3/activities/${act.id}`, API_BASE()), {
     method: 'PUT',
     headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ description: next }),
+    body: JSON.stringify(patch),
   });
   if (!put.ok) return `strava said ${put.status} on the ${kind} write`;
-  await db.from('strava_activities').update({ road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null })
-    .eq('user_id', userId).eq('strava_activity_id', act.id);
-  return `${kind}: wrote the block`;
+  const remember: Record<string, unknown> = {};
+  if (patch.description) Object.assign(remember, { road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null });
+  if (patch.name) remember.title_line = patch.name;
+  await db.from('strava_activities').update(remember).eq('user_id', userId).eq('strava_activity_id', act.id);
+  return `${kind}: wrote ${[patch.description && 'the block', patch.name && `the name ${patch.name}`].filter(Boolean).join(' and ')}`;
 }
 
 // The signed-in runner, from their own JWT. Never from a parameter.
