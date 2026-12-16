@@ -4,27 +4,300 @@ export const metadata = {
   alternates: { canonical: '/privacy/' },
 };
 
+const CONTACT = 'hello@aakashkamdi.com';
+
 export default function Privacy() {
   return (
     <main className="page page-narrow">
-      <header className="page-head"><h1>Privacy</h1><p>RunCal asks for as little as it can and keeps it in one place.</p></header>
+      <header className="page-head">
+        <h1>Privacy</h1>
+        <p>What RunCal keeps, why, and how to get rid of it. Last updated 16 December 2026.</p>
+      </header>
+
       <section className="card card-pad prose">
-        <h2>If you only browse</h2>
-        <p>Nothing about you reaches our server. The city you pick stays in this browser. A race page asks Open-Meteo for the weather at the race city; that request carries the city’s coordinates, not yours.</p>
-        <h2>If you sign in</h2>
-        <p>Your email address, and the name and picture Google shares if you sign in with Google, are held by our authentication provider (Supabase, in Mumbai) to keep you signed in and to send the reminders you ask for.</p>
-        <h2>What you add</h2>
+        <p>
+          RunCal is a race calendar for runners in India, at runcal.link. It is run by Aakash Kamdi, one
+          person, not a company. This page says exactly what RunCal keeps, why, who else sees it, and how to
+          get rid of it. If anything here is unclear, write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a> and
+          you will get a straight answer.
+        </p>
+
+        <h2>The short version</h2>
         <ul>
-          <li><b>Races you follow.</b> Visible only to you. We email you about them and nothing else.</li>
-          <li><b>Races you are going to.</b> Your city is added to a public count. Your name is never shown next to a race.</li>
-          <li><b>Your profile.</b> Private unless you make it public on your account page.</li>
-          <li><b>Your page.</b> If you choose a page name, anyone with the link sees your name, city, the races you are going to and your open runs. Clear the name and the page is gone.</li>
-          <li><b>Races you submit or claim.</b> Seen by you and the person who reviews them.</li>
+          <li>RunCal does not sell your data. It never has and it never will.</li>
+          <li>No advertising, no ad networks, no tracking pixels, no data brokers, no analytics scripts.</li>
+          <li>Your Strava data is used for you and shown only to you. No other runner can see your runs.</li>
+          <li>
+            You can delete your account and everything in it from your account page, and it is deleted
+            straight away.
+          </li>
         </ul>
-        <h2>What we do not do</h2>
-        <p>No advertising, no tracking pixels, no selling or sharing data beyond the services that run the site (Vercel, Supabase) and send email (Resend).</p>
-        <h2>Deleting it</h2>
-        <p>Every reminder has a one-click unsubscribe link. Delete account on your account page removes your profile, follows, RSVPs and submissions straight away.</p>
+
+        <h2>If you only browse</h2>
+        <p>
+          Nothing about you is sent to RunCal. The pages are plain files served from a content delivery
+          network, so there is no account, no cookie and no script watching what you read.
+        </p>
+        <p>Three small things stay in your own browser, and only there:</p>
+        <ul>
+          <li>the city you last picked</li>
+          <li>your pace setting on a race page</li>
+          <li>a draft of a run you started typing</li>
+        </ul>
+        <p>Clear your browser storage and they are gone. RunCal does not read them back on a server.</p>
+        <p>Two other requests leave your browser while you browse:</p>
+        <ul>
+          <li>
+            A race page asks Open-Meteo, a free weather service, for the forecast at the race city. It
+            receives the city&rsquo;s coordinates, not yours.
+          </li>
+          <li>Fonts are served from RunCal&rsquo;s own files, so no font service sees your visit.</li>
+        </ul>
+        <p>
+          Like every website, the host that serves the pages keeps standard request logs for a short time.
+          Those logs contain the sort of thing any web server records, such as the page requested and the
+          network address it came from. RunCal does not use them to build a profile of anyone.
+        </p>
+
+        <h2>If you sign in</h2>
+        <p>
+          You can sign in with a link sent to your email, with Google, or with Strava. Whichever you choose,
+          RunCal keeps:
+        </p>
+        <ul>
+          <li>
+            <b>Your email address.</b> It is how you sign in and how reminders reach you.
+          </li>
+          <li>
+            <b>Your name and city.</b> Taken from Google or Strava if you sign in that way, or typed by you.
+            You can change them, or leave them empty.
+          </li>
+          <li>
+            <b>Races you follow.</b> Visible only to you. RunCal emails you before their entries open and
+            close.
+          </li>
+          <li>
+            <b>Races you are going to.</b> RunCal adds your city to a public count, so other runners can see
+            how many people are going and from where. Your name is never shown next to a race.
+          </li>
+          <li>
+            <b>Runs you host.</b> Public if you make them public, private if you keep them private. If you
+            make one public, other runners see the title, time, place and notes you wrote.
+          </li>
+          <li>
+            <b>Runs you joined.</b> Recorded so the host can see who is coming.
+          </li>
+          <li>
+            <b>Races you submit or claim.</b> Seen by you and by the person who reviews it.
+          </li>
+          <li>
+            <b>A calendar token.</b> If you use the private calendar feed, this token is the secret in its
+            address. Anyone with the link can read your feed, so keep it to yourself.
+          </li>
+          <li>
+            <b>A record of reminders sent to you.</b> So you are not emailed twice for the same race.
+          </li>
+        </ul>
+        <p>
+          Your profile is private unless you choose to publish it. If you choose a page name, anyone with the
+          link sees the page: your name, your city, the races you are going to and the public runs you host.
+          Remove the page name and the page stops existing.
+        </p>
+
+        <h2>Strava</h2>
+        <p>
+          Connecting Strava is optional. If you connect it, RunCal asks Strava for three permissions:
+        </p>
+        <ul>
+          <li>
+            <b>read</b>, to know who you are
+          </li>
+          <li>
+            <b>activity:read_all</b>, to read your activities, including private ones
+          </li>
+          <li>
+            <b>activity:write</b>, to add a few lines to your own activities
+          </li>
+        </ul>
+        <p>
+          <b>What RunCal reads.</b> Your Strava name and city, and your runs: name, date, distance, moving
+          time, splits and the route line. These are stored in your own rows in the database. The database
+          enforces that only you can read them. No other runner, and no public page, can see your Strava
+          data. RunCal shows you your own recent runs and a road to this race view built from them.
+        </p>
+        <p>
+          <b>What RunCal writes.</b> Only on your own activities, and only these three things:
+        </p>
+        <ul>
+          <li>
+            A block appended to the end of a new run&rsquo;s description: a running quote, a line of your own
+            numbers, and &ldquo;Powered by RunCal.link&rdquo;. Your own text is never changed or reordered.
+            An activity is never given a second copy.
+          </li>
+          <li>
+            On the date of a race you have said you are going to, the activity may be named after the race,
+            for example &ldquo;Tata Mumbai Marathon &middot; 42.2K&rdquo;, and tagged Competition. This
+            happens once. If you rename the activity afterwards, RunCal treats the name as yours and never
+            changes it again.
+          </li>
+          <li>
+            The tags For a cause and Competition, only on the activities where you tick those boxes yourself.
+            RunCal does not guess a tag from what a run looks like.
+          </li>
+        </ul>
+        <p>
+          Both the description block and the race day name have a switch on your account page. They are on
+          when you connect, they are shown to you before you connect, and turning one off stops all future
+          writes of that kind. Turning a switch off never removes what is already written.
+        </p>
+        <p>
+          Disconnecting Strava deletes the stored Strava tokens, the cached runs and the connection from
+          RunCal, and tells Strava to revoke RunCal&rsquo;s access. Deleting your RunCal account does the same
+          before it deletes the account.
+        </p>
+        <p>
+          RunCal does not post to Strava on your behalf, does not follow anyone, does not give kudos, does not
+          upload media, and does not read your Strava messages or profile beyond name and city.
+        </p>
+
+        <h2>What RunCal never does</h2>
+        <ul>
+          <li>
+            It does not sell your data, and it does not share it with advertisers, ad networks, data brokers,
+            insurers, employers or anyone else who wants to buy it.
+          </li>
+          <li>It does not run advertising or ad retargeting.</li>
+          <li>It does not use analytics or tracking scripts, its own or anyone else&rsquo;s.</li>
+          <li>It does not build advertising profiles, and it does not track you across other websites.</li>
+          <li>It does not show one runner&rsquo;s Strava data to another runner, or on any public page.</li>
+          <li>It does not put your name next to a race you are going to.</li>
+        </ul>
+
+        <h2>Who else processes your data</h2>
+        <p>RunCal runs on a small number of services. Each sees only what it needs to do its job.</p>
+        <ul>
+          <li>
+            <b>Vercel</b> serves the website. It sees the request, as any web host does.
+          </li>
+          <li>
+            <b>Supabase</b> hosts the database, the sign-in system and the small server functions. The
+            database is in Mumbai, India (AWS ap-south-1). It holds everything described above.
+          </li>
+          <li>
+            <b>Resend</b> delivers the reminder emails. It sees the address the email goes to and what the
+            email says.
+          </li>
+          <li>
+            <b>Google</b> is involved only if you choose to sign in with Google. Google then knows you signed
+            in to runcal.link, as it would for any site.
+          </li>
+          <li>
+            <b>Strava</b> is involved only if you connect it, under the permissions above.
+          </li>
+          <li>
+            <b>Open-Meteo</b> receives the coordinates of a race city when a race page asks for the weather. It
+            never receives anything about you.
+          </li>
+          <li>
+            <b>Bing and Yandex</b>, through IndexNow, are told the addresses of public pages when the site is
+            rebuilt, so new races get indexed. They receive page addresses only, never anything about a
+            person.
+          </li>
+          <li>
+            <b>Cloudflare</b> holds the domain records for runcal.link. It does not see your use of the site.
+          </li>
+        </ul>
+        <p>No other company receives your data. There are no other integrations, plugins or scripts.</p>
+
+        <h2>How long things are kept</h2>
+        <ul>
+          <li>
+            <b>Your account and what you add</b>: until you delete your account.
+          </li>
+          <li>
+            <b>Your Strava data</b>: until you disconnect Strava or delete your account.
+          </li>
+          <li>
+            <b>The Strava event log</b>: RunCal keeps a record of the events Strava sends, to explain what
+            happened to a write, for 30 days. It is then deleted automatically.
+          </li>
+          <li>
+            <b>Reminder records</b>: kept so you are not emailed twice, until you delete your account.
+          </li>
+          <li>
+            <b>Server and database logs</b>: kept briefly by Vercel and Supabase under their own policies, then
+            discarded.
+          </li>
+        </ul>
+
+        <h2>Your choices and your rights</h2>
+        <ul>
+          <li>
+            <b>See what is stored.</b> Your account page shows your profile, the races you follow, the races
+            you are going to and your Strava connection.
+          </li>
+          <li>
+            <b>Correct it.</b> Change your name, city, page name and race choices yourself at any time.
+          </li>
+          <li>
+            <b>Export it.</b> Your private calendar feed puts every run you host or have joined into any
+            calendar app, and the races you follow and the races you are going to are all on your account
+            page. RunCal does not yet have a one-click export of everything. If you want a copy of all your
+            data, write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a> and it will be sent to you.
+          </li>
+          <li>
+            <b>Delete it.</b> Delete account on your account page revokes RunCal&rsquo;s Strava access and
+            deletes your profile, your follows, your race choices, your hosted runs, your submissions, your
+            calendar token, your reminders, your Strava connection, your stored tokens and your cached Strava
+            activities. It happens immediately, not after thirty days.
+          </li>
+          <li>
+            <b>Unsubscribe from email.</b> Every reminder email has a one-click unsubscribe link, and
+            unfollowing a race stops its reminders. You do not have to delete anything to stop the emails.
+          </li>
+          <li>
+            <b>Ask a question.</b> Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. You will get a reply
+            from the person who runs the site.
+          </li>
+        </ul>
+
+        <h2>Security, in plain terms</h2>
+        <ul>
+          <li>
+            The site is served over HTTPS, so what passes between your browser and RunCal is encrypted.
+          </li>
+          <li>RunCal has no passwords to lose. You sign in with a link, with Google, or with Strava.</li>
+          <li>
+            The database enforces who can read what, row by row. Your Strava data can only be read by your own
+            signed-in account.
+          </li>
+          <li>Strava access tokens are stored on the server and are never sent to a browser.</li>
+          <li>Access to the database and the servers is limited to the one person who runs RunCal.</li>
+        </ul>
+        <p>
+          No system is perfect. If RunCal ever has a breach that affects your data, you will be told what
+          happened and what was affected, by email, as soon as it is known.
+        </p>
+
+        <h2>Children</h2>
+        <p>
+          RunCal is built for adults who run. It is not aimed at children and it does not knowingly keep
+          accounts for anyone under 13. If a child has signed up, write to{' '}
+          <a href={`mailto:${CONTACT}`}>{CONTACT}</a> and the account will be deleted.
+        </p>
+
+        <h2>Changes to this page</h2>
+        <p>
+          If this policy changes, the date at the top changes with it. If a change affects what is done with
+          data already stored, everyone with an account will be emailed about it before it takes effect.
+        </p>
+
+        <h2>Contact</h2>
+        <p>
+          <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+          <br />
+          RunCal is run by Aakash Kamdi, Pune, India.
+        </p>
       </section>
     </main>
   );
