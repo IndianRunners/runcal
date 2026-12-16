@@ -1,5 +1,6 @@
 // Runs against a stub, so the whole Strava path is testable before the real
 // client id and secret exist.   deno test supabase/functions/strava/
+import quotesOpenBank from './quotes-open.json' with { type: 'json' };
 import quotesBank from './quotes-core.json' with { type: 'json' };
 import { assert, assertEquals, assertRejects, assertStringIncludes } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import {
@@ -294,4 +295,24 @@ Deno.test('the quotes under a run are short, on the subject, and from the bank',
   for (const q of marked) { assert(q.t.length <= 90, q.t); assert(q.a && q.s, q.t); }
   const block = roadBlock({ days: null, raceName: null, distance: '2 runs this month', streak: null }, { t: '"Already quoted"', a: 'Someone' });
   assertEquals(block.split('\n')[0], '\u201cAlready quoted\u201d \u2014 Someone');
+});
+
+Deno.test('a runner is not given a quote he has already had', () => {
+  const first = pickQuote(QUOTES, 7)!;
+  const second = pickQuote(QUOTES, 7, new Set([first.t]))!;
+  assert(second.t !== first.t);
+  const third = pickQuote(QUOTES, 7, new Set([first.t, second.t]))!;
+  assert(third.t !== first.t && third.t !== second.t);
+  // All used: it may repeat, but it still answers.
+  assertEquals(pickQuote(QUOTES, 7, new Set(QUOTES.map((q) => q.t)))!.t, first.t);
+});
+
+Deno.test('the open quotes are short, attributed and distinct', () => {
+  const open = quotesOpenBank as Array<{ t: string; a: string }>;
+  assert(open.length >= 800, `only ${open.length}`);
+  assertEquals(new Set(open.map((q) => q.t)).size, open.length);
+  for (const q of open) { assert(q.t.length <= 80 && q.t.length >= 25, q.t); assert(q.a.length >= 4, q.t); }
+  const seen = new Set<string>();
+  for (let id = 20720307000; id < 20720307500; id += 1) seen.add(pickQuote(open, id)!.t);
+  assert(seen.size > 300, `only ${seen.size} distinct in 500 neighbouring activities`);
 });

@@ -106,10 +106,18 @@ export type Quote = { t: string; a: string };
 
 // One quote per activity, chosen from the activity id so it never re-rolls on a
 // later refresh.
-export function pickQuote(quotes: Quote[], seed: number): Quote | null {
+// `used` holds the quotes this runner has already had: the pick walks on from
+// its place to the next one he has not seen, and only repeats once he has had
+// them all.
+export function pickQuote(quotes: Quote[], seed: number, used: Set<string> = new Set()): Quote | null {
   if (!quotes.length) return null;
-  const i = Math.abs(Math.trunc(seed)) % quotes.length;
-  return quotes[i] ?? null;
+  // Spread neighbouring activity ids across the bank instead of walking it in order.
+  const start = Math.abs(Math.trunc(seed) * 2654435761 % 4294967291) % quotes.length;
+  for (let k = 0; k < quotes.length; k += 1) {
+    const q = quotes[(start + k) % quotes.length];
+    if (!used.has(q.t)) return q;
+  }
+  return quotes[start] ?? null;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
