@@ -50,7 +50,7 @@ export function titleDecision(
 // Strava's own name for an untouched activity ("Morning Run", "Lunch Gravel
 // Ride"). Only these may take a moment as their name: one he wrote never does.
 export const isDefaultName = (name: string) =>
-  /^(Morning|Lunch|Afternoon|Evening|Night) (Trail |Virtual |Gravel |Mountain Bike |E-Bike |E-Mountain Bike )?(Run|Ride|Walk|Hike)$/i.test(name.trim());
+  /^(Morning|Lunch|Afternoon|Evening|Night) (Trail |Virtual |Gravel |Mountain Bike |E-Bike |E-Mountain Bike )?(Run|Ride|Walk|Hike|Swim)$/i.test(name.trim());
 
 // The name a moment earns: the moment itself, while the name is still Strava's
 // default or the one we gave it before.
@@ -131,10 +131,12 @@ const FIRSTS = {
   run: [[50000, 'First ultra'], [42195, 'First marathon'], [21097.5, 'First half marathon'], [10000, 'First 10K']],
   ride: [[200000, 'First 200K ride'], [100000, 'First 100K ride'], [50000, 'First 50K ride']],
   walk: [] as Array<[number, string]>,
-} as Record<'run' | 'ride' | 'walk', Array<[number, string]>>;
+  // The swim legs of a full, a half and an Olympic triathlon.
+  swim: [[3800, 'First 3.8K swim'], [1900, 'First 1.9K swim'], [1500, 'First 1.5K swim']],
+} as Record<'run' | 'ride' | 'walk' | 'swim', Array<[number, string]>>;
 // The shortest distance that can be a first of this kind, so only those rows need reading.
-export const firstFloorM = (kind: 'run' | 'ride' | 'walk') => Math.min(Infinity, ...FIRSTS[kind].map(([m]) => m * 0.995));
-export function firstMoment(kind: 'run' | 'ride' | 'walk', distanceM: number, earlierM: number[]): string | null {
+export const firstFloorM = (kind: 'run' | 'ride' | 'walk' | 'swim') => Math.min(Infinity, ...FIRSTS[kind].map(([m]) => m * 0.995));
+export function firstMoment(kind: 'run' | 'ride' | 'walk' | 'swim', distanceM: number, earlierM: number[]): string | null {
   for (const [m, label] of FIRSTS[kind]) {
     const reach = m * 0.995;
     if (distanceM >= reach) return earlierM.some((e) => e >= reach) ? null : label;
@@ -157,7 +159,7 @@ const WHEN: Array<[number, string[]]> = [
 ];
 
 export type TitleFacts = {
-  kind: 'run' | 'ride' | 'walk'; hike?: boolean; distanceM: number; startedAt: string; elevationM?: number | null;
+  kind: 'run' | 'ride' | 'walk' | 'swim'; hike?: boolean; distanceM: number; startedAt: string; elevationM?: number | null;
   streakDays?: number | null; race?: { name: string; days: number } | null;
 };
 
@@ -181,6 +183,8 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
     : km >= 9.95 && km < 10.3 ? '10K' : km >= 4.95 && km < 5.3 ? '5K'
     : `${km < 10 ? km.toFixed(1).replace(/\.0$/, '') : Math.round(km)}K`;
   const noun = f.kind === 'walk' ? (f.hike ? 'hike' : 'walk') : f.kind;
+  // A swim reads in metres up to a kilometre: "800 m swim", then "1.5K swim".
+  if (f.kind === 'swim' && km < 1) return `${WEEKDAYS[local.getUTCDay()]} ${Math.round(f.distanceM / 50) * 50} m swim`;
   const whenSet = WHEN.find(([h]) => hour < h)![1];
   const when = whenSet[roll(whenSet.length, 1)];
   const day = DAYS[local.toISOString().slice(5, 10)] ?? WEEKDAYS[local.getUTCDay()];
@@ -205,4 +209,25 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
   else if (r && r.days >= 1 && r.days <= 14) name += ` · ${r.days === 1 ? 'race tomorrow' : `${r.days} days to ${r.name}`}`;
   else if (f.streakDays && f.streakDays >= 3) name += ` · day ${f.streakDays} of the streak`;
   return name.length > 80 ? name.slice(0, 80).replace(/\s+\S*$/, '') : name;
+}
+
+// A run that starts within half an hour of a ride ending is a brick; a run
+// before that ride too makes it a duathlon session. Only from what he recorded:
+// end times come from moving time, which is never longer than the real gap.
+export type Leg = { sport_type: string; started_at: string; moving_time_s: number | null; distance_m: number };
+const RIDES = ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'];
+const RUNS = ['Run', 'VirtualRun', 'TrailRun'];
+const fmtKm = (m: number, ride: boolean) => {
+  const km = m / 1000;
+  return ride || km >= 10 ? `${Math.round(km)}K` : `${km.toFixed(1).replace(/\.0$/, '')}K`;
+};
+export function brickLine(run: { started_at: string; distance_m: number }, earlier: Leg[], gapMs = 30 * 60000): string | null {
+  const ends = (l: Leg) => Date.parse(l.started_at) + Number(l.moving_time_s || 0) * 1000;
+  const right = (l: Leg, before: number) => { const g = before - ends(l); return g >= -2 * 60000 && g <= gapMs; };
+  const start = Date.parse(run.started_at);
+  const ride = earlier.filter((l) => RIDES.includes(l.sport_type) && right(l, start)).sort((a, b) => ends(b) - ends(a))[0];
+  if (!ride) return null;
+  const first = earlier.filter((l) => RUNS.includes(l.sport_type) && right(l, Date.parse(ride.started_at)))[0];
+  const legs = `${fmtKm(ride.distance_m, true)} ride → ${fmtKm(run.distance_m, false)} run`;
+  return first ? `Duathlon session · ${fmtKm(first.distance_m, false)} run → ${legs}` : `Brick · ${legs}`;
 }

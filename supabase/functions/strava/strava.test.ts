@@ -339,11 +339,11 @@ import { kindOf, rideBlock, walkBlock } from './strava.ts';
 import { rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
 import { rideMoment } from './moments.ts';
 
-Deno.test('runs, rides and walks are three kinds; everything else is none', () => {
+Deno.test('runs, rides, walks and swims are four kinds; everything else is none', () => {
   assertEquals(kindOf({ sport_type: 'TrailRun' }), 'run');
   assertEquals(kindOf({ sport_type: 'GravelRide' }), 'ride');
   assertEquals(kindOf({ type: 'Hike' }), 'walk');
-  assertEquals(kindOf({ sport_type: 'Swim' }), null);
+  assertEquals(kindOf({ sport_type: 'Swim' }), 'swim');
   assertEquals(kindOf({ sport_type: 'WeightTraining' }), null);
 });
 
@@ -528,4 +528,31 @@ Deno.test('a name from the day only replaces Strava\u2019s own, and never a mome
   assertEquals(nameFor(null, null, 'Morning Run', null, { race: false, moments: true }, 'Sunday 10K run'), 'Sunday 10K run');
   assertEquals(nameFor(null, null, 'Tempo with Ravi', null, { race: false, moments: true }, 'Sunday 10K run'), null);
   assertEquals(nameFor(null, 'First half marathon', 'Morning Run', null, { race: false, moments: true }, 'Sunday 21K run'), 'First half marathon');
+});
+
+import { brickLine } from './moments.ts';
+import { gearOf, walkBlock as walkOrSwim } from './strava.ts';
+import { walkWeekStat as weekStat, goalStat as goalOf } from './stats.ts';
+Deno.test('a run straight off the bike is a brick; a run before the ride too is a duathlon session', () => {
+  const ride = { sport_type: 'Ride', started_at: '2026-03-15T00:00:00Z', moving_time_s: 5400, distance_m: 40200 };
+  const run = { started_at: '2026-03-15T01:40:00Z', distance_m: 6000 }; // 10 min after the ride ends
+  assertEquals(brickLine(run, [ride]), 'Brick · 40K ride → 6K run');
+  assertEquals(brickLine({ ...run, started_at: '2026-03-15T02:30:00Z' }, [ride]), null); // an hour later: two sessions
+  const before = { sport_type: 'Run', started_at: '2026-03-14T23:25:00Z', moving_time_s: 1800, distance_m: 5000 };
+  assertEquals(brickLine(run, [before, ride]), 'Duathlon session · 5K run → 40K ride → 6K run');
+  assertEquals(brickLine(run, [{ ...ride, sport_type: 'Walk' }]), null);
+});
+
+Deno.test('swims count like walks, firsts at the triathlon swim distances, and gear is read as Strava counts it', () => {
+  assertEquals(firstMoment('swim', 1910, [1000, 1200]), 'First 1.9K swim');
+  assertEquals(firstMoment('swim', 1910, [1950]), null);
+  assertEquals(kindOf({ sport_type: 'Swim' }), 'swim');
+  const w = weekStat(['2026-03-16T01:00:00Z'], [1500, 2000], Date.parse('2026-03-16T02:00:00Z'), 'swim', 'swum');
+  assertEquals(w, '1st swim this week · 3.5 km swum this month');
+  assertStringIncludes(walkOrSwim({ week: w, streak: null }, 'swim'), '🏊 1st swim');
+  assertEquals(gearOf({ shoes: [{ id: 'g1', name: 'Pegasus 41', distance: 712345, retired: false }], bikes: [{ id: 'b2', name: 'Roadie', distance: 1000000 }] }),
+    [{ id: 'g1', name: 'Pegasus 41', kind: 'shoe', km: 712.3, retired: false }, { id: 'b2', name: 'Roadie', kind: 'bike', km: 1000, retired: false }]);
+  assertEquals(gearOf({}), []);
+  assertEquals(goalOf([{ started_at: '2026-03-16T01:00:00Z', distance_m: 1500, moving_time_s: 5400 }], { week_h: 6 }, 'swim', Date.parse('2026-03-16T02:00:00Z')), '1.5 of 6 h this week');
+  assertEquals(smartTitle({ kind: 'swim', distanceM: 800, startedAt: '2026-03-15T00:10:00Z' }, 1), 'Sunday 800 m swim');
 });

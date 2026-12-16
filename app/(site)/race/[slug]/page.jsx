@@ -85,6 +85,12 @@ export default async function RacePage({ params }) {
                 </a>
               ))}
             </h1>
+            {r.legs?.length > 0 && (
+              <p className="race-legs">
+                <b>{r.discipline[0].toUpperCase() + r.discipline.slice(1)}</b>
+                {r.legs.map((l, i) => <span key={i}>{{ swim: '🏊 Swim', bike: '🚴 Bike', run: '🏃 Run' }[l.sport]} {l.km} km</span>)}
+              </p>
+            )}
             <div className="race-meta">
               <span><Icon name="cal" />{longDate(e?.date || null)}</span>
               {e?.date && <DaysToGo date={e.date} />}

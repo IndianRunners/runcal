@@ -49,7 +49,9 @@ export function RaceRow({ r, buildDay, showCity = true, showCert = true }) {
           {!r.date && <span className="tba-note">Date to be announced</span>}
         </span>
       </div>
-      <Distances list={r.distances} />
+      {r.discipline && r.discipline !== 'run'
+        ? <span className="dists"><span className="dist multi">{r.discipline[0].toUpperCase() + r.discipline.slice(1)}</span></span>
+        : <Distances list={r.distances} />}
       <span className="row-reg"><RegBadge ed={r} buildDay={buildDay} quiet /></span>
       <span className="row-act"><FollowButton compact raceId={r.raceId} name={r.name} /></span>
     </div>

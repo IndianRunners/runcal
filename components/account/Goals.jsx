@@ -5,6 +5,7 @@ import { useSession } from '@/components/account/Session';
 import { weekly } from '@/components/runs/RoadToRace';
 import { pace } from '@/lib/runs';
 import { startOfIST } from '@/lib/dates';
+import Training from '@/components/account/Training';
 
 // The same three kinds the strava function counts. Rides and walks only show
 // once he has one this year or a goal for them: the page stays about running.
@@ -12,14 +13,16 @@ const SPORTS = [
   { k: 'run', name: 'Running', noun: 'runs', types: ['Run', 'VirtualRun', 'TrailRun'] },
   { k: 'ride', name: 'Riding', noun: 'rides', types: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'] },
   { k: 'walk', name: 'Walking', noun: 'walks', types: ['Walk', 'Hike'] },
+  { k: 'swim', name: 'Swimming', noun: 'swims', types: ['Swim'] },
 ];
-const FIELDS = [['week_km', 'Week'], ['month_km', 'Month'], ['quarter_km', 'Quarter'], ['year_km', 'Year'], ['week_count', 'Times a week']];
+const FIELDS = [['week_km', 'Week'], ['month_km', 'Month'], ['quarter_km', 'Quarter'], ['year_km', 'Year'], ['week_h', 'Hours a week'], ['week_count', 'Times a week']];
 const UNITS = ['week', 'month', 'quarter', 'year'];
 // Tap a number, no typing. A saved value that is not one of these still shows, picked.
 const PRESETS = {
-  run: { week_km: [10, 20, 30, 40, 50, 70], month_km: [50, 100, 150, 200, 300], quarter_km: [150, 300, 450, 600, 900], year_km: [500, 1000, 1500, 2000, 3000], week_count: [2, 3, 4, 5, 6] },
-  ride: { week_km: [50, 100, 150, 250, 400], month_km: [200, 400, 600, 1000, 1500], quarter_km: [600, 1200, 2000, 3000], year_km: [2000, 4000, 6000, 10000], week_count: [2, 3, 4, 5] },
-  walk: { week_km: [10, 20, 35, 50], month_km: [40, 80, 150, 250], quarter_km: [120, 250, 450, 750], year_km: [500, 1000, 1500, 2000], week_count: [3, 5, 7] },
+  run: { week_km: [10, 20, 30, 40, 50, 70], month_km: [50, 100, 150, 200, 300], quarter_km: [150, 300, 450, 600, 900], year_km: [500, 1000, 1500, 2000, 3000], week_h: [3, 4, 5, 6, 8], week_count: [2, 3, 4, 5, 6] },
+  ride: { week_km: [50, 100, 150, 250, 400], month_km: [200, 400, 600, 1000, 1500], quarter_km: [600, 1200, 2000, 3000], year_km: [2000, 4000, 6000, 10000], week_h: [3, 5, 8, 10, 12], week_count: [2, 3, 4, 5] },
+  walk: { week_km: [10, 20, 35, 50], month_km: [40, 80, 150, 250], quarter_km: [120, 250, 450, 750], year_km: [500, 1000, 1500, 2000], week_h: [2, 3, 5, 7], week_count: [3, 5, 7] },
+  swim: { week_km: [2, 4, 6, 8, 10], month_km: [8, 15, 25, 40], quarter_km: [25, 50, 75, 100], year_km: [100, 200, 300, 400], week_h: [1, 2, 3, 4, 5], week_count: [1, 2, 3, 4, 5] },
 };
 
 // Weeks run Monday to Sunday and months turn over at midnight in India, the
@@ -46,13 +49,15 @@ export default function Goals() {
   const [conn, setConn] = useState(undefined);
   const [acts, setActs] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [period, setPeriod] = useState({ run: 'month_km', ride: 'month_km', walk: 'week_km' });
+  const [period, setPeriod] = useState({ run: 'month_km', ride: 'month_km', walk: 'week_km', swim: 'week_km' });
+  const [unitOf, setUnitOf] = useState('km'); // the mileage table in km or hours
 
   const load = useCallback(async () => {
     if (!supabase || !user) { setConn(null); return; }
-    const from = new Date(Math.min(startOf('year'), startOf('week') - WEEKS * 7 * DAY)).toISOString();
+    // Four weeks more than the bars show: a week is judged against the four before it.
+    const from = new Date(Math.min(startOf('year'), startOf('week') - (WEEKS + 4) * 7 * DAY)).toISOString();
     const [c, a] = await Promise.all([
-      supabase.from('strava_connections').select('revoked, goals').maybeSingle(),
+      supabase.from('strava_connections').select('revoked, goals, prefs, scope, gear, gear_limits').maybeSingle(),
       supabase.from('strava_activities').select('sport_type, distance_m, moving_time_s, started_at').gte('started_at', from).limit(5000),
     ]);
     const live = c.data && !c.data.revoked ? c.data : null;
@@ -64,6 +69,7 @@ export default function Goals() {
 
   const of = (sport, unit) => acts.filter((a) => sport.types.includes(a.sport_type) && Date.parse(a.started_at) >= startOf(unit));
   const km = (rows) => rows.reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
+  const hours = (rows) => rows.reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
   const active = SPORTS.filter((s) => of(s, 'year').length);
 
   // One tap saves: the same number again clears it.
@@ -113,16 +119,22 @@ export default function Goals() {
         <p className="road-note muted">Your runs from Strava, one bar per week, this week on the right.</p>
       </section>
     )}
+    <Training acts={acts} conn={conn} setConn={setConn} />
     {active.length > 0 && (
       <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="miles-title">
         <h2 id="miles-title">Mileage</h2>
-        <p className="muted" style={{ margin: "4px 0 6px" }}>This week, month, quarter and year, in India time.</p>
+        <p className="muted" style={{ margin: '4px 0 6px' }}>This week, month, quarter and year, in India time.</p>
+        <div className="chips" role="radiogroup" aria-label="Show distance or time" style={{ marginBottom: 6 }}>
+          {[['km', 'Kilometres'], ['h', 'Hours']].map(([v, label]) => (
+            <button key={v} type="button" role="radio" aria-checked={unitOf === v} className={unitOf === v ? 'on' : ''} onClick={() => setUnitOf(v)}>{label}</button>
+          ))}
+        </div>
         <div className="tbl-wrap">
           <table className="miles">
             <thead><tr><td />{UNITS.map((u) => <th key={u} scope="col">{u[0].toUpperCase() + u.slice(1)}</th>)}</tr></thead>
             <tbody>
               {active.map((s) => (
-                <tr key={s.k}><th scope="row">{s.name}</th>{UNITS.map((u) => <td key={u}>{fmt(km(of(s, u)))} km</td>)}</tr>
+                <tr key={s.k}><th scope="row">{s.name}</th>{UNITS.map((u) => <td key={u}>{unitOf === 'km' ? `${fmt(km(of(s, u)))} km` : `${hours(of(s, u)).toFixed(1)} h`}</td>)}</tr>
               ))}
             </tbody>
           </table>
@@ -135,11 +147,12 @@ export default function Goals() {
       {SPORTS.map((s) => {
         const g = conn.goals?.[s.k] || {};
         const bars = FIELDS.filter(([f]) => g[f]).map(([f]) => {
-          const unit = f === 'week_count' ? 'week' : f.split('_')[0];
+          const unit = f === 'week_count' || f === 'week_h' ? 'week' : f.split('_')[0];
           const rows = of(s, unit);
-          const done = f === 'week_count' ? rows.length : km(rows);
-          const what = f === 'week_count' ? s.noun : 'km';
-          const text = done >= g[f] ? `${fmt(done)} ${what} this ${unit} · goal reached` : `${fmt(done)} of ${fmt(g[f])} ${what} this ${unit}`;
+          const done = f === 'week_count' ? rows.length : f === 'week_h' ? hours(rows) : km(rows);
+          const what = f === 'week_count' ? s.noun : f === 'week_h' ? 'h' : 'km';
+          const say = f === 'week_h' ? (n) => n.toFixed(1).replace(/\.0$/, '') : fmt;
+          const text = done >= g[f] ? `${say(done)} ${what} this ${unit} · goal reached` : `${say(done)} of ${fmt(g[f])} ${what} this ${unit}`;
           return { f, done, target: g[f], text };
         });
         const field = period[s.k];
@@ -153,10 +166,10 @@ export default function Goals() {
                   onClick={() => setPeriod({ ...period, [s.k]: f })}>{label}{g[f] ? ' •' : ''}</button>
               ))}
             </div>
-            <div className="chips" role="radiogroup" aria-label={`${s.name}, ${field === 'week_count' ? 'times a week' : `km a ${field.split('_')[0]}`}`}>
+            <div className="chips" role="radiogroup" aria-label={`${s.name}, ${field === 'week_count' ? 'times a week' : field === 'week_h' ? 'hours a week' : `km a ${field.split('_')[0]}`}`}>
               {options.map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={g[field] === v} className={g[field] === v ? 'on' : ''}
-                  disabled={busy} onClick={() => pick(s.k, field, v)}>{field === 'week_count' ? `${v}×` : `${fmt(v)} km`}</button>
+                  disabled={busy} onClick={() => pick(s.k, field, v)}>{field === 'week_count' ? `${v}×` : field === 'week_h' ? `${v} h` : `${fmt(v)} km`}</button>
               ))}
             </div>
             {bars.map((b) => (
@@ -168,7 +181,7 @@ export default function Goals() {
           </>
         );
         const summary = <>{s.name} <small className="muted">{year.length ? `${year.length} ${year.length === 1 ? s.noun.slice(0, -1) : s.noun} · ${fmt(km(year))} km this year` : 'nothing yet this year'}</small></>;
-        // Running is the page; rides and walks fold away until opened.
+        // Running is the page; rides, walks and swims fold away until opened.
         return s.k === 'run'
           ? <div key={s.k} className="goal-sport"><h3>{summary}</h3>{body}</div>
           : <details key={s.k} className="goal-sport" open={Object.keys(g).length > 0 || undefined}><summary>{summary}</summary>{body}</details>;

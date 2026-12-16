@@ -1,0 +1,274 @@
+'use client';
+// The account page's training cards: weeks by sport and effort, a race-pace
+// goal against his own runs, his shoes and bikes (only once he turns them on),
+// and intervals.icu if he links it. Every number is his own; nothing predicted.
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useSession } from '@/components/account/Session';
+import { startStrava, callFn } from '@/components/runs/Strava';
+import { pace } from '@/lib/runs';
+import { medDate, istDay, startOfIST } from '@/lib/dates';
+
+const DAY = 86400000, WEEK = 7 * DAY;
+const KINDS = [
+  { k: 'run', label: 'Run', mark: '🏃', types: ['Run', 'VirtualRun', 'TrailRun'] },
+  { k: 'ride', label: 'Bike', mark: '🚴', types: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'] },
+  { k: 'swim', label: 'Swim', mark: '🏊', types: ['Swim'] },
+];
+const kindOf = (t) => KINDS.find((k) => k.types.includes(t))?.k ?? null;
+const h1 = (n) => n.toFixed(1).replace(/\.0$/, '');
+
+// Each week's hours by sport, Monday to Sunday in India, oldest first.
+export function weeksOfHours(acts, weeks, now = Date.now()) {
+  const thisWeek = startOfIST('week', now);
+  const out = Array.from({ length: weeks }, (_, i) => ({ at: thisWeek - (weeks - 1 - i) * WEEK, run: 0, ride: 0, swim: 0 }));
+  for (const a of acts) {
+    const k = kindOf(a.sport_type);
+    const i = Math.floor((Date.parse(a.started_at) - out[0].at) / WEEK);
+    if (k && i >= 0 && i < weeks) out[i][k] += Number(a.moving_time_s || 0) / 3600;
+  }
+  return out.map((w) => ({ ...w, total: w.run + w.ride + w.swim }));
+}
+
+// A finished week against his own four before it: build at 110% or more,
+// lighter at 70% or less. Needs at least two of those four to have training.
+export function loadLabel(week, before) {
+  const had = before.filter((w) => w.total > 0);
+  if (had.length < 2) return null;
+  const avg = before.reduce((s, w) => s + w.total, 0) / before.length;
+  if (!(avg > 0)) return null;
+  const r = week.total / avg;
+  return r >= 1.1 ? 'build' : r <= 0.7 ? 'lighter' : 'steady';
+}
+
+// Race-pace goals: the pace each needs, worked out, never guessed.
+export const RACE_GOALS = [
+  { v: '5k25', label: 'Sub-25 5K', km: 5, s: 25 * 60 },
+  { v: '10k50', label: 'Sub-50 10K', km: 10, s: 50 * 60 },
+  { v: 'hm2', label: 'Sub-2 half', km: 21.0975, s: 2 * 3600 },
+  { v: 'm4', label: 'Sub-4 marathon', km: 42.195, s: 4 * 3600 },
+];
+// The slowest whole-second pace that still finishes under the time.
+export const neededPace = (g) => Math.ceil(g.s / g.km) - 1;
+
+async function savePrefs(user, conn, setConn, say, change) {
+  const prefs = { ...(conn.prefs || {}), ...change };
+  for (const [k, v] of Object.entries(change)) if (v === null) delete prefs[k];
+  setConn({ ...conn, prefs });
+  const { data, error } = await supabase.from('strava_connections').update({ prefs }).eq('user_id', user.id).select('user_id');
+  if (error || !data?.length) { setConn(conn); say(error ? 'Could not save that.' : 'Strava is no longer connected. Reload the page.'); return false; }
+  return true;
+}
+
+function TrainingWeeks({ acts }) {
+  const all = weeksOfHours(acts, 16);
+  const weeks = all.slice(-12);
+  if (!weeks.some((w) => w.total > 0)) return null;
+  const top = Math.max(0.5, ...weeks.map((w) => w.total));
+  const now = weeks[weeks.length - 1];
+  const used = KINDS.filter((k) => weeks.some((w) => w[k.k] > 0));
+  const label = (i) => (i === all.length - 1 ? null : loadLabel(all[i], all.slice(Math.max(0, i - 4), i)));
+  const last = label(all.length - 2);
+  return (
+    <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="weeks-title">
+      <h2 id="weeks-title">Training weeks</h2>
+      <p className="train-now">
+        This week so far: {used.map((k) => <span key={k.k}>{k.mark} {h1(now[k.k])} h</span>)}
+      </p>
+      <div className="road-bars train-bars" role="img" aria-label={`Hours each week by sport, last 12 weeks`}>
+        {weeks.map((w, j) => {
+          const i = all.length - weeks.length + j;
+          const l = label(i);
+          return (
+            <span key={w.at} className="road-bar" data-load={l || undefined}
+              title={`Week of ${medDate(istDay(new Date(w.at).toISOString()))}: ${h1(w.total)} h${l ? `, ${l} week` : ''}`}>
+              <span className="stack" style={{ height: `${Math.max(2, (w.total / top) * 100)}%` }}>
+                {w.total === 0 ? <i data-empty="1" style={{ height: '100%' }} /> : used.map((k) => w[k.k] > 0 && <i key={k.k} data-k={k.k} style={{ height: `${(w[k.k] / w.total) * 100}%` }} />)}
+              </span>
+            </span>
+          );
+        })}
+      </div>
+      <p className="road-note muted">
+        {used.length > 1 && <span className="train-key">{used.map((k) => <span key={k.k}><i data-k={k.k} />{k.label}</span>)}</span>}
+        Hours each week. A dot marks a build week (above your last four) or a lighter one (well under them).
+        {last && ` Last week was a ${last} week.`}
+      </p>
+    </section>
+  );
+}
+
+function RaceGoal({ acts, conn, setConn }) {
+  const { user, say } = useSession();
+  const goal = RACE_GOALS.find((g) => g.v === conn.prefs?.race_goal) || null;
+  const since = Date.now() - 42 * DAY;
+  // His runs of at least half the race distance in the last six weeks.
+  const runs = goal ? acts.filter((a) => KINDS[0].types.includes(a.sport_type) && Date.parse(a.started_at) >= since
+    && a.distance_m >= goal.km * 500 && a.moving_time_s > 0) : [];
+  const paces = runs.map((a) => a.moving_time_s / (a.distance_m / 1000)).filter((p) => p >= 150);
+  const avg = paces.length ? Math.round(paces.reduce((s, p) => s + p, 0) / paces.length) : null;
+  const best = paces.length ? Math.round(Math.min(...paces)) : null;
+  const need = goal ? neededPace(goal) : null;
+  return (
+    <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="race-goal-title">
+      <h2 id="race-goal-title">Race goal</h2>
+      <div className="chips" role="radiogroup" aria-label="Race goal" style={{ margin: '8px 0' }}>
+        {RACE_GOALS.map((g) => (
+          <button key={g.v} type="button" role="radio" aria-checked={goal?.v === g.v} className={goal?.v === g.v ? 'on' : ''}
+            onClick={() => savePrefs(user, conn, setConn, say, { race_goal: goal?.v === g.v ? null : g.v })}>{g.label}</button>
+        ))}
+      </div>
+      {goal ? (
+        <dl className="road-facts">
+          <div><dt>Needs</dt><dd>{pace(need)} /km</dd></div>
+          <div><dt>Your average</dt><dd>{avg ? `${pace(avg)} /km` : '—'}</dd></div>
+          <div><dt>Your fastest</dt><dd>{best ? `${pace(best)} /km` : '—'}</dd></div>
+        </dl>
+      ) : <p className="muted">Pick one to see the pace it needs next to your own.</p>}
+      {goal && <p className="road-note muted">{paces.length ? `From your ${paces.length} ${paces.length === 1 ? 'run' : 'runs'} of ${h1(goal.km / 2)} km or more in the last six weeks.` : `No runs of ${h1(goal.km / 2)} km or more in the last six weeks yet.`} Paces on the day differ; these are only your numbers.</p>}
+    </section>
+  );
+}
+
+const SHOE_LIMITS = [500, 600, 700, 800, 1000];
+function GearCard({ conn, setConn }) {
+  const { user, say } = useSession();
+  const [busy, setBusy] = useState(false);
+  const allowed = /(^|[ ,])profile:read_all([ ,]|$)/.test(conn.scope || '');
+  const on = conn.prefs?.gear === true;
+
+  const refresh = async () => {
+    try { const r = await callFn('gear'); setConn((c) => ({ ...c, gear: r.gear })); } catch (e) { say(e.message || 'Could not read your gear.'); }
+  };
+  const turnOn = async () => {
+    setBusy(true);
+    if (await savePrefs(user, conn, setConn, say, { gear: true })) {
+      if (allowed) await refresh();
+      else {
+        // Strava shows shoes and bikes only with one more permission: ask for it once.
+        try { const r = await startStrava('connect', { gear: '1' }); window.location.href = r.url; return; } catch (e) { say(e.message || 'Could not reach Strava.'); }
+      }
+    }
+    setBusy(false);
+  };
+  const limit = async (id, km) => {
+    const limits = { ...(conn.gear_limits || {}) };
+    if (limits[id] === km) delete limits[id]; else limits[id] = km;
+    setConn({ ...conn, gear_limits: limits });
+    const { data, error } = await supabase.from('strava_connections').update({ gear_limits: limits }).eq('user_id', user.id).select('user_id');
+    if (error || !data?.length) { setConn(conn); say('Could not save that limit.'); }
+  };
+
+  if (!on || !allowed) {
+    return (
+      <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="gear-title">
+        <h2 id="gear-title">Shoes and bikes</h2>
+        <p className="muted" style={{ margin: '4px 0 10px' }}>Kilometres on each pair of shoes and each bike, as Strava counts them, with a flag when shoes pass the limit you pick. Off until you turn it on{allowed ? '' : '; Strava will ask once to share your gear'}.</p>
+        <button type="button" className="btn" disabled={busy} onClick={turnOn}>{busy ? 'Opening…' : 'Track my shoes and bikes'}</button>
+      </section>
+    );
+  }
+  const gear = (conn.gear || []).filter((g) => !g.retired);
+  return (
+    <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="gear-title">
+      <h2 id="gear-title">Shoes and bikes</h2>
+      {!gear.length && <p className="muted">No shoes or bikes on your Strava profile yet. Add them in Strava, then <button type="button" className="linkish" onClick={refresh}>check again</button>.</p>}
+      {gear.map((g) => {
+        const max = conn.gear_limits?.[g.id];
+        const over = g.kind === 'shoe' && max && g.km >= max;
+        return (
+          <div key={g.id} className="gear-row">
+            <div className="goal-bar">
+              <span><b>{g.kind === 'shoe' ? '👟' : '🚲'} {g.name}</b> · {Math.round(g.km).toLocaleString('en-IN')} km{max ? ` of ${max}` : ''}{over ? ' · past your limit' : ''}</span>
+              {max && <i data-over={over ? '1' : '0'} style={{ '--p': `${Math.min(100, (g.km / max) * 100)}%` }} />}
+            </div>
+            {g.kind === 'shoe' && (
+              <div className="chips" role="radiogroup" aria-label={`Limit for ${g.name}`}>
+                {SHOE_LIMITS.map((km) => <button key={km} type="button" role="radio" aria-checked={max === km} className={max === km ? 'on' : ''} onClick={() => limit(g.id, km)}>{km} km</button>)}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <p className="road-note muted">From your Strava profile, refreshed with each sync. <button type="button" className="linkish" onClick={() => savePrefs(user, conn, setConn, say, { gear: false })}>Turn off</button></p>
+    </section>
+  );
+}
+
+// intervals.icu: fitness and fatigue are its own numbers, read with his key.
+function Intervals() {
+  const { user, say } = useSession();
+  const [link, setLink] = useState(undefined);
+  const [days, setDays] = useState(null);
+  const [f, setF] = useState({ athlete_id: '', api_key: '' });
+  const [busy, setBusy] = useState(false);
+  const load = async () => {
+    const { data } = await supabase.from('intervals_links').select('athlete_id, linked_at').maybeSingle();
+    setLink(data || null);
+    if (data) { try { setDays((await callFn('intervals')).days); } catch { setDays([]); } }
+  };
+  useEffect(() => { if (user) load(); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (link === undefined) return null;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try { await callFn('intervals_link', f); setF({ athlete_id: '', api_key: '' }); await load(); say('intervals.icu linked.'); } catch (err) { say(err.message); }
+    setBusy(false);
+  };
+  const unlink = async () => {
+    const { error } = await supabase.from('intervals_links').delete().eq('user_id', user.id);
+    if (error) { say('Could not unlink.'); return; }
+    setLink(null); setDays(null);
+  };
+
+  if (!link) {
+    return (
+      <details className="card card-pad intervals" style={{ marginBottom: 16 }}>
+        <summary><b>Link intervals.icu</b> <small className="muted">fitness and fatigue, if you use it</small></summary>
+        <form className="form" onSubmit={submit} style={{ marginTop: 10 }}>
+          <p className="muted">In intervals.icu, open Settings, then Developer Settings. Copy your athlete ID and API key here. The key stays on the server and is only used to read your numbers.</p>
+          <label className="field"><span>Athlete ID</span><input value={f.athlete_id} onChange={(e) => setF({ ...f, athlete_id: e.target.value })} placeholder="i12345" autoComplete="off" required /></label>
+          <label className="field"><span>API key</span><input value={f.api_key} onChange={(e) => setF({ ...f, api_key: e.target.value })} type="password" autoComplete="off" required /></label>
+          <div className="btn-row"><button className="btn" disabled={busy}>{busy ? 'Checking…' : 'Link'}</button></div>
+        </form>
+      </details>
+    );
+  }
+  const today = days?.[days.length - 1];
+  const pts = (key) => {
+    if (!days?.length) return '';
+    const top = Math.max(1, ...days.map((d) => Math.max(d.fitness, d.fatigue)));
+    return days.map((d, i) => `${(i / Math.max(1, days.length - 1)) * 100},${40 - (d[key] / top) * 38}`).join(' ');
+  };
+  return (
+    <section className="card card-pad intervals" style={{ marginBottom: 16 }} aria-labelledby="iv-title">
+      <h2 id="iv-title">Fitness and fatigue</h2>
+      {today ? (
+        <>
+          <dl className="road-facts">
+            <div><dt>Fitness</dt><dd>{today.fitness}</dd></div>
+            <div><dt>Fatigue</dt><dd>{today.fatigue}</dd></div>
+            <div><dt>Form</dt><dd>{today.fitness - today.fatigue}</dd></div>
+          </dl>
+          <svg className="iv-chart" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Fitness and fatigue, last six weeks">
+            <polyline points={pts('fitness')} data-k="fitness" /><polyline points={pts('fatigue')} data-k="fatigue" />
+          </svg>
+          <p className="road-note muted"><span className="train-key"><span><i data-k="fitness" />Fitness</span><span><i data-k="fatigue" />Fatigue</span></span>Last six weeks, as intervals.icu works them out (CTL and ATL).</p>
+        </>
+      ) : <p className="muted">{days === null ? 'Reading intervals.icu…' : 'intervals.icu has no numbers for the last six weeks, or did not answer.'}</p>}
+      <p className="road-note muted">Linked to {link.athlete_id}. <button type="button" className="linkish" onClick={unlink}>Unlink</button></p>
+    </section>
+  );
+}
+
+export default function Training({ acts, conn, setConn }) {
+  return (
+    <>
+      <TrainingWeeks acts={acts} />
+      {acts.some((a) => KINDS[0].types.includes(a.sport_type)) && <RaceGoal acts={acts} conn={conn} setConn={setConn} />}
+      <GearCard conn={conn} setConn={setConn} />
+      <Intervals />
+    </>
+  );
+}
