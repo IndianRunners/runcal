@@ -60,6 +60,25 @@ const again = Number(sql(`select private.send_deadline_reminders('2027-01-12')`)
 ok(again === 0, 'running the job again sends nothing twice');
 ok(Number(sql(`select private.send_deadline_reminders('2027-01-13')`)) === 0, 'nothing on a day with no deadline');
 
+// 3b. Pacing, accounts with no mailbox, and a send the mail service refused.
+{
+  const uid = () => sql(`select gen_random_uuid()`);
+  const mk = (addr) => { const id = uid(); sql(`insert into auth.users (id, instance_id, aud, role, email) values ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${addr}');
+    insert into public.follows (user_id, race_id) values ('${id}', '${race.race_id}')`); return id; };
+  const stamp = Date.now();
+  const ids = [1, 2, 3].map((i) => mk(`pace${i}-${stamp}@example.test`));
+  const strava = mk(`athlete-${stamp}@strava.runcal.link`);
+  ok(Number(sql(`select private.send_deadline_reminders('2027-01-12', 2)`)) === 2, 'one call sends no more than its limit');
+  ok(Number(sql(`select private.send_deadline_reminders('2027-01-12', 2)`)) === 1, 'the next call sends the rest');
+  ok(Number(sql(`select count(*) from public.deadline_notices where user_id = '${strava}'`)) === 0, 'an account with no mailbox is sent nothing');
+  ok(Number(sql(`select count(*) from public.deadline_notices where user_id = '${ids[0]}' and request_id is not null`)) === 1, 'each reminder records its request');
+  for (let i = 0; i < 20 && sql(`select count(*) from net._http_response r join public.deadline_notices d on d.request_id = r.id where d.user_id = '${ids[0]}'`) === '0'; i++) await sleep(500);
+  sql(`update net._http_response r set status_code = 429 from public.deadline_notices d where d.request_id = r.id and d.user_id = '${ids[0]}'`);
+  ok(Number(sql(`select private.send_deadline_reminders('2027-01-12', 5)`)) === 1, 'a reminder the mail service refused is sent again');
+  ok(!/List-Unsubscribe-Post/.test(sql(`select prosrc from pg_proc where proname = 'send_deadline_reminders' and pronamespace = 'private'::regnamespace`)), 'no one-click header that nothing answers');
+  sql(`delete from auth.users where id in ('${[...ids, strava].join("','")}')`);
+}
+
 // 4. One-click unsubscribe from the email.
 const token = reminder.Text.match(/unsubscribe\/\?t=([0-9a-f-]{36})/)[1];
 const anon = createClient(URL, ANON, opts);

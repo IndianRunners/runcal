@@ -316,3 +316,21 @@ Deno.test('the open quotes are short, attributed and distinct', () => {
   for (let id = 20720307000; id < 20720307500; id += 1) seen.add(pickQuote(open, id)!.t);
   assert(seen.size > 300, `only ${seen.size} distinct in 500 neighbouring activities`);
 });
+
+Deno.test('a weekly run that has ended matches nothing after its last day', () => {
+  const ended = { kind: 'group', starts_at: '2026-12-05T00:30:00Z', duration_min: 60, repeats_weekly: true, repeat_until: '2026-12-26', hosted_by: null, host_name: null, joined: 0 };
+  assertEquals(matchRun('2026-12-26T00:40:00Z', [ended]), ended);
+  assertEquals(matchRun('2027-01-02T00:40:00Z', [ended]), null);
+});
+
+Deno.test('weeks turn over at midnight on Monday in India, not in UTC', () => {
+  // Sunday 23:00 IST and Monday 00:30 IST are both Sunday in UTC.
+  const sunday = '2027-01-03T17:30:00Z', monday = '2027-01-03T19:00:00Z';
+  assertEquals(unbrokenWeeks([sunday, monday], Date.parse('2027-01-04T06:00:00Z')), 2);
+});
+
+Deno.test('race day is the India day of the real start time', () => {
+  const going = [{ name: 'Night Race', date: '2027-01-17', distance: '10K', since: null }];
+  // 19:30 IST on the 17th.
+  assertEquals(raceTitle('2027-01-17T14:00:00Z', going), 'Night Race · 10K');
+});

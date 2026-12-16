@@ -308,6 +308,23 @@ await admin.auth.admin.deleteUser(dee.id);
   ok(!!q.error, 'no other kinds');
 }
 
+// Start times: nothing is posted as already started, nothing moves into the past.
+{
+  const soon = new Date(Date.now() - 2 * 3600e3).toISOString();
+  let q = await host.c.from('runs').insert({ title: 'Already gone', starts_at: soon, city: 'Pune', meeting_point: 'Pashan circle', visibility: 'open' });
+  ok(/start time/.test(q.error?.message || ''), `an open run cannot be posted as already started ${q.error?.message || ''}`);
+  q = await host.c.from('runs').insert({ title: 'Movable', starts_at: inDays(5), city: 'Pune', meeting_point: 'Pashan circle', visibility: 'open' }).select().single();
+  const mv = q.data;
+  q = await host.c.from('runs').update({ starts_at: soon }).eq('id', mv.id).select();
+  ok(/start time/.test(q.error?.message || ''), 'a run that has not started cannot be moved into the past');
+  q = await host.c.from('runs').update({ starts_at: inDays(6) }).eq('id', mv.id).select();
+  ok(!q.error && q.data?.length === 1, `it can still move to a later day ${q.error?.message || ''}`);
+  q = await admin.from('runs').update({ starts_at: soon }).eq('id', mv.id).select();
+  ok(!q.error && q.data?.length === 1, 'the server is not held to that');
+  q = await host.c.from('runs').update({ title: 'Movable, renamed' }).eq('id', mv.id).select();
+  ok(!q.error && q.data?.length === 1, `a run that has started can still be edited ${q.error?.message || ''}`);
+}
+
 // Deleting an account takes its runs and joins with it.
 await host.c.rpc('delete_my_account');
 r = await admin.from('runs').select('id').eq('host_id', host.id);

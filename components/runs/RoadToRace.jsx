@@ -210,6 +210,11 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
       if (data?.created_at) stamps.push(data.created_at);
     }
     if (!stamps.length) { setSince(null); return; }
+    // The block reads Strava runs and nothing else. A runner who has not
+    // connected Strava has none to read, and "no runs logged" would be said to
+    // someone who may run every day: show nothing instead.
+    const { data: conn } = await supabase.from('strava_connections').select('revoked').maybeSingle();
+    if (!conn || conn.revoked) { setSince(null); return; }
     const from = stamps.sort()[0];
     setSince(from);
 

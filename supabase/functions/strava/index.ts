@@ -157,7 +157,7 @@ async function groupRuns(userId: string): Promise<Array<GroupRun & { host_id: st
   const db = admin();
   const { data: joins } = await db.from('run_joins').select('run_id').eq('user_id', userId);
   const ids = (joins ?? []).map((j: any) => j.run_id);
-  const cols = 'id, host_id, kind, starts_at, duration_min, repeats_weekly, hosted_by, joined';
+  const cols = 'id, host_id, kind, starts_at, duration_min, repeats_weekly, repeat_until, hosted_by, joined';
   const [mine, theirs] = await Promise.all([
     db.from('runs').select(cols).eq('host_id', userId).eq('visibility', 'open').eq('cancelled', false),
     ids.length ? db.from('runs').select(cols).in('id', ids).eq('cancelled', false) : Promise.resolve({ data: [] as any[] }),
@@ -289,7 +289,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       else { patch.description = next; blockSay = 'wrote the block'; }
     }
 
-    const wanted = raceTitle(act.start_date_local ?? act.start_date ?? '', going);
+    const wanted = raceTitle(act.start_date ?? '', going);
     const name = String(act.name ?? '');
     const call = conn.race_title_opt_in
       ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked))
@@ -347,10 +347,15 @@ async function runner(req: Request): Promise<{ id: string } | null> {
 }
 
 // The scheduled job calls with the service key rather than a runner's token.
+// Any of the project's own service keys counts: the legacy one, and each of the
+// newer secret keys, since the job may hold either.
 function isService(req: Request): boolean {
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  const keys = [Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''];
+  try {
+    for (const v of Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'))) if (typeof v === 'string') keys.push(v);
+  } catch { /* the legacy key alone */ }
   const auth = req.headers.get('authorization') ?? '';
-  return key.length > 20 && auth === `Bearer ${key}`;
+  return keys.some((key) => key.length > 20 && auth === `Bearer ${key}`);
 }
 
 
@@ -376,8 +381,12 @@ async function recordEvent(body: any): Promise<void> {
       await forgetActivity(ownerId, activityId);
       decision = 'deleted our record of that activity';
     } else if (body?.object_type === 'athlete' && String(body?.updates?.authorized) === 'false' && ownerId) {
-      await forget(ownerId);
-      decision = 'grant withdrawn: forgot the athlete';
+      // The event alone is not proof. Strava is asked, and only its own refusal
+      // of the runner's token clears his rows.
+      if (await grantWithdrawn(ownerId)) {
+        await forget(ownerId);
+        decision = 'grant withdrawn: forgot the athlete';
+      } else decision = 'Strava still honours the grant: nothing forgotten';
     }
   } catch (err) {
     decision = `threw: ${String(err).slice(0, 120)}`;
@@ -385,6 +394,29 @@ async function recordEvent(body: any): Promise<void> {
   console.log('strava webhook', JSON.stringify({ body, owner_id: ownerId, activity_id: activityId, connected, raced, decision }));
   const { error } = await db.from('strava_webhook_log').insert({ body, owner_id: ownerId, activity_id: activityId, connected, raced, decision });
   if (error) console.error('webhook log insert failed', error.message);
+}
+
+// Whether Strava itself has stopped honouring this athlete's grant. Anything
+// short of a plain refusal (no answer, a fault on their side) is a no.
+async function grantWithdrawn(athleteId: number): Promise<boolean> {
+  try {
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
+    if (!conn) return false;
+    const { data: tok } = await db.from('strava_tokens').select('refresh_token').eq('user_id', conn.user_id).maybeSingle();
+    if (!tok?.refresh_token) return true;
+    try {
+      const fresh = await refreshTokens(tok.refresh_token);
+      await db.from('strava_tokens').upsert({
+        user_id: conn.user_id, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
+        expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
+      });
+      const res = await fetch(new URL('/api/v3/athlete', API_BASE()), { headers: { authorization: `Bearer ${fresh.access_token}` } });
+      return res.status === 401;
+    } catch (err) {
+      return /refresh failed: 40[01]/.test(String(err));
+    }
+  } catch { return false; }
 }
 
 // Strava told us the athlete withdrew the grant: the same clean-up as Disconnect.
@@ -474,15 +506,19 @@ Deno.serve(async (req) => {
   if (action === 'signup_callback') {
     const code = url.searchParams.get('code');
     const state = url.searchParams.get('state') ?? '';
-    if (!code) return json(req, { error: 'missing code' }, 400);
-    if ((await checkState(state)) !== 'signup') return json(req, { error: 'bad state' }, 400);
+    // The runner's browser is on this address, so every way out is a page of
+    // the site that can say what happened, never a bare JSON body.
+    const back = (why: string) => Response.redirect(`${SITE()}/runs/?strava=failed&why=${encodeURIComponent(why)}`, 302);
+    if (!code) return back('missing code');
+    if ((await checkState(state)) !== 'signup') return back('bad state');
 
-    const t = await exchangeCode(code);
-    if (!canReadActivities(t)) return json(req, { error: 'activity:read was not granted' }, 400);
+    let t;
+    try { t = await exchangeCode(code); } catch { return back('that code has expired'); }
+    if (!canReadActivities(t)) return back('activity:read was not granted');
 
     const db = admin();
     const athleteId = t.athlete_id ?? 0;
-    if (!athleteId) return json(req, { error: 'no athlete on the token' }, 400);
+    if (!athleteId) return back('no athlete on the token');
     const email = `athlete-${athleteId}@strava.runcal.link`;
 
     // Match the athlete first, so a runner who connected Strava from an email
@@ -492,18 +528,36 @@ Deno.serve(async (req) => {
     if (existing?.user_id) userId = existing.user_id;
 
     if (!userId) {
-      const { data: made } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { strava_athlete_id: athleteId } });
+      const fresh = () => db.auth.admin.createUser({
+        email, email_confirm: true,
+        user_metadata: { strava_athlete_id: athleteId }, app_metadata: { strava_athlete_id: athleteId },
+      });
+      const { data: made } = await fresh();
       if (made?.user?.id) userId = made.user.id;
       else {
         // The address exists already: a runner who disconnected and came back.
-        for (let page = 1; page <= 50 && !userId; page += 1) {
+        let found: { id: string; app_metadata?: Record<string, unknown> } | null = null;
+        for (let page = 1; page <= 50 && !found; page += 1) {
           const { data: list } = await db.auth.admin.listUsers({ page, perPage: 200 });
-          userId = list?.users?.find((u) => u.email === email)?.id ?? null;
+          found = list?.users?.find((u) => u.email === email) ?? null;
           if (!list?.users?.length || list.users.length < 200) break;
         }
+        if (found && Number(found.app_metadata?.strava_athlete_id) !== athleteId) {
+          // Not marked as one we made: it may be somebody who registered this
+          // address by hand to wait for him. Whoever holds it is signed out and
+          // its password replaced before it is handed his runs.
+          const { error: outErr } = await db.rpc('strava_reset_sessions', { p_user: found.id });
+          if (outErr) return back('could not check the account');
+          const { error: markErr } = await db.auth.admin.updateUserById(found.id, {
+            password: `${crypto.randomUUID()}${crypto.randomUUID()}`,
+            app_metadata: { strava_athlete_id: athleteId },
+          });
+          if (markErr) return back('could not check the account');
+        }
+        userId = found?.id ?? null;
       }
     }
-    if (!userId) return json(req, { error: 'could not create the account' }, 500);
+    if (!userId) return back('could not create the account');
 
     const name = (t.athlete_name ?? '').trim();
     const city = (t.athlete_city ?? '').trim();
@@ -532,7 +586,7 @@ Deno.serve(async (req) => {
     const loginEmail = who?.user?.email ?? email;
     const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email: loginEmail });
     const token = link?.properties?.hashed_token;
-    if (!token) return json(req, { error: 'could not start the session' }, 500);
+    if (!token) return back('could not start the session');
     return Response.redirect(`${SITE()}/runs/?strava=signed&t=${token}`, 302);
   }
 
@@ -551,11 +605,18 @@ Deno.serve(async (req) => {
     const state = url.searchParams.get('state');
     if (!code || !state) return json(req, { error: 'missing code or state' }, 400);
     const db = admin();
-    const { data: row } = await db.from('strava_oauth_states').select('user_id').eq('state', state).maybeSingle();
+    const { data: row } = await db.from('strava_oauth_states').select('user_id, created_at').eq('state', state).maybeSingle();
     if (!row) return json(req, { error: 'unknown state' }, 400);
+    // The runner who finishes must be the one who started: a link passed to
+    // somebody else would otherwise tie their Strava to this account.
+    const caller = await runner(req);
+    if (!caller) return json(req, { error: 'sign in first' }, 401);
+    if (caller.id !== row.user_id) return json(req, { error: 'this link was started from another account' }, 403);
     await db.from('strava_oauth_states').delete().eq('state', state);
+    if (Date.now() - Date.parse(row.created_at) > 30 * 60000) return json(req, { error: 'that state has expired' }, 400);
 
-    const t = await exchangeCode(code);
+    let t;
+    try { t = await exchangeCode(code); } catch { return json(req, { error: 'that code has expired' }, 400); }
     if (!canReadActivities(t)) return json(req, { error: 'activity:read was not granted' }, 400);
     const me = await db.from('profiles').select('user_id').eq('user_id', row.user_id).maybeSingle();
     if (!me.data) return json(req, { error: 'no profile' }, 400);
@@ -568,7 +629,7 @@ Deno.serve(async (req) => {
       expires_at: new Date(t.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
     });
     if (kept.error) return json(req, { error: 'could not save the connection' }, 500);
-    return Response.redirect(`${SITE()}/runs/?strava=connected`, 302);
+    return json(req, { connected: true });
   }
 
   // Disconnect clears this runner's own rows and nothing else, and tells Strava
@@ -577,14 +638,23 @@ Deno.serve(async (req) => {
     const me = await runner(req);
     if (!me) return json(req, { error: 'sign in first' }, 401);
     const db = admin();
-    const { data: tok } = await db.from('strava_tokens').select('access_token').eq('user_id', me.id).maybeSingle();
-    if (tok?.access_token) {
-      try { await fetch(new URL('/oauth/deauthorize', API_BASE()), { method: 'POST', headers: { authorization: `Bearer ${tok.access_token}` } }); } catch { /* local rows still go */ }
-    }
+    // A token that has run out is refreshed first: Strava would refuse the stale
+    // one, and the grant would stay on its side while ours was gone.
+    let dropped = false;
+    try {
+      const access = await accessFor(me.id);
+      if (access) {
+        const res = await fetch(new URL('/oauth/deauthorize', API_BASE()), { method: 'POST', headers: { authorization: `Bearer ${access}` } });
+        dropped = res.ok || res.status === 401;
+      }
+    } catch { /* local rows still go */ }
+    const { data: conn } = await db.from('strava_connections').select('athlete_id').eq('user_id', me.id).maybeSingle();
     await db.from('strava_activities').delete().eq('user_id', me.id);
     await db.from('strava_tokens').delete().eq('user_id', me.id);
     await db.from('strava_connections').delete().eq('user_id', me.id);
-    return json(req, { disconnected: true });
+    // The event log holds his athlete id and activity ids: that goes too.
+    if (conn?.athlete_id) await db.from('strava_webhook_log').delete().eq('owner_id', conn.athlete_id);
+    return json(req, { disconnected: true, strava: dropped });
   }
 
   if (action === 'sync' && isService(req)) {

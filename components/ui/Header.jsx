@@ -61,7 +61,7 @@ export default function Header() {
             <Icon name="search" /><span className="hide-sm">Search</span><kbd className="hide-sm">/</kbd>
           </button>
           {enabled && ready && (user
-            ? <Link href="/account/" className="btn small icon-left"><Icon name="user" /><span className="hide-sm">Account</span></Link>
+            ? <Link href="/account/" className="btn small icon-left" aria-label="Account"><Icon name="user" /><span className="hide-sm">Account</span></Link>
             : <><StravaButton /><SignInButton className="btn small dark" /></>)}
         </div>
       </div>

@@ -4,8 +4,9 @@
 // that runner only, which is what Strava's API agreement allows.
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { useSession } from '@/components/account/Session';
+import { useSession, takePage } from '@/components/account/Session';
 import { medDate } from '@/lib/dates';
+import { pace } from '@/lib/runs';
 
 // Every Strava call goes through our own host. /strava/ is a rewrite to the
 // function, so the address bar stays on runcal.link even when the call is a
@@ -32,14 +33,28 @@ export const stravaUrl = (action, params = {}) => {
   return u.toString();
 };
 
-async function callFn(action) {
+// A call to the function as the signed-in runner. With a payload it is a POST:
+// the actions that change something read what to change from the body.
+async function callFn(action, payload, params) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  const res = await fetch(stravaUrl(action), { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const headers = token ? { authorization: `Bearer ${token}` } : {};
+  const res = await fetch(stravaUrl(action, params), payload
+    ? { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(payload) }
+    : { headers });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Strava returned ${res.status}`);
   return body;
 }
+
+// What the function says when it refuses, in words a runner can act on.
+const WHY = [
+  [/already linked/i, 'That Strava account is already linked to another RunCal account. Sign in to that one, or disconnect Strava there first.'],
+  [/activity:read/i, 'Strava needs the box for viewing your activities ticked. Connect again and leave it on.'],
+  [/sign in first|another account|not yours/i, 'Sign in to RunCal in this browser, then connect Strava again.'],
+  [/state|expired|code/i, 'That Strava link has expired or was already used. Start again from the button.'],
+];
+const why = (e, fallback) => (WHY.find(([re]) => re.test(e?.message || '')) || [])[1] || fallback;
 
 // Sign up, or connect from an account that already exists. Both end at the
 // same place: a session for a runner whose Strava is linked to them.
@@ -189,16 +204,22 @@ export function StravaRuns() {
   const [recent, setRecent] = useState(null);
   const [matches, setMatches] = useState([]);
   const [tags, setTags] = useState({});
+  const [canTag, setCanTag] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase || !user) return;
-    const [a, m] = await Promise.all([
+    const [a, m, c] = await Promise.all([
       supabase.rpc('strava_my_recent', { p_limit: 5 }),
       supabase.rpc('strava_race_matches'),
+      supabase.from('strava_connections').select('revoked, scope, description_opt_in').maybeSingle(),
     ]);
     setRecent(a.data || []);
     setMatches(m.data || []);
+    // A tag is written into the runner's own Strava activity. That needs the
+    // write permission and their switch on; without both the boxes would only
+    // ever answer with an error, so they are not shown.
+    setCanTag(!!c.data && !c.data.revoked && !!c.data.description_opt_in && /(^|[ ,])activity:write([ ,]|$)/.test(c.data.scope || ''));
     // The tags are his, set one activity at a time; read them from his own rows.
     const ids = (a.data || []).map((r) => r.strava_activity_id);
     if (ids.length) {
@@ -213,7 +234,7 @@ export function StravaRuns() {
     try {
       await callFn('tag', { activity_id: activityId, tags: { [name]: on } });
       await load();
-    } catch (e) { say(e.message || 'Could not set that tag.'); }
+    } catch (e) { say(/Strava said/.test(e.message || '') ? 'Strava did not take that tag. Try again in a minute.' : 'Could not set that tag.'); }
     setBusy(false);
   };
 
@@ -239,7 +260,7 @@ export function StravaRuns() {
             <li key={a.strava_activity_id}>
               <span>
                 <b>{a.name}</b>
-                <small>{medDate(new Date(Date.parse(a.started_at) + 330 * 60000).toISOString().slice(0, 10))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${Math.floor(a.pace_s_per_km / 60)}:${String(Math.round(a.pace_s_per_km % 60)).padStart(2, '0')} /km` : ''}</small>
+                <small>{medDate(new Date(Date.parse(a.started_at) + 330 * 60000).toISOString().slice(0, 10))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${pace(Math.round(a.pace_s_per_km))} /km` : ''}</small>
               </span>
               <span className="runner-when">
                 {match && !match.ticked && (
@@ -248,7 +269,7 @@ export function StravaRuns() {
                   </button>
                 )}
                 {match && match.ticked && <span className="muted">Ticked off</span>}
-                <span className="muted" style={{ display: 'inline-flex', gap: 10, marginLeft: 10 }}>
+                {canTag && <span className="muted" style={{ display: 'inline-flex', gap: 10, marginLeft: 10 }}>
                   {[['ForACause', 'For a cause'], ['Competition', 'Competition']].map(([name, label]) => (
                     <label key={name} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                       <input type="checkbox" disabled={busy}
@@ -257,7 +278,7 @@ export function StravaRuns() {
                       {label}
                     </label>
                   ))}
-                </span>
+                </span>}
               </span>
             </li>
           );
@@ -274,7 +295,6 @@ export function StravaRuns() {
 // same path, so the state decides which exchange to run: a signed state carries
 // a dot, a stored one is a plain uuid.
 export function StravaReturn() {
-  const { say } = useSession();
   const [note, setNote] = useState(null);
 
   useEffect(() => {
@@ -284,6 +304,7 @@ export function StravaReturn() {
     const state = q.get('state') || '';
     const done = q.get('strava');
     const t = q.get('t');
+    const refused = q.get('error');
 
     // Take the credential out of the address bar first, before anything else
     // runs: the code and state are one-shot secrets and the t is a live
@@ -293,24 +314,58 @@ export function StravaReturn() {
       window.history.replaceState({}, '', window.location.pathname);
     }
 
+    const connected = () => {
+      setNote('Strava is connected.');
+      callFn('sync').then((r) => { if (r?.pulled) setNote(`Strava is connected. ${r.pulled} run${r.pulled === 1 ? '' : 's'} pulled in.`); })
+        .catch(() => {});
+    };
+
+    // Cancel on Strava's screen comes back here with an error and no code.
+    // Nothing was connected, so nothing may say that it was.
+    if (refused && !code) {
+      if (done) setNote(done === 'signup' ? 'Strava sign-up was cancelled. Nothing was created.' : 'Strava was not connected. Nothing changed.');
+      return;
+    }
+    // The function could not finish a sign-up and sent the runner back to say so.
+    if (done === 'failed') {
+      setNote(why({ message: q.get('why') || '' }, 'Strava sign-up did not finish. Try again from Sign in.'));
+      return;
+    }
+    if (code && state.includes('.')) {
+      // Sign-up: nobody is signed in yet, so the function finishes it and sends
+      // the browser back with a one-time sign-in token.
+      window.location.replace(stravaUrl('signup_callback', { code, state }));
+      return;
+    }
     if (code && state) {
-      const action = state.includes('.') ? 'signup_callback' : 'callback';
-      window.location.replace(stravaUrl(action, { code, state }));
+      // Connect: sent as the signed-in runner, so the function can check that
+      // the Strava account is being linked by the runner who asked for it.
+      setNote('Connecting Strava…');
+      (async () => {
+        try {
+          await callFn('callback', null, { code, state });
+          connected();
+        } catch (e) {
+          // No answer at all (a redirect the browser would not follow, a dropped
+          // line) is not a refusal: the connection row says what happened.
+          const { data } = e instanceof TypeError
+            ? await supabase.from('strava_connections').select('revoked').maybeSingle() : { data: null };
+          if (data && !data.revoked) connected();
+          else setNote(why(e, 'Strava could not be connected. Try again from your account page.'));
+        }
+      })();
       return;
     }
     if (done === 'signed' && t) {
       supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' }).then(({ error }) => {
-        if (error) { setNote(`Signed in to Strava, but the session did not start: ${error.message}`); return; }
-        window.location.replace('/runs/?strava=connected');
+        if (error) { setNote('Strava said yes, but the sign-in did not start. Try Sign in again.'); return; }
+        // Back to the page the runner was on when they chose Strava.
+        const back = takePage();
+        window.location.replace(back && back !== '/runs/' ? back : '/runs/?strava=connected');
       });
       return;
     }
-    if (done === 'connected') {
-      setNote('Strava is connected.');
-      callFn('sync').then((r) => { if (r?.pulled) setNote(`Strava is connected. ${r.pulled} run${r.pulled === 1 ? '' : 's'} pulled in.`); })
-        .catch(() => {});
-      window.history.replaceState({}, '', '/runs/');
-    }
+    if (done === 'connected') connected();
   }, []);
 
   if (!note) return null;

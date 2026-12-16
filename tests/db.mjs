@@ -2,12 +2,14 @@
 //   supabase start && supabase db reset && node tests/db.mjs
 // Uses real Auth users and the REST API, the same path the browser takes.
 import { createClient } from '@supabase/supabase-js';
+import { execFileSync } from 'node:child_process';
 
 const URL = process.env.SUPABASE_URL || 'http://127.0.0.1:54321';
 const ANON = process.env.SUPABASE_ANON_KEY;
 const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 if (!ANON || !SERVICE) throw new Error('set SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY (see `supabase status`)');
 
+const DB = process.env.DB_URL || 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(URL, SERVICE, opts);
 const anon = createClient(URL, ANON, opts);
@@ -119,6 +121,56 @@ r = await b.c.from('submissions').insert({ kind: 'new', payload: {
 r = await a.c.rpc('approve_submission', { p_id: r.data.id });
 const { data: newRace } = await anon.from('calendar').select('slug, verified, distances').eq('slug', 'test-city-10k').single();
 ok(newRace && newRace.verified && newRace.distances.length === 2, 'approved new race lands in the calendar, verified');
+
+// Organiser corrections
+r = await b.c.from('submissions').insert({ kind: 'update', race_id: cal.race_id, payload: { date: '2031-03-03', venue: 'Nowhere' } }).select().single();
+const strayId = r.data?.id;
+r = await a.c.rpc('approve_submission', { p_id: strayId });
+ok(/no edition/.test(r.error?.message || ''), 'a correction that matches no edition is not approved');
+const { data: stray } = await admin.from('submissions').select('status').eq('id', strayId).single();
+ok(stray?.status === 'pending', 'and it stays pending');
+r = await b.c.from('submissions').insert({ kind: 'update', race_id: cal.race_id, payload: { date: cal.date, results_url: 'https://example.test/results' } }).select().single();
+r = await a.c.rpc('approve_submission', { p_id: r.data.id });
+ok(!r.error, `a correction for a real edition is approved ${r.error?.message || ''}`);
+execFileSync('psql', [DB, '-q', '-v', 'ON_ERROR_STOP=1', '-f', 'supabase/seed.sql'], { stdio: ['ignore', 'ignore', 'inherit'] });
+const { data: kept } = await admin.from('race_editions').select('results_url, organiser_set, venue').eq('id', edition).single();
+ok(kept?.results_url === 'https://example.test/results' && kept.organiser_set.includes('results_url'),
+  `an approved correction survives a reload of the seed ${JSON.stringify(kept)}`);
+ok(kept?.venue === cal.venue, 'fields the organiser did not touch still come from the seed');
+execFileSync('psql', [DB, '-qc', `update public.race_editions set organiser_set = '{}' where id = '${edition}'`]);
+execFileSync('psql', [DB, '-q', '-f', 'supabase/seed.sql'], { stdio: ['ignore', 'ignore', 'inherit'] });
+await admin.from('submissions').delete().eq('id', strayId);
+
+// City counts after an account is deleted: three in one city, one leaves.
+{
+  const trio = [await user('t1'), await user('t2'), await user('t3')];
+  for (const t of trio) {
+    await t.c.from('profiles').insert({ user_id: t.id, display_name: 'Trio', city: 'Nashik', visibility: 'private' });
+    await t.c.from('rsvps').insert({ user_id: t.id, edition_id: edition, distance: cal.distances[0] });
+  }
+  let n = await counts();
+  ok(n.Nashik === 3, `three going from one city ${JSON.stringify(n)}`);
+  await trio[0].c.rpc('delete_my_account');
+  n = await counts();
+  ok(n.Nashik === 2, `one account deleted leaves the other two counted ${JSON.stringify(n)}`);
+  await admin.auth.admin.deleteUser(trio[1].id);
+  n = await counts();
+  ok(n.Nashik === 1, `the same when an admin removes a user ${JSON.stringify(n)}`);
+  await trio[2].c.rpc('delete_my_account');
+}
+
+// Strava sign-up: before an unmarked account is reused, whoever holds it is signed out.
+{
+  const squat = await user('squat');
+  let q = await squat.c.rpc('strava_reset_sessions', { p_user: squat.id });
+  ok(!!q.error, 'a signed-in runner cannot end sessions');
+  q = await admin.rpc('strava_reset_sessions', { p_user: squat.id });
+  ok(!q.error, `the server can ${q.error?.message || ''}`);
+  const { data: s2 } = await squat.c.auth.getSession();
+  const again = await squat.c.auth.refreshSession({ refresh_token: s2.session?.refresh_token || 'none' });
+  ok(!!again.error, 'and the old session cannot be renewed');
+  await admin.auth.admin.deleteUser(squat.id);
+}
 
 // Spam guards
 r = await a.c.from('profiles').update({ display_name: 'Cheap pills www.spam.example' }).eq('user_id', a.id).select();

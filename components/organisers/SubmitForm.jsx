@@ -6,8 +6,6 @@ import { useSession } from '@/components/account/Session';
 import { EmailForm } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
 
-// "21.1K: 1500, 10K 1200" -> {"21.1K": 1500, "10K": 1200}
-
 const STATUS = { pending: 'In review', approved: 'Approved', rejected: 'Not approved' };
 
 export default function SubmitForm({ races }) {

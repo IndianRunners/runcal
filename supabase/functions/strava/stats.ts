@@ -37,7 +37,8 @@ export function daysUnbroken(dates: string[], now = Date.now()): number {
 // that has not started yet is not a broken streak, so an empty current week
 // looks back one further before deciding.
 export function unbrokenWeeks(dates: string[], now = Date.now()): number {
-  const weekOf = (ms: number) => Math.floor((ms + 3 * DAY_MS) / (7 * DAY_MS));
+  // Weeks run Monday to Sunday in his days, like the day streak above.
+  const weekOf = (ms: number) => Math.floor((ms + 330 * 60000 + 3 * DAY_MS) / (7 * DAY_MS));
   const weeks = new Set(dates.map((d) => weekOf(Date.parse(d))).filter((n) => Number.isFinite(n)));
   let w = weekOf(now);
   if (!weeks.has(w)) w -= 1;

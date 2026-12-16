@@ -3,9 +3,9 @@
 name: Database tests
 on:
   push:
-    paths: ['supabase/**', 'tests/**', 'data/races.json']
+    paths: ['supabase/**', 'tests/**', 'data/races.json', 'data/flagship.json', 'scripts/seed-sql.mjs']
   pull_request:
-    paths: ['supabase/**', 'tests/**', 'data/races.json']
+    paths: ['supabase/**', 'tests/**', 'data/races.json', 'data/flagship.json', 'scripts/seed-sql.mjs']
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
+      - name: The seed matches the race data
+        run: npm run seed:sql && git diff --exit-code supabase/seed.sql
       - uses: supabase/setup-cli@v1
       - run: supabase start -x studio,imgproxy,vector,logflare,realtime,storage-api,supavisor,postgres-meta,edge-runtime
       - name: Run tests
