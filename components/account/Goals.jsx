@@ -6,11 +6,12 @@ import { weekly } from '@/components/runs/RoadToRace';
 import { pace } from '@/lib/runs';
 import { startOfIST } from '@/lib/dates';
 import Training from '@/components/account/Training';
+import { RUN_TYPES, weekStreak } from '@/lib/plan';
 
 // The same three kinds the strava function counts. Rides and walks only show
 // once he has one this year or a goal for them: the page stays about running.
 const SPORTS = [
-  { k: 'run', name: 'Running', noun: 'runs', types: ['Run', 'VirtualRun', 'TrailRun'] },
+  { k: 'run', name: 'Running', noun: 'runs', types: RUN_TYPES },
   { k: 'ride', name: 'Riding', noun: 'rides', types: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'] },
   { k: 'walk', name: 'Walking', noun: 'walks', types: ['Walk', 'Hike'] },
   { k: 'swim', name: 'Swimming', noun: 'swims', types: ['Swim'] },
@@ -27,24 +28,24 @@ const PRESETS = {
 
 // Weeks run Monday to Sunday and months turn over at midnight in India, the
 // same as the lines written into Strava.
-const IST = 330 * 60000, DAY = 86400000;
+const DAY = 86400000;
 const startOf = startOfIST;
 const fmt = (n) => Math.round(n).toLocaleString('en-IN');
 const WEEKS = 12;
 
-// Weeks in a row with at least one run, counting back from this week. An empty
-// current week is not a break yet: it looks back from last week instead.
-export function weekStreak(times, now = Date.now()) {
-  const week = (t) => Math.floor((t + IST + 3 * DAY) / (7 * DAY));
-  const have = new Set(times.map(week));
-  let w = week(now);
-  if (!have.has(w)) w -= 1;
-  let n = 0;
-  while (have.has(w)) { n += 1; w -= 1; }
-  return n;
+// The account page's one read of his activities, shared by the hello card and
+// these cards: the last 366 days covers this year and the 16 weeks of bars.
+// Reused for a few seconds only, so moving between pages never shows old runs.
+let shared = null;
+export function myActivities(userId) {
+  if (shared?.userId !== userId || Date.now() - shared.at > 10000) {
+    const from = new Date(Date.now() - 366 * DAY).toISOString();
+    shared = { userId, at: Date.now(), p: supabase.from('strava_activities').select('sport_type, distance_m, moving_time_s, started_at').gte('started_at', from).limit(5000).then((r) => r.data ?? []) };
+  }
+  return shared.p;
 }
 
-export default function Goals({ next }) {
+export default function Goals({ ahead }) {
   const { user, say } = useSession();
   const [conn, setConn] = useState(undefined);
   const [acts, setActs] = useState([]);
@@ -54,15 +55,13 @@ export default function Goals({ next }) {
 
   const load = useCallback(async () => {
     if (!supabase || !user) { setConn(null); return; }
-    // Four weeks more than the bars show: a week is judged against the four before it.
-    const from = new Date(Math.min(startOf('year'), startOf('week') - (WEEKS + 4) * 7 * DAY)).toISOString();
     const [c, a] = await Promise.all([
       supabase.from('strava_connections').select('revoked, goals, prefs, scope, gear, gear_limits').maybeSingle(),
-      supabase.from('strava_activities').select('sport_type, distance_m, moving_time_s, started_at').gte('started_at', from).limit(5000),
+      myActivities(user.id),
     ]);
     const live = c.data && !c.data.revoked ? c.data : null;
     setConn(live);
-    setActs(a.data ?? []);
+    setActs(a);
   }, [user]);
   useEffect(() => { load().catch(() => setConn(null)); }, [load]);
   if (!conn) return null;
@@ -119,7 +118,7 @@ export default function Goals({ next }) {
         <p className="road-note muted">Your runs from Strava, one bar per week, this week on the right.</p>
       </section>
     )}
-    <Training acts={acts} conn={conn} setConn={setConn} next={next} />
+    <Training acts={acts} conn={conn} setConn={setConn} ahead={ahead} />
     {active.length > 0 && (
       <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="miles-title">
         <h2 id="miles-title">Mileage</h2>

@@ -113,7 +113,13 @@ export function SessionProvider({ children }) {
     const failed = /(^#|&)error(_code|_description)?=/.test(arrival);
     const query = new URLSearchParams(window.location.search);
     const linked = query.get('follow');
-    supabase.auth.getSession().then(({ data }) => {
+    // A phone just woken often has no network for a moment, and the expired
+    // session cannot be refreshed yet. That is not signed out: try again a few
+    // times before showing Sign in.
+    let alive = true;
+    const start = (tries) => supabase.auth.getSession().then(({ data, error }) => {
+      if (!alive) return;
+      if (!data.session && error?.name === 'AuthRetryableFetchError' && tries < 4) { setTimeout(() => start(tries + 1), 1500); return; }
       seen.current = data.session?.user?.id || null;
       setUser(data.session?.user || null);
       // The race in the link counts only for the visit that arrived through it.
@@ -126,8 +132,10 @@ export function SessionProvider({ children }) {
       }
       if (failed && !data.session) say('That sign-in link has expired or was already used. Sign in with Strava instead.');
     });
+    start(0);
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
+      // TOKEN_REFRESHED too: a refresh that failed on load and succeeds later signs him back in.
+      if (event !== 'SIGNED_IN' && event !== 'SIGNED_OUT' && event !== 'TOKEN_REFRESHED') return;
       // The client repeats SIGNED_IN each time the tab comes back into view.
       // The same runner is not news: keep the same object so nothing reloads.
       const next = session?.user || null;
@@ -136,7 +144,7 @@ export function SessionProvider({ children }) {
       setUser(next);
       load(next);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => { alive = false; sub.subscription.unsubscribe(); };
   }, [load, say]);
 
   const deleteAccount = useCallback(async () => {

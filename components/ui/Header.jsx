@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { startStrava } from '@/components/runs/Strava';
-import { useSession, rememberPage } from '@/components/account/Session';
+import { useSession } from '@/components/account/Session';
+import { SignInForm, Sheet } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 import { openSearch } from '@/components/ui/Palette';
 
@@ -27,27 +27,18 @@ export function TabBar() {
   );
 }
 
-// One tap to Strava and back, signed in. Phones go through the Strava app.
+// Sign in from anywhere: a sheet with the Strava button, so the tap that
+// leaves for Strava is a real link (see SignInForm).
 function StravaButton() {
-  const { say } = useSession();
-  const [busy, setBusy] = useState(false);
-  const go = async () => {
-    setBusy(true);
-    try {
-      const r = await startStrava('signup');
-      rememberPage();
-      window.location.href = r.url;
-      // No Strava app on the phone: the app link does nothing, so fall back to the web sign-in.
-      if (r.mobile) setTimeout(() => { if (document.visibilityState === 'visible') window.location.href = r.web; }, 1500);
-    } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
-  };
-  // Coming back with the Back button restores this page from cache, still "Opening…".
-  useEffect(() => {
-    const reset = () => setBusy(false);
-    window.addEventListener('pageshow', reset);
-    return () => window.removeEventListener('pageshow', reset);
-  }, []);
-  return <button className="btn small strava" onClick={go} disabled={busy}><Icon name="route" /><span>{busy ? 'Opening…' : <>Strava<span className="hide-sm"> sign in</span></>}</span></button>;
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="btn small strava" onClick={() => setOpen(true)}><Icon name="route" /><span>Strava<span className="hide-sm"> sign in</span></span></button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Sign in">
+        <SignInForm intro="One tap with Strava. No password." />
+      </Sheet>
+    </>
+  );
 }
 
 export default function Header() {

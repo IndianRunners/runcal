@@ -35,13 +35,13 @@ export default function Account({ races, buildDay }) {
   const going = (r) => !!r.editionId && rsvps.has(r.editionId);
   const followed = races.filter((r) => follows.has(r.id) || going(r)).sort((a, b) => byDate(a.date, b.date));
 
-  // The race the countdown and the plan aim at: the next one he is going to, else the next he follows.
-  const ahead = followed.filter((r) => r.hasNext && r.date >= today);
-  const next = ahead.find(going) || ahead[0] || null;
+  // Races still to come: the ones he is going to first, then the ones he follows, each by date.
+  const coming = followed.filter((r) => r.hasNext && r.date >= today);
+  const ahead = [...coming.filter(going), ...coming.filter((r) => !going(r))];
 
   return (
     <>
-      <Hello next={next} />
+      <Hello ahead={ahead} />
       <header className="page-head">
         <h2>Your races</h2>
         {noMail
@@ -74,7 +74,7 @@ export default function Account({ races, buildDay }) {
         <ConnectStrava />
       </section>
 
-      <Goals next={next} />
+      <Goals ahead={ahead} />
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();

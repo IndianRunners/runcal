@@ -1,6 +1,6 @@
 'use client';
 // Sign in. Strava is the only way in: one button, no password, no email.
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSession, rememberPage, PENDING_KEY } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
@@ -80,31 +80,40 @@ export function Sheet({ open, onClose, title, children }) {
 
 export function SignInForm({ intro, pendingFollow }) {
   const { enabled } = useSession();
+  const [go, setGo] = useState(null); // { url, web, mobile, at }
   const [fallback, setFallback] = useState(null);
   const [err, setErr] = useState('');
+  // The Strava link is made before the tap, so the tap itself opens it. An
+  // iPhone only hands a link to the Strava app when a finger followed it, not
+  // when a script navigates after waiting on the network.
+  const prep = useCallback(() => {
+    setErr('');
+    return startStrava('signup').then((r) => { const g = { ...r, at: Date.now() }; setGo(g); return g; })
+      .catch((e) => { setErr(e.message === 'Failed to fetch' ? 'No connection. Tap to try again.' : e.message || 'Could not reach Strava.'); return null; });
+  }, []);
+  useEffect(() => { if (enabled) prep(); }, [enabled, prep]);
 
   if (!enabled) return <p className="muted">Accounts are not switched on for this build.</p>;
   return (
     <div className="email-form">
       {intro && <p className="muted">{intro}</p>}
-      <button type="button" className="btn primary block" onClick={async () => {
-        try {
-          const r = await startStrava('signup');
-          rememberPage();
-          // Finished by the SessionProvider once Strava brings the runner back signed in.
-          if (pendingFollow) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow)); } catch {} }
-          if (r.mobile) {
-            setFallback(r.web);
-            setTimeout(() => { window.location.href = r.url; }, 400);
-          } else {
-            window.location.href = r.url;
-          }
-        } catch (e) { setErr(e.message || 'Could not reach Strava.'); }
+      <a className="btn primary block" href={go?.url || '#'} aria-disabled={!go || undefined} onClick={async (e) => {
+        rememberPage();
+        // Finished by the SessionProvider once Strava brings the runner back signed in.
+        if (pendingFollow) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingFollow)); } catch {} }
+        // Not ready yet, or made long enough ago that its state may have run out: a fresh one, on the web.
+        if (!go || Date.now() - go.at > 20 * 60000) {
+          e.preventDefault();
+          const g = await prep();
+          if (g) window.location.href = g.web;
+          return;
+        }
+        if (go.mobile) setFallback(go.web);
       }}>
         <Icon name="route" size={16} /> Continue with Strava
-      </button>
+      </a>
       <p className="muted" style={{ margin: '6px 0 0' }}><a href="/guide/#strava">What Strava adds to RunCal</a></p>
-      {fallback && <p className="muted" style={{ margin: '6px 0 0' }}>Nothing happened? <a href={fallback}>Continue in the browser</a>.</p>}
+      {fallback && <p className="muted" style={{ margin: '6px 0 0' }}>Strava app did not open? <a href={fallback}>Continue in the browser</a>.</p>}
       {err && <p className="error">{err}</p>}
     </div>
   );

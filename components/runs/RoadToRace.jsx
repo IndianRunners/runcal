@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { medDate, daysBetween, todayIST, istDay, startOfIST } from '@/lib/dates';
 import BuildTimeline from '@/components/runs/BuildTimeline';
+import { RUN_TYPES } from '@/lib/plan';
 
 const CACHE_MS = 10 * 60 * 1000;
 const DAY = 86400000;
@@ -229,7 +230,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
       const { data } = await supabase
         .from('strava_activities')
         .select('strava_activity_id, name, started_at, distance_m, summary_polyline')
-        .in('sport_type', ['Run', 'VirtualRun', 'TrailRun'])
+        .in('sport_type', RUN_TYPES)
         .gte('started_at', earliest)
         .order('started_at', { ascending: false })
         // Every run in the window counts: a cap here under-reported the runners who run most.

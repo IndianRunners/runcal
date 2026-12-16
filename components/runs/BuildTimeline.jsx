@@ -6,9 +6,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { medDate, istDay, todayIST } from '@/lib/dates';
+import { RUN_TYPES } from '@/lib/plan';
 
 const DAY = 86400000, WEEK = 7 * DAY;
-const SPORT = { run: ['Run', 'VirtualRun', 'TrailRun'], ride: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'], swim: ['Swim'] };
+const SPORT = { run: RUN_TYPES, ride: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'], swim: ['Swim'] };
 
 // Weeks in each phase of an N-week build: the taper and peak are short and
 // fixed, the rest split between base and build.

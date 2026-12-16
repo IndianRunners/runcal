@@ -8,11 +8,11 @@ import { useSession } from '@/components/account/Session';
 import { startStrava, callFn } from '@/components/runs/Strava';
 import { pace } from '@/lib/runs';
 import { medDate, istDay, startOfIST } from '@/lib/dates';
-import { weekPlan } from '@/lib/plan';
+import { weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
 
 const DAY = 86400000, WEEK = 7 * DAY;
 const KINDS = [
-  { k: 'run', label: 'Run', mark: '🏃', types: ['Run', 'VirtualRun', 'TrailRun'] },
+  { k: 'run', label: 'Run', mark: '🏃', types: RUN_TYPES },
   { k: 'ride', label: 'Bike', mark: '🚴', types: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'] },
   { k: 'swim', label: 'Swim', mark: '🏊', types: ['Swim'] },
 ];
@@ -44,10 +44,10 @@ export function loadLabel(week, before) {
 
 // Race-pace goals: the pace each needs, worked out, never guessed.
 export const RACE_GOALS = [
-  { v: '5k25', label: 'Sub-25 5K', km: 5, s: 25 * 60 },
-  { v: '10k50', label: 'Sub-50 10K', km: 10, s: 50 * 60 },
-  { v: 'hm2', label: 'Sub-2 half', km: 21.0975, s: 2 * 3600 },
-  { v: 'm4', label: 'Sub-4 marathon', km: 42.195, s: 4 * 3600 },
+  { v: '5k25', label: 'Sub-25 5K', bucket: '5k', km: 5, s: 25 * 60 },
+  { v: '10k50', label: 'Sub-50 10K', bucket: '10k', km: 10, s: 50 * 60 },
+  { v: 'hm2', label: 'Sub-2 half', bucket: 'half-marathon', km: 21.0975, s: 2 * 3600 },
+  { v: 'm4', label: 'Sub-4 marathon', bucket: 'marathon', km: 42.195, s: 4 * 3600 },
 ];
 // The slowest whole-second pace that still finishes under the time.
 export const neededPace = (g) => Math.ceil(g.s / g.km) - 1;
@@ -99,7 +99,7 @@ function TrainingWeeks({ acts }) {
   );
 }
 
-function RaceGoal({ acts, conn, setConn, next }) {
+function RaceGoal({ acts, conn, setConn, ahead }) {
   const { user, say } = useSession();
   const goal = RACE_GOALS.find((g) => g.v === conn.prefs?.race_goal) || null;
   const since = Date.now() - 42 * DAY;
@@ -126,15 +126,16 @@ function RaceGoal({ acts, conn, setConn, next }) {
           <div><dt>Your fastest</dt><dd>{best ? `${pace(best)} /km` : '—'}</dd></div>
         </dl>
       ) : <p className="muted">Pick one to see the pace it needs next to your own.</p>}
-      {goal && <Plan acts={acts} goal={goal} next={next} />}
+      {goal && <Plan acts={acts} goal={goal} ahead={ahead} />}
       {goal && <p className="road-note muted">{paces.length ? `From your ${paces.length} ${paces.length === 1 ? 'run' : 'runs'} of ${h1(goal.km / 2)} km or more in the last six weeks.` : `No runs of ${h1(goal.km / 2)} km or more in the last six weeks yet.`} Paces on the day differ; these are only your numbers.</p>}
     </section>
   );
 }
 
 // Week by week to the next race, from his own last four weeks. Nothing stored: it is rebuilt each visit.
-function Plan({ acts, goal, next }) {
-  if (!next) return <p className="road-note muted">Tap I’m going on a race and a week-by-week plan to it shows here.</p>;
+function Plan({ acts, goal, ahead }) {
+  const next = raceFor(goal, ahead);
+  if (!next) return <p className="road-note muted">Tap I’m going on a race with a {goal.label.split(' ').pop()} and a week-by-week plan to it shows here.</p>;
   const wp = weekPlan(acts, goal, next);
   if (!wp) return null;
   if (wp.starts) return <p className="road-note">Your {goal.label} plan for {next.name} starts in {wp.starts} {wp.starts === 1 ? 'week' : 'weeks'}. Till then, easy steady weeks.</p>;
@@ -290,11 +291,11 @@ function Intervals() {
   );
 }
 
-export default function Training({ acts, conn, setConn, next }) {
+export default function Training({ acts, conn, setConn, ahead }) {
   return (
     <>
       <TrainingWeeks acts={acts} />
-      {acts.some((a) => KINDS[0].types.includes(a.sport_type)) && <RaceGoal acts={acts} conn={conn} setConn={setConn} next={next} />}
+      {acts.some((a) => KINDS[0].types.includes(a.sport_type)) && <RaceGoal acts={acts} conn={conn} setConn={setConn} ahead={ahead} />}
       <GearCard conn={conn} setConn={setConn} />
       <Intervals />
     </>
