@@ -69,10 +69,18 @@ export function matchRun(startedAt: string, runs: GroupRun[], slackMs = 90 * 600
 
 // "Shakeout run · hosted by Deccan Striders x Pune Roadrunners · 14 friends made"
 export function groupRunLine(r: GroupRun, hostedByMe: boolean): string {
-  const what = r.kind === 'shakeout' ? 'Shakeout run' : r.kind === 'birthday' ? 'Birthday run' : 'Group run';
+  const what = r.kind === 'shakeout' ? 'Shakeout run' : r.kind === 'birthday' ? 'Birthday run' : r.kind === 'ride' ? 'Group ride' : 'Group run';
   const who = r.hosted_by?.trim() || (hostedByMe ? null : r.host_name?.trim()) || null;
   const friends = r.joined > 0 ? `${r.joined} ${r.joined === 1 ? 'friend' : 'friends'} made` : null;
   return [what, who && `hosted by ${who}`, friends].filter(Boolean).join(' · ');
+}
+
+// A ride's own moment: a hundred kilometres, or the longest of the month once
+// there are at least two earlier rides to beat.
+export function rideMoment(distanceM: number, earlierThisMonth: number[]): string | null {
+  if (distanceM >= 100000) return 'Century ride';
+  if (earlierThisMonth.length >= 2 && earlierThisMonth.every((m) => m < distanceM)) return 'Longest ride this month';
+  return null;
 }
 
 // Longest run since he said he was going, and only when there is an earlier

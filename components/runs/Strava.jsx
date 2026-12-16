@@ -161,7 +161,7 @@ export function ConnectStrava() {
           <input type="checkbox" checked={!!conn.description_opt_in} disabled={busy}
             onChange={(e) => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
           <span className="muted">
-            Add a few lines to the description of each new run: one short quote, your own numbers, and Powered by RunCal.link.
+            Add a few lines to the description of each new run, ride and walk: your own numbers, sometimes a short quote, and Powered by RunCal.link.
             Nothing you have written changes, and you can turn this off at any time.
           </span>
         </label>
