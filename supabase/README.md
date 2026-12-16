@@ -27,6 +27,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `20261228000000_run_fixes.sql` | Joins lock the run while places are counted, the join limit counts runs still to come, attendance only after a run starts, a hosted run counts once somebody is ticked, and calendar feed links point at the real page. |
 | `20261231000000_rides_birthdays.sql` | Two more kinds of hosted outing: `ride` and `birthday`. |
 | `20270101000000_review_fixes.sql` | Review fixes: city counts rebuilt and no longer decremented twice when an account is deleted, reminder emails paced and re-sent when the mail service refuses one, organiser corrections kept across seed reloads, no hosted run posted with a start already past, read grants for the service role, old logs pruned. |
+| `20270102000000_strava_rides_walks.sql` | Rides and walks stored next to runs, with the climbing; only runs tick a race off or appear in the runs list. |
 
 ## What the browser calls
 

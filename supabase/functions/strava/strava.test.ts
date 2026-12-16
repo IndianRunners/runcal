@@ -334,3 +334,46 @@ Deno.test('race day is the India day of the real start time', () => {
   // 19:30 IST on the 17th.
   assertEquals(raceTitle('2027-01-17T14:00:00Z', going), 'Night Race · 10K');
 });
+
+import { kindOf, rideBlock, walkBlock } from './strava.ts';
+import { rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
+import { rideMoment } from './moments.ts';
+
+Deno.test('runs, rides and walks are three kinds; everything else is none', () => {
+  assertEquals(kindOf({ sport_type: 'TrailRun' }), 'run');
+  assertEquals(kindOf({ sport_type: 'GravelRide' }), 'ride');
+  assertEquals(kindOf({ type: 'Hike' }), 'walk');
+  assertEquals(kindOf({ sport_type: 'Swim' }), null);
+  assertEquals(kindOf({ sport_type: 'WeightTraining' }), null);
+});
+
+Deno.test('a ride block: moment or quote, the month with its climbing, the streak', () => {
+  const month = rideMonthStat([{ distance_m: 60000, elevation_m: 640 }, { distance_m: 126400, elevation_m: 600 }]);
+  assertEquals(month, '2 rides · 186 km · 1,240 m climbed this month');
+  assertEquals(rideMonthStat([{ distance_m: 20000, elevation_m: 40 }]), '1 ride · 20 km this month');
+  const now = Date.parse('2027-01-10T06:00:00Z');
+  const days = ['2027-01-08T01:00:00Z', '2027-01-09T01:00:00Z', '2027-01-10T01:00:00Z'];
+  assertEquals(rideStreakStat(days, now), '3 days riding in a row');
+  assertEquals(rideBlock({ moment: 'Century ride', month, streak: null }, { t: 'Unused', a: 'X' }),
+    `Century ride\n${month}\nPowered by RunCal.link`);
+  assertEquals(rideBlock({ moment: null, month, streak: '3 weeks of riding unbroken' }, { t: 'Ride on.', a: 'Someone' }),
+    `\u201cRide on.\u201d \u2014 Someone\n${month}\n3 weeks of riding unbroken\nPowered by RunCal.link`);
+});
+
+Deno.test('a ride earns a moment only from real numbers', () => {
+  assertEquals(rideMoment(101000, []), 'Century ride');
+  assertEquals(rideMoment(60000, [40000, 50000]), 'Longest ride this month');
+  assertEquals(rideMoment(60000, [40000]), null);      // one earlier ride is not enough to beat
+  assertEquals(rideMoment(45000, [40000, 50000]), null);
+});
+
+Deno.test('a walk block is one plain line and the credit', () => {
+  const now = Date.parse('2027-01-13T06:00:00Z'); // a Wednesday
+  const dates = ['2027-01-11T01:00:00Z', '2027-01-12T01:00:00Z', '2027-01-13T01:00:00Z', '2027-01-08T01:00:00Z'];
+  const week = walkWeekStat(dates, [4000, 5200, 5000], now);
+  assertEquals(week, '3rd walk this week · 14.2 km walked this month');
+  assertEquals(walkStreakStat(dates, now), '3 days in a row');
+  assertEquals(walkBlock({ week, streak: '3 days in a row' }), `${week} · 3 days in a row\nPowered by RunCal.link`);
+  assertEquals(walkWeekStat(['2027-01-13T01:00:00Z'], [3000], now).split(' ')[0], '1st');
+  assertEquals(walkWeekStat(Array(11).fill('2027-01-13T01:00:00Z'), [3000], now).split(' ')[0], '11th');
+});

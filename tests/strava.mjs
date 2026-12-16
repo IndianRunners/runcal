@@ -119,5 +119,16 @@ ok(r.data?.length === 1 && Number(r.data[0].pace_s_per_km) > 0, 'the owner reads
 r = await raj.c.rpc('strava_my_recent');
 ok(r.data?.length === 0, 'another runner reads none of my runs');
 
+// A ride on race day is not the race, and the runs list stays runs.
+r = await admin.from('strava_activities').insert({ user_id: raj.id, strava_activity_id: 900000002, sport_type: 'Ride', name: 'Morning ride',
+  started_at: '2026-11-08T01:00:00Z', distance_m: 21300, moving_time_s: 2900, elevation_m: 180 });
+ok(!r.error, `the server can store a ride with its climbing ${r.error?.message || ''}`);
+r = await raj.c.rpc('strava_race_matches');
+ok(r.data?.length === 0, 'a ride of the race distance is not suggested');
+r = await raj.c.rpc('tick_race_off', { p_edition: edition.data.id, p_activity: 900000002 });
+ok(r.data === false, 'a ride cannot tick a race off');
+r = await raj.c.rpc('strava_my_recent');
+ok(r.data?.length === 0, 'a ride is not listed with the runs');
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

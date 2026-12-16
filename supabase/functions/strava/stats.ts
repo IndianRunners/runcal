@@ -57,6 +57,40 @@ export function streakStat(dates: string[], now = Date.now()): string | null {
   return null;
 }
 
+// Rides this month as one line: count, kilometres and the climbing together.
+// "4 rides · 186 km · 1,240 m climbed this month"; climbing only when there was some.
+export function rideMonthStat(rides: Array<{ distance_m: number; elevation_m?: number | null }>): string {
+  const km = Math.round(rides.reduce((s, r) => s + Number(r.distance_m || 0), 0) / 1000);
+  const up = Math.round(rides.reduce((s, r) => s + Number(r.elevation_m || 0), 0));
+  return [plural(rides.length, 'ride', 'rides'), `${km.toLocaleString('en-IN')} km`, up >= 100 ? `${up.toLocaleString('en-IN')} m climbed` : null]
+    .filter(Boolean).join(' · ') + ' this month';
+}
+
+// The ride streak, said the way riders count: days in a row, then weeks.
+export function rideStreakStat(dates: string[], now = Date.now()): string | null {
+  const d = daysUnbroken(dates, now);
+  if (d >= 3) return `${d} days riding in a row`;
+  const w = unbrokenWeeks(dates, now);
+  if (w >= 2) return `${w} weeks of riding unbroken`;
+  return null;
+}
+
+// "3rd walk this week · 14.2 km walked this month". The week runs Monday to
+// Sunday in India time, like the streaks.
+export function walkWeekStat(dates: string[], monthDistancesM: number[], now = Date.now()): string {
+  const week = (ms: number) => Math.floor((ms + 330 * 60000 + 3 * DAY_MS) / (7 * DAY_MS));
+  const n = dates.filter((d) => week(Date.parse(d)) === week(now)).length || 1;
+  const nth = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
+  const km = monthDistancesM.reduce((s, m) => s + m, 0) / 1000;
+  return `${n}${nth} walk this week · ${km.toFixed(1)} km walked this month`;
+}
+
+// Days in a row with a walk, only once it is worth saying.
+export function walkStreakStat(dates: string[], now = Date.now()): string | null {
+  const d = daysUnbroken(dates, now);
+  return d >= 3 ? `${d} days in a row` : null;
+}
+
 // A run counts in one bracket only: a 12K run is one 10K run, not a 10K and a
 // 5K.
 export function distanceStat(distancesM: number[]): string {

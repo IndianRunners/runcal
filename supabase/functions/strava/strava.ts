@@ -78,6 +78,7 @@ export const canReadActivities = (t: Tokens) => {
 export type Activity = {
   id: number; name: string; sport_type?: string; type?: string;
   start_date: string; distance: number; moving_time: number; splits_metric?: unknown;
+  total_elevation_gain?: number;
   // The summary already carries the route shape; we keep it so the browser can
   // draw the run without another request.
   map?: { summary_polyline?: string | null };
@@ -182,7 +183,36 @@ export function withRoadBlock(description: string, block: string, previous: stri
     : [...lines, ...cut]).join('\n');
 }
 
-export const isRun = (a: Activity) => ['Run', 'VirtualRun', 'TrailRun'].includes(a.sport_type ?? a.type ?? '');
+// Three kinds, each counted only against its own: a ride never makes a run
+// streak and a walk never counts towards a race. Every other sport is left alone.
+export const SPORTS = {
+  run: ['Run', 'VirtualRun', 'TrailRun'],
+  ride: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'],
+  walk: ['Walk', 'Hike'],
+} as const;
+export type Kind = keyof typeof SPORTS;
+export function kindOf(a: Pick<Activity, 'sport_type' | 'type'>): Kind | null {
+  const t = a.sport_type ?? a.type ?? '';
+  return (Object.keys(SPORTS) as Kind[]).find((k) => (SPORTS[k] as readonly string[]).includes(t)) ?? null;
+}
+export const isRun = (a: Activity) => kindOf(a) === 'run';
+
+// A ride: what happened this month, the climbing with it, and how long the
+// riding has gone on. One short quote when nothing else is worth a line.
+export function rideBlock(input: { moment: string | null; month: string; streak: string | null }, quote: Quote | null): string {
+  const lines: string[] = [];
+  if (input.moment) lines.push(input.moment);
+  else if (quote?.t && quote?.a) lines.push(`“${quote.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${quote.a}`);
+  lines.push(input.month);
+  if (input.streak) lines.push(input.streak);
+  lines.push(CREDIT);
+  return lines.join('\n');
+}
+
+// A walk: plain and quiet. The walk's place in the week and the month, nothing more.
+export function walkBlock(input: { week: string; streak: string | null }): string {
+  return [[input.week, input.streak].filter(Boolean).join(' · '), CREDIT].join('\n');
+}
 
 export function toRow(userId: string, a: Activity) {
   return {
@@ -197,6 +227,7 @@ export function toRow(userId: string, a: Activity) {
     // The summary already carries the route shape, so keeping it costs no
     // extra request. The share card draws it.
     summary_polyline: a.map?.summary_polyline ?? null,
+    elevation_m: a.total_elevation_gain != null ? Math.round(a.total_elevation_gain) : null,
   };
 }
 

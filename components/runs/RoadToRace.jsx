@@ -230,6 +230,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
       const { data } = await supabase
         .from('strava_activities')
         .select('strava_activity_id, name, started_at, distance_m, summary_polyline')
+        .in('sport_type', ['Run', 'VirtualRun', 'TrailRun'])
         .gte('started_at', earliest)
         .order('started_at', { ascending: false })
         .limit(80);

@@ -3,12 +3,12 @@
 // one Supabase injects. Vercel never sees either.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  authorizeUrl, exchangeCode, refreshTokens, pullActivities, isRun, toRow,
+  authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
   roadBlock, withRoadBlock, pickQuote, CREDIT,
 } from './strava.ts';
-import { distanceStat, streakStat, startOfMonth } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine, type Going, type GroupRun } from './moments.ts';
+import { distanceStat, streakStat, startOfMonth, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -153,7 +153,7 @@ async function goingTo(userId: string): Promise<Going[]> {
 }
 
 // Open runs he hosts or has joined, with the host's first name for the line.
-async function groupRuns(userId: string): Promise<Array<GroupRun & { host_id: string }>> {
+async function groupRuns(userId: string, rides = false): Promise<Array<GroupRun & { host_id: string }>> {
   const db = admin();
   const { data: joins } = await db.from('run_joins').select('run_id').eq('user_id', userId);
   const ids = (joins ?? []).map((j: any) => j.run_id);
@@ -162,8 +162,8 @@ async function groupRuns(userId: string): Promise<Array<GroupRun & { host_id: st
     db.from('runs').select(cols).eq('host_id', userId).eq('visibility', 'open').eq('cancelled', false),
     ids.length ? db.from('runs').select(cols).in('id', ids).eq('cancelled', false) : Promise.resolve({ data: [] as any[] }),
   ]);
-  // A ride is not something a run activity can be: rides are left out.
-  const rows = ([...(mine.data ?? []), ...(theirs.data ?? [])] as any[]).filter((r) => r.kind !== 'ride');
+  // A run matches the runs, a ride the rides, never the other way round.
+  const rows = ([...(mine.data ?? []), ...(theirs.data ?? [])] as any[]).filter((r) => (r.kind === 'ride') === rides);
   const hosts = [...new Set(rows.map((r) => r.host_id))];
   const { data: names } = hosts.length ? await db.from('profiles').select('user_id, display_name').in('user_id', hosts) : { data: [] as any[] };
   const first = new Map((names ?? []).map((p: any) => [p.user_id, String(p.display_name ?? '').trim().split(' ')[0] || null]));
@@ -224,10 +224,12 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     if (!got.ok) return `strava said ${got.status} on the activity read`;
     const act: any = await got.json();
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return 'activity belongs to another athlete';
-    if (!act?.id || !isRun(act)) return 'not a run';
-    // Store the run before counting, so the numbers include it and the line we
+    const kind = act?.id ? kindOf(act) : null;
+    if (!kind) return 'not a run, ride or walk';
+    // Store it before counting, so the numbers include it and the line we
     // write has a row to be remembered on.
     await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
+    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access);
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined, or his longest since signing up.
@@ -241,7 +243,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       }
       if (!moment && race) {
         const signed = going.filter((g) => g.date === race.date && g.name === race.name)[0] ?? null;
-        const { data: prior } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).neq('strava_activity_id', activityId);
+        const { data: prior } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).in('sport_type', SPORTS.run).neq('strava_activity_id', activityId);
         moment = longestSinceLine(Number(act.distance || 0), act.start_date, signed, (prior ?? []) as any[]);
       }
     }
@@ -251,7 +253,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // Only what he actually did. The distance stats cover the calendar month;
     // the streak needs longer history than that to be able to say anything.
     const since = new Date(Date.now() - 400 * 86400000).toISOString();
-    const { data: acts } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).gte('started_at', since);
+    const { data: acts } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).in('sport_type', SPORTS.run).gte('started_at', since);
     const rows = (acts ?? []) as Array<{ started_at: string; distance_m: number }>;
     const cutoff = startOfMonth();
     const distances = rows.filter((a) => Date.parse(a.started_at) >= cutoff).map((a) => Number(a.distance_m || 0));
@@ -326,6 +328,47 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
     return `${blockSay}; ${titleSay}`;
   } catch (err) { return `threw: ${String(err).slice(0, 120)}`; }
+}
+
+// A ride or a walk: its own block, counted only against its own kind. No race
+// name, no countdown and no Competition tag: those belong to runs.
+async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string): Promise<string> {
+  const since = new Date(Date.now() - 400 * 86400000).toISOString();
+  const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m')
+    .eq('user_id', userId).in('sport_type', SPORTS[kind]).gte('started_at', since);
+  const rows = (acts ?? []) as Array<{ strava_activity_id: number; started_at: string; distance_m: number; elevation_m: number | null }>;
+  const month = rows.filter((a) => Date.parse(a.started_at) >= startOfMonth());
+  const dates = rows.map((a) => a.started_at);
+  const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line')
+    .eq('user_id', userId).eq('strava_activity_id', act.id).maybeSingle();
+
+  let block: string;
+  let quote: { t: string; a: string } | null = null;
+  if (kind === 'ride') {
+    const ride = matchRun(act.start_date, await groupRuns(userId, true));
+    const earlier = month.filter((a) => a.strava_activity_id !== act.id && Date.parse(a.started_at) < Date.parse(act.start_date)).map((a) => Number(a.distance_m || 0));
+    const moment = ride ? groupRunLine(ride, (ride as any).host_id === userId) : rideMoment(Number(act.distance || 0), earlier);
+    if (!moment) {
+      quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(QUOTE_BANK, act.id, await usedQuotes(userId));
+    }
+    block = rideBlock({ moment, month: rideMonthStat(month), streak: rideStreakStat(dates) }, quote);
+  } else {
+    block = walkBlock({ week: walkWeekStat(dates, month.map((a) => Number(a.distance_m || 0))), streak: walkStreakStat(dates) });
+  }
+
+  const before = String(act.description ?? '');
+  if (!row?.road_line && before.includes(CREDIT)) return `${kind}: the block was already there and unrecorded`;
+  const next = withRoadBlock(before, block, row?.road_line ?? null);
+  if (next === before) return `${kind}: the block was already right`;
+  const put = await fetch(new URL(`/api/v3/activities/${act.id}`, API_BASE()), {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ description: next }),
+  });
+  if (!put.ok) return `strava said ${put.status} on the ${kind} write`;
+  await db.from('strava_activities').update({ road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null })
+    .eq('user_id', userId).eq('strava_activity_id', act.id);
+  return `${kind}: wrote the block`;
 }
 
 // The signed-in runner, from their own JWT. Never from a parameter.
@@ -480,7 +523,7 @@ async function syncOne(userId: string): Promise<{ pulled: number; skipped?: stri
   }
 
   const acts = await pullActivities(access);
-  const rows = acts.filter(isRun).map((a) => toRow(userId, a));
+  const rows = acts.filter((a) => kindOf(a)).map((a) => toRow(userId, a));
   if (rows.length) await db.from('strava_activities').upsert(rows, { onConflict: 'user_id,strava_activity_id' });
   await db.from('strava_connections').update({ last_synced_at: new Date().toISOString() }).eq('user_id', userId);
   return { pulled: rows.length };
