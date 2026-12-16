@@ -149,7 +149,7 @@ function WriteSwitches({ conn, setConn }) {
 }
 
 export function ConnectStrava() {
-  const { user, say } = useSession();
+  const { user, say, profile } = useSession();
   const [conn, setConn] = useState(undefined);
   const [busy, setBusy] = useState(false);
   const [fallback, setFallback] = useState(null);
@@ -187,7 +187,7 @@ export function ConnectStrava() {
     return (
       <>
       <div className="btn-row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-        <span><b>Connected</b>, athlete {conn.athlete_id}.</span>
+        <span><b>Connected</b>{profile?.display_name ? ` as ${profile.display_name}` : ''}.</span>
         {!canWrite && (
           <button type="button" className="btn primary" disabled={busy} onClick={async () => {
             setBusy(true);

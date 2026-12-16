@@ -8,6 +8,7 @@ import { useSession } from '@/components/account/Session';
 import { startStrava, callFn } from '@/components/runs/Strava';
 import { pace } from '@/lib/runs';
 import { medDate, istDay, startOfIST } from '@/lib/dates';
+import { weekPlan } from '@/lib/plan';
 
 const DAY = 86400000, WEEK = 7 * DAY;
 const KINDS = [
@@ -98,7 +99,7 @@ function TrainingWeeks({ acts }) {
   );
 }
 
-function RaceGoal({ acts, conn, setConn }) {
+function RaceGoal({ acts, conn, setConn, next }) {
   const { user, say } = useSession();
   const goal = RACE_GOALS.find((g) => g.v === conn.prefs?.race_goal) || null;
   const since = Date.now() - 42 * DAY;
@@ -125,8 +126,35 @@ function RaceGoal({ acts, conn, setConn }) {
           <div><dt>Your fastest</dt><dd>{best ? `${pace(best)} /km` : '—'}</dd></div>
         </dl>
       ) : <p className="muted">Pick one to see the pace it needs next to your own.</p>}
+      {goal && <Plan acts={acts} goal={goal} next={next} />}
       {goal && <p className="road-note muted">{paces.length ? `From your ${paces.length} ${paces.length === 1 ? 'run' : 'runs'} of ${h1(goal.km / 2)} km or more in the last six weeks.` : `No runs of ${h1(goal.km / 2)} km or more in the last six weeks yet.`} Paces on the day differ; these are only your numbers.</p>}
     </section>
+  );
+}
+
+// Week by week to the next race, from his own last four weeks. Nothing stored: it is rebuilt each visit.
+function Plan({ acts, goal, next }) {
+  if (!next) return <p className="road-note muted">Tap I’m going on a race and a week-by-week plan to it shows here.</p>;
+  const wp = weekPlan(acts, goal, next);
+  if (!wp) return null;
+  if (wp.starts) return <p className="road-note">Your {goal.label} plan for {next.name} starts in {wp.starts} {wp.starts === 1 ? 'week' : 'weeks'}. Till then, easy steady weeks.</p>;
+  const [w] = wp.rows, top = Math.max(...wp.rows.map((r) => r.km));
+  return (
+    <div className="plan">
+      <h3>Plan to {next.name}</h3>
+      <dl className="road-facts">
+        <div><dt>This week</dt><dd>{w.phase === 'race' ? 'Race week' : `${w.km} km`}</dd></div>
+        <div><dt>{w.phase === 'race' ? 'Race' : 'Long run'}</dt><dd>{w.long} km</dd></div>
+      </dl>
+      <div className="road-bars plan-bars" role="img" aria-label={`Run km each week for ${wp.rows.length} weeks to race day`}>
+        {wp.rows.map((r, i) => (
+          <span key={i} className="road-bar" data-phase={r.phase} data-now={i === 0 || undefined} title={`Week ${i + 1}: ${r.km} km, long run ${r.long} km (${r.phase})`}>
+            <span className="stack" style={{ height: `${Math.max(4, (r.km / top) * 100)}%` }}><i style={{ height: '100%' }} /></span>
+          </span>
+        ))}
+      </div>
+      <p className="road-note muted">{wp.rows.length === 1 ? 'Race week.' : `${wp.rows.length} weeks to go, this one a ${w.phase} week.`} Rebuilt every Monday from your last four weeks ({Math.round(wp.base)} km a week): at most 10% more a week, every fourth week lighter, then a taper. A guide, not a coach.</p>
+    </div>
   );
 }
 
@@ -262,11 +290,11 @@ function Intervals() {
   );
 }
 
-export default function Training({ acts, conn, setConn }) {
+export default function Training({ acts, conn, setConn, next }) {
   return (
     <>
       <TrainingWeeks acts={acts} />
-      {acts.some((a) => KINDS[0].types.includes(a.sport_type)) && <RaceGoal acts={acts} conn={conn} setConn={setConn} />}
+      {acts.some((a) => KINDS[0].types.includes(a.sport_type)) && <RaceGoal acts={acts} conn={conn} setConn={setConn} next={next} />}
       <GearCard conn={conn} setConn={setConn} />
       <Intervals />
     </>

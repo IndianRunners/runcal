@@ -44,7 +44,7 @@ export function weekStreak(times, now = Date.now()) {
   return n;
 }
 
-export default function Goals() {
+export default function Goals({ next }) {
   const { user, say } = useSession();
   const [conn, setConn] = useState(undefined);
   const [acts, setActs] = useState([]);
@@ -119,7 +119,7 @@ export default function Goals() {
         <p className="road-note muted">Your runs from Strava, one bar per week, this week on the right.</p>
       </section>
     )}
-    <Training acts={acts} conn={conn} setConn={setConn} />
+    <Training acts={acts} conn={conn} setConn={setConn} next={next} />
     {active.length > 0 && (
       <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="miles-title">
         <h2 id="miles-title">Mileage</h2>
