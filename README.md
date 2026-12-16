@@ -45,13 +45,16 @@ on your own activities.
 **The block.** On a new run, RunCal appends a few lines to the end of the activity description:
 
 ```
-"Quote." Author
-3 runs of 10K this month · 12 days unbroken
-Powered by RunCal.link
+🏃 3 runs of 10K this month · 12 days unbroken
+💬 "Quote." Author
+↳ RunCal.link
 ```
 
-With a race on the calendar the first line becomes the countdown, for example `12 days to Tata
-Mumbai Marathon · 3 runs of 10K this month · 12 days unbroken`. Your own text is never rewritten
+One blank line separates it from the text above. With a race on the calendar the quote gives way
+to the countdown at milestones, for example `🗓️ 30 days to Tata Mumbai Marathon`. Rides lead with
+🚴 and walks with 🚶. A moment (a century ride, a group run, a longest run) becomes the activity's
+name while that is still Strava's default, such as "Morning Run"; otherwise it is a 🏅 line in the
+block. Your own text is never rewritten
 or reordered. The block is replaced in place if it is already there, so a repeated event cannot
 add a second copy, and an activity is never touched twice.
 
