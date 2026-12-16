@@ -89,6 +89,38 @@ const BLOCK_EXAMPLE = `\u{1F3C3} 3 runs of 10K this month \u00b7 12 days unbroke
 \u{1F4AC} \u201cWell done is better than well said.\u201d \u2014 Benjamin Franklin
 \u21b3 RunCal.link`;
 
+// One switch per thing RunCal writes. A switch never touched is on, the same
+// rule the strava function reads them by. Each saves the moment it changes.
+const SWITCHES = [
+  ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'],
+  ['goal_line', '🎯 Goal progress'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to your next race'],
+  ['moment_names', 'Name an activity after its moment, like Century ride, while it still has Strava’s own name'],
+  ['race_title_opt_in', 'Name race-day runs after the race, tagged Competition'],
+];
+function WriteSwitches({ conn, setConn }) {
+  const { user, say } = useSession();
+  const [busy, setBusy] = useState(false);
+  const on = (k) => (k === 'race_title_opt_in' ? conn.race_title_opt_in : conn.prefs?.[k]) !== false;
+  const flip = async (k, value) => {
+    setBusy(true);
+    const change = k === 'race_title_opt_in' ? { race_title_opt_in: value } : { prefs: { ...(conn.prefs || {}), [k]: value } };
+    setConn({ ...conn, ...change }); // flips at once; put back if the save fails
+    const { error } = await supabase.from('strava_connections').update(change).eq('user_id', user.id);
+    if (error) { setConn(conn); say('Could not change that setting.'); }
+    setBusy(false);
+  };
+  return (
+    <fieldset className="switches" disabled={busy}>
+      <legend className="muted">What goes in</legend>
+      {SWITCHES.map(([k, label], i) => (
+        <label key={k} className={`check${i === 3 || i === 6 ? ' gap' : ''}`}>
+          <input type="checkbox" checked={on(k)} onChange={(e) => flip(k, e.target.checked)} /><span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 export function ConnectStrava() {
   const { user, say } = useSession();
   const [conn, setConn] = useState(undefined);
@@ -97,7 +129,7 @@ export function ConnectStrava() {
 
   const load = useCallback(() => {
     if (!supabase || !user) { setConn(null); return; }
-    supabase.from('strava_connections').select('athlete_id, revoked, scope, description_opt_in').maybeSingle()
+    supabase.from('strava_connections').select('athlete_id, revoked, scope, description_opt_in, prefs, race_title_opt_in').maybeSingle()
       .then(({ data }) => setConn(data && !data.revoked ? data : null));
   }, [user]);
 
@@ -157,6 +189,7 @@ export function ConnectStrava() {
         {fallback && <a className="btn" href={fallback}>Nothing happened? Continue in the browser</a>}
       </div>
       {canWrite && (
+        <>
         <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10, maxWidth: 560 }}>
           <input type="checkbox" checked={!!conn.description_opt_in} disabled={busy}
             onChange={(e) => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
@@ -165,6 +198,8 @@ export function ConnectStrava() {
             Nothing you have written changes, and you can turn this off at any time.
           </span>
         </label>
+        {conn.description_opt_in && <WriteSwitches conn={conn} setConn={setConn} />}
+        </>
       )}
       </>
     );

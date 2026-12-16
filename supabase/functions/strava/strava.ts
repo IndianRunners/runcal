@@ -102,7 +102,7 @@ export async function pullActivities(accessToken: string, perPage = 30): Promise
 export const CREDIT = '↳ RunCal.link';
 // Blocks written before the marks carried this credit; they count as ours too.
 export const hasOurBlock = (text: string) => text.includes(CREDIT) || text.includes('Powered by RunCal.link');
-const MARK = { run: '🏃', ride: '🚴', walk: '🚶', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬' } as const;
+const MARK = { run: '🏃', ride: '🚴', walk: '🚶', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -135,7 +135,9 @@ export type RoadBlockInput = {
   streak: string | null; // "12 days unbroken", or null
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
+  goal?: string | null;   // "112 of 150 km this month", when he has set one
 };
+const goalLine = (g?: string | null) => g ? [`${MARK.goal} ${g}`] : [];
 
 // The numbers lead; a race ahead adds the countdown, no race adds one short
 // quote. Never a half-written block: the streak drops out when there is not
@@ -144,6 +146,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
   lines.push(`${MARK.run} ${[input.distance, input.streak].filter(Boolean).join(' · ')}`);
+  lines.push(...goalLine(input.goal));
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
     if (input.days > 0 && input.countdown !== false) lines.push(`${MARK.countdown} ${plural(input.days, 'day', 'days')} to ${input.raceName}`);
@@ -191,6 +194,10 @@ export const SPORTS = {
   walk: ['Walk', 'Hike'],
 } as const;
 export type Kind = keyof typeof SPORTS;
+// His switches. A switch he has never touched is on.
+export type Prefs = Partial<Record<'run' | 'ride' | 'walk' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line', boolean>>;
+export const isOn = (p: Prefs | null | undefined, k: keyof Prefs) => p?.[k] !== false;
+
 export function kindOf(a: Pick<Activity, 'sport_type' | 'type'>): Kind | null {
   const t = a.sport_type ?? a.type ?? '';
   return (Object.keys(SPORTS) as Kind[]).find((k) => (SPORTS[k] as readonly string[]).includes(t)) ?? null;
@@ -199,10 +206,11 @@ export const isRun = (a: Activity) => kindOf(a) === 'run';
 
 // A ride: what happened this month, the climbing with it, and how long the
 // riding has gone on. One short quote when nothing else is worth a line.
-export function rideBlock(input: { moment: string | null; month: string; streak: string | null }, quote: Quote | null): string {
+export function rideBlock(input: { moment: string | null; month: string; streak: string | null; goal?: string | null }, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
   lines.push(`${MARK.ride} ${input.month}`);
+  lines.push(...goalLine(input.goal));
   if (input.streak) lines.push(`${MARK.streak} ${input.streak}`);
   if (!input.moment) { const q = quoteLine(quote); if (q) lines.push(q); }
   lines.push(CREDIT);
@@ -210,8 +218,8 @@ export function rideBlock(input: { moment: string | null; month: string; streak:
 }
 
 // A walk: plain and quiet. The walk's place in the week and the month, nothing more.
-export function walkBlock(input: { week: string; streak: string | null }): string {
-  return [`${MARK.walk} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, CREDIT].join('\n');
+export function walkBlock(input: { week: string; streak: string | null; goal?: string | null }): string {
+  return [`${MARK.walk} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...goalLine(input.goal), CREDIT].join('\n');
 }
 
 export function toRow(userId: string, a: Activity) {

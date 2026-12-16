@@ -408,3 +408,32 @@ Deno.test('a moment names the activity only while the name is still Strava\'s ow
   assertEquals(momentTitle('Century ride', 'Century ride', 'Century ride'), 'Century ride'); // ours, kept up to date
   assertEquals(momentTitle(null, 'Morning Ride', null), null);
 });
+
+import { goalStat, startOfWeek } from './stats.ts';
+import { isOn } from './strava.ts';
+
+Deno.test('a goal line counts only what he did in that stretch', () => {
+  const now = Date.parse('2027-01-13T06:00:00Z'); // Wednesday 13 Jan, IST
+  const rows = [
+    { started_at: '2027-01-12T01:00:00Z', distance_m: 10000 },  // this week
+    { started_at: '2027-01-05T01:00:00Z', distance_m: 21100 },  // this month, last week
+    { started_at: '2026-12-30T01:00:00Z', distance_m: 42200 },  // last year
+  ];
+  assertEquals(new Date(startOfWeek(now) + 330 * 60000).toISOString().slice(0, 10), '2027-01-11'); // Monday
+  assertEquals(goalStat(rows, { month_km: 150 }, 'run', now), '31 of 150 km this month');
+  assertEquals(goalStat(rows, { week_km: 10 }, 'run', now), '10 km this week · goal reached');
+  assertEquals(goalStat(rows, { year_km: 1000 }, 'run', now), '31 of 1,000 km this year');
+  assertEquals(goalStat(rows, { week_count: 4 }, 'ride', now), '1 of 4 rides this week');
+  assertEquals(goalStat(rows, { week_count: 4, month_km: 20 }, 'run', now), '31 km this month · goal reached'); // month first
+  assertEquals(goalStat(rows, undefined, 'run', now), null);
+  assertEquals(goalStat(rows, {}, 'run', now), null);
+});
+
+Deno.test('the goal line sits under the numbers, and a switch never touched is on', () => {
+  const block = roadBlock({ days: null, raceName: null, distance: '2 runs this month', streak: null, goal: '31 of 150 km this month' }, null);
+  assertEquals(block, `🏃 2 runs this month\n🎯 31 of 150 km this month\n${CREDIT}`);
+  assertEquals(walkBlock({ week: '1st walk this week · 3.0 km walked this month', streak: null, goal: '1 of 5 walks this week' }).split('\n')[1], '🎯 1 of 5 walks this week');
+  assert(isOn({}, 'quotes'));
+  assert(isOn(null, 'run'));
+  assert(!isOn({ quotes: false }, 'quotes'));
+});

@@ -5,9 +5,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
-  roadBlock, withRoadBlock, pickQuote, hasOurBlock,
+  roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs,
 } from './strava.ts';
-import { distanceStat, streakStat, startOfMonth, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
+import { distanceStat, streakStat, startOfMonth, goalStat, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
 import { isMilestone, raceDayLine, raceTitle, titleDecision, momentTitle, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
@@ -203,7 +203,7 @@ async function ensureProfile(userId: string, access?: string): Promise<void> {
 async function stampActivity(ownerId: number, activityId: number): Promise<string> {
   try {
     const db = admin();
-    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in, race_title_opt_in').eq('athlete_id', ownerId).maybeSingle();
+    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in, race_title_opt_in, prefs, goals').eq('athlete_id', ownerId).maybeSingle();
     if (!conn || conn.revoked) return 'no connection for that athlete';
     // Their switch, not ours: nothing is written until the runner turns it on.
     if (!conn.description_opt_in) return 'runner has not turned the description block on';
@@ -231,7 +231,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // Store it before counting, so the numbers include it and the line we
     // write has a row to be remembered on.
     await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
-    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, Boolean(conn.race_title_opt_in));
+    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, Boolean(conn.race_title_opt_in), conn.prefs ?? {}, conn.goals?.[kind]);
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined, or his longest since signing up.
@@ -265,14 +265,16 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // never re-roll it.
     const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line, title_line, title_locked')
       .eq('user_id', conn.user_id).eq('strava_activity_id', activityId).maybeSingle();
-    const quote = row?.road_quote && row?.road_author
-      ? { t: row.road_quote, a: row.road_author }
-      : pickQuote(QUOTE_BANK, activityId, await usedQuotes(conn.user_id));
+    const quote = !isOn(conn.prefs, 'quotes') ? null
+      : row?.road_quote && row?.road_author
+        ? { t: row.road_quote, a: row.road_author }
+        : pickQuote(QUOTE_BANK, activityId, await usedQuotes(conn.user_id));
 
     // The name first: a moment that becomes the name is not repeated below it.
     const name = String(act.name ?? '');
     const raceName = raceTitle(act.start_date ?? '', going);
-    const wanted = raceName ?? momentTitle(moment, name, row?.title_line ?? null);
+    const prefs: Prefs = conn.prefs ?? {};
+    const wanted = raceName ?? (isOn(prefs, 'moment_names') ? momentTitle(moment, name, row?.title_line ?? null) : null);
     const call = conn.race_title_opt_in
       ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked))
       : 'leave';
@@ -282,7 +284,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       days: race ? daysUntil(race.date) : null,
       raceName: race?.name ?? null,
       moment: titled ? null : moment,
-      countdown: race ? isMilestone(daysUntil(race.date)) : false,
+      countdown: race && isOn(prefs, 'countdown') ? isMilestone(daysUntil(race.date)) : false,
+      goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run') : null,
       distance: distanceStat(distances),
       streak: streakStat(dates),
     }, quote);
@@ -292,7 +295,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
     const before = String(act.description ?? '');
     let blockSay: string;
-    if (!row?.road_line && hasOurBlock(before)) {
+    if (!isOn(prefs, 'run')) blockSay = 'his runs switch is off';
+    else if (!row?.road_line && hasOurBlock(before)) {
       // Ours is already there and we have no record of writing it: a repeated
       // event must not add a second copy.
       blockSay = 'the block was already there and unrecorded';
@@ -338,7 +342,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
 // A ride or a walk: its own block, counted only against its own kind. No race
 // name, no countdown and no Competition tag: those belong to runs.
-async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, namesOn: boolean): Promise<string> {
+async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, namesOn: boolean, prefs: Prefs, goal?: any): Promise<string> {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
   const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m')
     .eq('user_id', userId).in('sport_type', SPORTS[kind]).gte('started_at', since);
@@ -350,6 +354,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
 
   let block: string;
   const patch: Record<string, unknown> = {};
+  const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind) : null;
   let quote: { t: string; a: string } | null = null;
   if (kind === 'ride') {
     const ride = matchRun(act.start_date, await groupRuns(userId, true));
@@ -357,22 +362,22 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     const moment = ride ? groupRunLine(ride, (ride as any).host_id === userId) : rideMoment(Number(act.distance || 0), earlier);
     // A ride's moment becomes its name while the name is still Strava's own.
     const name = String(act.name ?? '');
-    const wanted = momentTitle(moment, name, row?.title_line ?? null);
+    const wanted = isOn(prefs, 'moment_names') ? momentTitle(moment, name, row?.title_line ?? null) : null;
     const call = namesOn ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked)) : 'leave';
     if (call === 'write') patch.name = wanted;
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
     const titled = wanted !== null && (call === 'write' || name === wanted);
-    if (!moment) {
+    if (!moment && isOn(prefs, 'quotes')) {
       quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(QUOTE_BANK, act.id, await usedQuotes(userId));
     }
-    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates) }, quote);
+    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates), goal: goalLine }, quote);
   } else {
-    block = walkBlock({ week: walkWeekStat(dates, month.map((a) => Number(a.distance_m || 0))), streak: walkStreakStat(dates) });
+    block = walkBlock({ week: walkWeekStat(dates, month.map((a) => Number(a.distance_m || 0))), streak: walkStreakStat(dates), goal: goalLine });
   }
 
   const before = String(act.description ?? '');
   const unrecorded = !row?.road_line && hasOurBlock(before);
-  if (!unrecorded) {
+  if (!unrecorded && isOn(prefs, kind)) {
     const next = withRoadBlock(before, block, row?.road_line ?? null);
     if (next !== before) patch.description = next;
   }

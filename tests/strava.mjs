@@ -130,5 +130,23 @@ ok(r.data === false, 'a ride cannot tick a race off');
 r = await raj.c.rpc('strava_my_recent');
 ok(r.data?.length === 0, 'a ride is not listed with the runs');
 
+// His settings and goals: his own row only, and only shapes the function can read.
+r = await meera.c.from('strava_connections').update({ prefs: { quotes: false, run: true }, goals: { run: { month_km: 150, week_count: 4 } } }).eq('user_id', meera.id).select('prefs, goals');
+ok(!r.error && r.data?.[0]?.goals?.run?.month_km === 150 && r.data[0].prefs.quotes === false, `a runner saves his switches and goals ${r.error?.message || ''}`);
+r = await meera.c.from('strava_connections').update({ prefs: { quotes: 'no' } }).eq('user_id', meera.id);
+ok(!!r.error, 'a switch must be true or false');
+r = await meera.c.from('strava_connections').update({ prefs: { anything: true } }).eq('user_id', meera.id);
+ok(!!r.error, 'an unknown switch is refused');
+r = await meera.c.from('strava_connections').update({ goals: { run: { month_km: -5 } } }).eq('user_id', meera.id);
+ok(!!r.error, 'a goal must be positive');
+r = await meera.c.from('strava_connections').update({ goals: { swim: { month_km: 10 } } }).eq('user_id', meera.id);
+ok(!!r.error, 'a goal for another sport is refused');
+r = await meera.c.from('strava_connections').update({ goals: { run: { month_km: 1e9 } } }).eq('user_id', meera.id);
+ok(!!r.error, 'a goal of absurd size is refused');
+r = await meera.c.from('strava_connections').update({ athlete_id: 1 }).eq('user_id', meera.id);
+ok(!!r.error, 'the athlete id still cannot be changed by the runner');
+r = await raj.c.from('strava_connections').update({ goals: {} }).eq('user_id', meera.id).select('user_id');
+ok(!r.data?.length, 'another runner cannot touch my goals');
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

@@ -7,6 +7,7 @@ import { useToday } from '@/components/calendar/RegBadge';
 import { SignInForm } from '@/components/account/SignIn';
 import FollowButton from '@/components/calendar/FollowButton';
 import { ConnectStrava } from '@/components/runs/Strava';
+import Goals from '@/components/account/Goals';
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -66,6 +67,8 @@ export default function Account({ races, buildDay }) {
         <p className="muted" style={{ margin: '4px 0 10px' }}>Connect Strava and the runs you actually ran show on your page, ready to tick off against the races you said you were going to. <a href="/guide/#strava">Everything Strava adds</a>.</p>
         <ConnectStrava />
       </section>
+
+      <Goals />
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();
