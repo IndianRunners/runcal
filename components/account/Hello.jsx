@@ -4,31 +4,30 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { daysBetween, istDay, startOfIST, todayIST } from '@/lib/dates';
-import { dayStreak, weekPlan } from '@/lib/plan';
-import { weekStreak } from '@/components/account/Goals';
+import { dayStreak, weekStreak, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
+import { myActivities } from '@/components/account/Goals';
 import { RACE_GOALS } from '@/components/account/Training';
 
-const DAY = 86400000;
-const RUN = ['Run', 'VirtualRun', 'TrailRun'];
 const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊' };
 const k1 = (m) => (m / 1000).toFixed(1).replace(/\.0$/, '');
-const one = (a) => `${MARK[a.sport_type] || '✨'} ${k1(a.distance_m)} km`;
+// A pool swim logged without a distance shows its minutes instead.
+const one = (a) => `${MARK[a.sport_type] || '✨'} ${Number(a.distance_m) > 0 ? `${k1(a.distance_m)} km` : `${Math.round(Number(a.moving_time_s || 0) / 60)} min`}`;
 
 function greet(now) {
   const h = new Date(now + 330 * 60000).getUTCHours();
   return h >= 5 && h < 12 ? ['Good morning', '☀️'] : h >= 12 && h < 17 ? ['Good afternoon', '🌤️'] : h >= 17 && h < 22 ? ['Good evening', '🌇'] : ['Hello, night owl', '🌙'];
 }
 
-export default function Hello({ next }) {
+export default function Hello({ ahead }) {
+  const next = ahead[0] || null;
   const { user, profile } = useSession();
   const [data, setData] = useState(undefined);
   useEffect(() => {
     if (!supabase || !user) return;
-    const from = new Date(Date.now() - 366 * DAY).toISOString();
     Promise.all([
       supabase.from('strava_connections').select('revoked, goals, prefs').maybeSingle(),
-      supabase.from('strava_activities').select('sport_type, distance_m, moving_time_s, started_at').gte('started_at', from).order('started_at', { ascending: false }).limit(3000),
-    ]).then(([c, a]) => setData(c.data && !c.data.revoked ? { conn: c.data, acts: a.data ?? [] } : null)).catch(() => setData(null));
+      myActivities(user.id),
+    ]).then(([c, acts]) => setData(c.data && !c.data.revoked ? { conn: c.data, acts } : null)).catch(() => setData(null));
   }, [user]);
 
   const now = Date.now();
@@ -42,9 +41,10 @@ export default function Hello({ next }) {
   const todays = acts.filter((a) => istDay(a.started_at) === today);
   const ds = dayStreak(times, now), ws = weekStreak(times, now);
   const wk = startOfIST('week', now);
-  const weekRunKm = acts.filter((a) => RUN.includes(a.sport_type) && Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
+  const weekRunKm = acts.filter((a) => RUN_TYPES.includes(a.sport_type) && Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
   const weekH = acts.filter((a) => Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
-  const wp = data ? weekPlan(acts, RACE_GOALS.find((g) => g.v === data.conn.prefs?.race_goal), next, now) : null;
+  const goal = RACE_GOALS.find((g) => g.v === data?.conn.prefs?.race_goal);
+  const wp = data ? weekPlan(acts, goal, raceFor(goal, ahead), now) : null;
   const target = wp && !wp.starts ? wp.rows[0].km : data?.conn.goals?.run?.week_km || null;
 
   const line = todays.length ? 'You moved today. Lovely.'

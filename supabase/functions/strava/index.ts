@@ -654,7 +654,8 @@ Deno.serve(async (req) => {
     const back = (why: string) => Response.redirect(`${SITE()}/runs/?strava=failed&why=${encodeURIComponent(why)}`, 302);
     if (!code) return back('missing code');
     const checked = await checkState(state);
-    if (checked?.purpose !== 'signup') return back('this sign-in link has expired, start again');
+    // 'regear' is the same sign-in, asked once more for gear (below).
+    if (checked?.purpose !== 'signup' && checked?.purpose !== 'regear') return back('this sign-in link has expired, start again');
 
     let t;
     try { t = await exchangeCode(code); } catch { return back('that code has expired'); }
@@ -668,8 +669,15 @@ Deno.serve(async (req) => {
     // Match the athlete first, so a runner who connected Strava from an email
     // account keeps that account instead of gaining a second one.
     let userId: string | null = null;
-    const { data: existing } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
+    const { data: existing } = await db.from('strava_connections').select('user_id, prefs').eq('athlete_id', athleteId).maybeSingle();
     if (existing?.user_id) userId = existing.user_id;
+    // Sign-in asks for the smaller grant. A runner who turned gear on would
+    // lose it here, so he is sent back once for the gear permission too. Once
+    // only: if he leaves that box unticked, he is signed in without it.
+    if (existing?.prefs?.gear === true && !canReadGear(t.scope ?? '') && checked.purpose === 'signup') {
+      const again = await signState('regear', checked.browser);
+      return Response.redirect(authorizeUrl(`${SITE()}/runs/?strava=signup`, again, GEAR_SCOPE, false), 302);
+    }
 
     if (!userId) {
       const fresh = () => db.auth.admin.createUser({

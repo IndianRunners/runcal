@@ -67,13 +67,25 @@ function ownNonce() {
   } catch { return null; }
 }
 
+// The Strava app returns the runner to the phone's default browser (Safari on
+// an iPhone). From a home-screen RunCal or another iPhone browser that is not
+// where sign-in started, so those stay on Strava's web page instead.
+const appHop = () => isMobileDevice()
+  && !window.matchMedia?.('(display-mode: standalone)').matches && !navigator.standalone
+  && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+
 export async function startStrava(action, params) {
   if (!FN) throw new Error('Strava is not switched on for this build.');
   if (action === 'signup') {
-    // Kept in this browser: the sign-up only finishes where it started.
-    const nonce = crypto.randomUUID();
-    try { localStorage.setItem(NONCE_KEY, JSON.stringify({ n: nonce, at: Date.now() })); } catch {}
-    const res = await fetch(stravaUrl('signup', { nonce, ...(isMobileDevice() ? { mobile: '1' } : {}) }));
+    // Kept in this browser: the sign-up only finishes where it started. A
+    // fresh one is reused, so two sign-in buttons on a page agree.
+    let nonce = null;
+    try { const v = JSON.parse(localStorage.getItem(NONCE_KEY) || 'null'); if (v?.n && Date.now() - v.at < 10 * 60000) nonce = v.n; } catch {}
+    if (!nonce) {
+      nonce = crypto.randomUUID();
+      try { localStorage.setItem(NONCE_KEY, JSON.stringify({ n: nonce, at: Date.now() })); } catch {}
+    }
+    const res = await fetch(stravaUrl('signup', { nonce, ...(appHop() ? { mobile: '1' } : {}) }));
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `Strava returned ${res.status}`);
     return body; // { url, web, mobile }: the caller decides how to open it
@@ -402,7 +414,7 @@ export function StravaReturn() {
     // else's link. Following it would sign this browser into their account.
     const foreign = (browser) => {
       if (browser && browser === ownNonce()) return false;
-      setNote('That Strava sign-in did not start in this browser. Sign in again from here.');
+      setNote('Strava came back to a different browser. Open RunCal here and sign in again.');
       return true;
     };
     if (code && state.includes('.')) {

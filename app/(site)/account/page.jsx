@@ -6,7 +6,7 @@ export const metadata = { title: 'Your races', robots: { index: false, follow: f
 export default function AccountPage() {
   const list = races.filter((r) => r.id).map((r) => ({
     id: r.id, slug: r.slug, name: r.name, city: r.city, editionId: r.next?.id ?? null,
-    date: r.next?.date ?? null, hasNext: !!r.next,
+    date: r.next?.date ?? null, hasNext: !!r.next, buckets: r.buckets,
     registration_opens: r.next?.registration_opens || null, registration_closes: r.next?.registration_closes || null,
   }));
   return (
