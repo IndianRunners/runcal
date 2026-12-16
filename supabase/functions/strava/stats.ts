@@ -102,11 +102,15 @@ export function distanceStat(distancesM: number[]): string {
 }
 
 // His goals for one sport. At most one is written into the block, the first
-// he has set of: month, week, year distance, then times a week.
-export type Goals = Partial<Record<'week_km' | 'month_km' | 'year_km' | 'week_count', number>>;
+// he has set of: month, week, quarter, year distance, then times a week.
+export type Goals = Partial<Record<'week_km' | 'month_km' | 'quarter_km' | 'year_km' | 'week_count', number>>;
 const IST = 330 * 60000;
 export function startOfWeek(now = Date.now()): number {
   return Math.floor((now + IST + 3 * DAY_MS) / (7 * DAY_MS)) * 7 * DAY_MS - 3 * DAY_MS - IST;
+}
+export function startOfQuarter(now = Date.now()): number {
+  const d = new Date(now + IST);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - (d.getUTCMonth() % 3), 1) - IST;
 }
 export function startOfYear(now = Date.now()): number {
   return Date.UTC(new Date(now + IST).getUTCFullYear(), 0, 1) - IST;
@@ -123,6 +127,7 @@ export function goalStat(rows: Array<{ started_at: string; distance_m: number }>
   };
   if (goal.month_km) return say(km(startOfMonth(now)), goal.month_km, 'km', 'this month');
   if (goal.week_km) return say(km(startOfWeek(now)), goal.week_km, 'km', 'this week');
+  if (goal.quarter_km) return say(km(startOfQuarter(now)), goal.quarter_km, 'km', 'this quarter');
   if (goal.year_km) return say(km(startOfYear(now)), goal.year_km, 'km', 'this year');
   if (goal.week_count) return say(since(startOfWeek(now)).length, goal.week_count, `${noun}s`, 'this week');
   return null;

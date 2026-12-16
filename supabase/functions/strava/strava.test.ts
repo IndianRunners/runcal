@@ -437,3 +437,95 @@ Deno.test('the goal line sits under the numbers, and a switch never touched is o
   assert(isOn(null, 'run'));
   assert(!isOn({ quotes: false }, 'quotes'));
 });
+
+import { nameFor } from './moments.ts';
+
+Deno.test('each kind of name answers to its own switch', () => {
+  const both = { race: true, moments: true };
+  assertEquals(nameFor('Tata Mumbai Marathon · 42.2K', null, 'Morning Run', null, both), 'Tata Mumbai Marathon · 42.2K');
+  assertEquals(nameFor('Tata Mumbai Marathon · 42.2K', null, 'Morning Run', null, { race: false, moments: true }), null);
+  // Race-day switch off must not take moment names with it.
+  assertEquals(nameFor(null, 'Century ride', 'Morning Ride', null, { race: false, moments: true }), 'Century ride');
+  assertEquals(nameFor(null, 'Century ride', 'Morning Ride', null, { race: true, moments: false }), null);
+  assertEquals(nameFor(null, 'Century ride', 'Sinhagad climb', null, both), null);
+});
+
+Deno.test('a goal line counts up to the run itself, however late it syncs', () => {
+  // Sunday 17 Jan, 21:00 IST; synced Monday morning, after the week turned over.
+  const run = { started_at: '2027-01-17T15:30:00Z', distance_m: 12000 };
+  const rows = [{ started_at: '2027-01-12T01:00:00Z', distance_m: 10000 }, run];
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse('2027-01-18T01:00:00Z')), '0 of 30 km this week');
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse(run.started_at)), '22 of 30 km this week');
+});
+
+import { signStateWith, checkStateWith, STATE_TTL_MS, quoteKind, quotesFor } from './strava.ts';
+
+Deno.test('a sign-up state is refused when forged, stale or from another start', async () => {
+  const now = Date.parse('2027-01-10T06:00:00Z');
+  const s = await signStateWith('secret', 'signup', 'browser-abc-123456789', now);
+  assertEquals(await checkStateWith('secret', s, now + 60_000), { purpose: 'signup', browser: 'browser-abc-123456789' });
+  assertEquals(await checkStateWith('secret', s, now + STATE_TTL_MS + 1), null);        // stale
+  assertEquals(await checkStateWith('other', s, now), null);                            // wrong key
+  const [p, at, , sig] = s.split('.');
+  assertEquals(await checkStateWith('secret', `${p}.${at}.someone-else-12345678.${sig}`, now), null); // swapped browser
+  assertEquals(await checkStateWith('secret', `${s}.x`, now), null);
+});
+
+Deno.test('race day keeps a name he wrote, and a warm-up is not the race', () => {
+  const going = [{ name: 'Tata Mumbai Marathon', date: '2027-01-17', distance: '42.2K', since: null }];
+  const race = raceTitle('2027-01-17T00:40:00Z', going, 42500);
+  assertEquals(race, 'Tata Mumbai Marathon \u00b7 42.2K');
+  assertEquals(raceTitle('2027-01-17T00:10:00Z', going, 2000), null);            // 2 km warm-up
+  assertEquals(raceDayLine('2027-01-17T00:10:00Z', going, 2000), null);
+  const on = { race: true, moments: true };
+  assertEquals(nameFor(race, null, 'Morning Run', null, on), race);
+  assertEquals(nameFor(race, null, 'Sub-4 at last!! 🎉', null, on), null);       // his own words stay
+  assertEquals(nameFor(race, null, race!, race, on), race);                       // ours, kept
+});
+
+Deno.test('quarter goals count from the first of the quarter in India, and quote kinds filter the bank', () => {
+  // 2 Apr 2026, 06:00 IST: the quarter began on 1 Apr, so a 31 Mar run does not count.
+  const now = Date.parse('2026-04-02T00:30:00Z');
+  const rows = [{ started_at: '2026-03-31T01:00:00Z', distance_m: 20000 }, { started_at: '2026-04-01T01:00:00Z', distance_m: 12000 }];
+  assertEquals(goalStat(rows, { quarter_km: 300 }, 'run', now), '12 of 300 km this quarter');
+  assertEquals(quoteKind({ t: 'Stay hard.', c: 'goggins' }), 'grit');
+  assertEquals(quoteKind({ t: 'A patient mind is the best remedy for trouble.' }), 'calm');
+  const bank = [{ t: 'a', k: 'grit' as const }, { t: 'b', k: 'calm' as const }, { t: 'c', k: null }];
+  assertEquals(quotesFor(bank, 'calm').map((q) => q.t), ['b']);
+  assertEquals(quotesFor(bank, 'any').length, 3);
+  assertEquals(quotesFor([{ t: 'c', k: null }], 'grit').length, 1);
+});
+
+import { firstMoment, smartTitle } from './moments.ts';
+Deno.test('firsts are said once, at the biggest distance reached', () => {
+  assertEquals(firstMoment('run', 21150, [12000, 18000]), 'First half marathon');
+  assertEquals(firstMoment('run', 21150, [21100]), null);
+  assertEquals(firstMoment('run', 42300, [21100]), 'First marathon');
+  assertEquals(firstMoment('ride', 101000, [60000]), 'First 100K ride');
+  assertEquals(firstMoment('ride', 30000, []), null);
+  assertEquals(firstMoment('walk', 30000, []), null);
+});
+
+Deno.test('a name from the day is true, steady, and varied', () => {
+  // Sunday 15 Mar 2026, 05:40 IST.
+  const f = { kind: 'run' as const, distanceM: 10050, startedAt: '2026-03-15T00:10:00Z', elevationM: 20 };
+  const a = smartTitle(f, 123456)!;
+  assertEquals(smartTitle(f, 123456), a);
+  assert(/10K/.test(a) && !isDefaultName(a), a);
+  const names = new Set(Array.from({ length: 60 }, (_, i) => smartTitle(f, 1000 + i)));
+  assert(names.size >= 6, `only ${names.size} names`);
+  for (const n of names) assert(/Sunday|Dawn|First-light|Sunrise|morning/i.test(n!), n!);
+  assertEquals(smartTitle({ ...f, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'Race-eve 4.1K shakeout · Pune Half');
+  assertStringIncludes(smartTitle({ ...f, race: { name: 'Pune Half', days: 9 } }, 7)!, '9 days to Pune Half');
+  assertStringIncludes(smartTitle({ ...f, streakDays: 12 }, 7)!, 'day 12 of the streak');
+  // 26 Jan is Republic Day, whatever the weekday.
+  const rd = new Set(Array.from({ length: 40 }, (_, i) => smartTitle({ ...f, startedAt: '2026-01-26T01:00:00Z' }, i)));
+  assert([...rd].some((n) => n!.includes('Republic Day')));
+  assert(![...rd].some((n) => n!.includes('Monday')));
+});
+
+Deno.test('a name from the day only replaces Strava\u2019s own, and never a moment', () => {
+  assertEquals(nameFor(null, null, 'Morning Run', null, { race: false, moments: true }, 'Sunday 10K run'), 'Sunday 10K run');
+  assertEquals(nameFor(null, null, 'Tempo with Ravi', null, { race: false, moments: true }, 'Sunday 10K run'), null);
+  assertEquals(nameFor(null, 'First half marathon', 'Morning Run', null, { race: false, moments: true }, 'Sunday 21K run'), 'First half marathon');
+});

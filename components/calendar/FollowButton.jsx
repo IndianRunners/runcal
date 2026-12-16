@@ -6,7 +6,7 @@ import { SignInForm, Sheet } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 import { buzz } from '@/lib/fx';
 
-export default function FollowButton({ raceId, name, compact = false, closes }) {
+export default function FollowButton({ raceId, name, compact = false }) {
   const { user, noMail, follows, toggleFollow, enabled } = useSession();
   const [open, setOpen] = useState(false);
   const on = !!raceId && follows.has(raceId);

@@ -123,6 +123,9 @@ export default function Privacy() {
           time, splits and the route line. These are stored in your own rows in the database. The database
           enforces that only you can read them. No other runner, and no public page, can see your Strava
           data. RunCal shows you your own recent runs and a road to this race view built from them.
+          Older activities are read once, a page at a time, so a first half marathon or a first 100K ride can
+          be told truly; for those only the name, date, sport, distance, time and climbing are kept, no
+          route and no splits.
         </p>
         <p>
           <b>What RunCal writes.</b> Only on your own activities, and only these three things:
@@ -135,15 +138,16 @@ export default function Privacy() {
           </li>
           <li>
             On the date of a race you have said you are going to, the activity may be named after the race,
-            for example &ldquo;Tata Mumbai Marathon &middot; 42.2K&rdquo;, and tagged Competition. This
+            for example &ldquo;Tata Mumbai Marathon &middot; 42.2K&rdquo;, and marked a race. This
             happens once. If you rename the activity afterwards, RunCal treats the name as yours and never
             changes it again. In the same way, a run or ride that still has Strava&rsquo;s own name, such as
-            &ldquo;Morning Run&rdquo;, may be named after a moment, such as &ldquo;Century ride&rdquo;. A name
-            you wrote yourself is never replaced.
+            &ldquo;Morning Run&rdquo;, may be named after a moment, such as &ldquo;First half marathon&rdquo;,
+            or, if you turn it on, after its own day, such as &ldquo;Sunday dawn 10K&rdquo;. A name you wrote
+            yourself is never replaced.
           </li>
           <li>
-            The tags For a cause and Competition, only on the activities where you tick those boxes yourself.
-            RunCal does not guess a tag from what a run looks like.
+            Strava&rsquo;s race type, only on the runs and rides where you tick Competition yourself. For a
+            cause is kept on RunCal and never sent to Strava. RunCal does not guess either from what a run looks like.
           </li>
         </ul>
         <p>

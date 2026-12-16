@@ -4,7 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { parts, shortDate } from '@/lib/dates';
-import RegBadge from '@/components/calendar/RegBadge';
+import RegBadge, { useToday } from '@/components/calendar/RegBadge';
 
 const SITE = 'https://runcal.link';
 
@@ -13,7 +13,8 @@ export default function Widget({ rows, buildDay }) {
   const city = q.get('city');
   const dist = q.get('distance');
   const limit = Math.min(Number(q.get('limit')) || 8, 30);
-  const list = rows.filter((r) => (!city || r.citySlug === city) && (!dist || r.buckets.includes(dist))).slice(0, limit);
+  const today = useToday(buildDay);
+  const list = rows.filter((r) => (!r.date || r.date >= today) && (!city || r.citySlug === city) && (!dist || r.buckets.includes(dist))).slice(0, limit);
   const utm = '?utm_source=widget';
   // Tell the page this sits in how tall the list is, so the frame shows all of
   // it and no empty space under a short one.

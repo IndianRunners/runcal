@@ -28,6 +28,15 @@ on conflict (slug) do update set name = excluded.name, city = excluded.city, sta
     // along. Without this the dated edition is a second row and they stay behind
     // on one with no date. Only for a day still to come; a past edition added
     // later is its own row.
+    // A race that moved: data/races.json says the old date in "moved_from", and
+    // the row on that date takes the new one, with everyone going and following.
+    // Without this the old date stays live as a second edition.
+    if (e.date && e.moved_from) out.push(
+      `update public.race_editions e set date = ${q(e.date)}, date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = ${q(r.slug)} and e.date = ${q(e.moved_from)}
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = ${q(e.date)});`
+    );
     if (e.date) out.push(
       `update public.race_editions e set date = ${q(e.date)}, date_status = 'confirmed', updated_at = now()
 from public.races r

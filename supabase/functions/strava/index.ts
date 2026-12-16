@@ -5,10 +5,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
-  roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs,
+  roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
+  quoteKind, quotesFor,
 } from './strava.ts';
-import { distanceStat, streakStat, startOfMonth, goalStat, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, momentTitle, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -56,21 +57,9 @@ const SECRET = () => Deno.env.get('STRAVA_CLIENT_SECRET') ?? '';
 // The sign-up round trip starts with nobody signed in, so it cannot leave a row
 // keyed to a user. The state is signed with the client secret instead: no
 // storage, nothing to guess, and a tampered state is refused.
-const enc = new TextEncoder();
-async function hmac(msg: string): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', enc.encode(SECRET()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(msg));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-const signState = async (purpose: string) => {
-  const nonce = crypto.randomUUID();
-  return `${purpose}.${nonce}.${await hmac(`${purpose}.${nonce}`)}`;
-};
-async function checkState(state: string): Promise<string | null> {
-  const [purpose, nonce, sig] = state.split('.');
-  if (!purpose || !nonce || !sig) return null;
-  return (await hmac(`${purpose}.${nonce}`)) === sig ? purpose : null;
-}
+// The sign-up state is signed with the client secret: see signState in strava.ts.
+const signState = (purpose: string, browser: string) => signStateWith(SECRET(), purpose, browser);
+const checkState = (state: string) => checkStateWith(SECRET(), state);
 
 const REDIRECT = () => Deno.env.get('STRAVA_REDIRECT_URI') ?? 'https://runcal.link/runs/?strava=connected';
 const SITE = () => Deno.env.get('SITE_URL') ?? 'https://runcal.link';
@@ -105,10 +94,10 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
 // quiet line under a run, never a paragraph and never off the subject.
 const QUOTE_BANK = (quotesCore as Array<{ t: string; a: string; c?: string; m?: number }>)
   .filter((q) => q?.t && q?.a && q.m === 1)
-  .map((q) => ({ t: q.t, a: q.a }))
+  .map((q) => ({ t: q.t, a: q.a, k: quoteKind(q) }))
   // Plus short quotes about effort taken from openly licensed collections
   // (see QUOTES.md), so two runners, or two runs, rarely carry the same one.
-  .concat((quotesOpen as Array<{ t: string; a: string }>).filter((q) => q?.t && q?.a))
+  .concat((quotesOpen as Array<{ t: string; a: string }>).filter((q) => q?.t && q?.a).map((q) => ({ t: q.t, a: q.a, k: quoteKind(q) })))
   // One line on a phone, two at most: a long quote would take over the post.
   .filter((q) => q.t.length + q.a.length <= 90);
 
@@ -138,6 +127,21 @@ async function nextRace(userId: string): Promise<{ name: string; date: string } 
     if (row?.date) return { name: row.races?.name ?? 'your race', date: row.date };
   }
   return null;
+}
+
+// Whole India days from the day this activity started to the race day.
+const daysFrom = (startedAt: string, date: string) =>
+  Math.round((Date.parse(date) - Date.parse(new Date(Date.parse(startedAt) + 330 * 60000).toISOString().slice(0, 10))) / 86400000);
+
+// "First half marathon" and the like, from the distances of every earlier
+// activity of this kind. Only asked once his whole history is here.
+async function firstFor(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'run' | 'ride' | 'walk'): Promise<string | null> {
+  const distanceM = Number(act.distance || 0);
+  if (!firstMoment(kind, distanceM, [])) return null; // too short to be a first of anything
+  const { data, error } = await db.from('strava_activities').select('distance_m').eq('user_id', userId).in('sport_type', SPORTS[kind])
+    .neq('strava_activity_id', act.id).lt('started_at', act.start_date).gte('distance_m', firstFloorM(kind)).limit(5000);
+  if (error) return null;
+  return firstMoment(kind, distanceM, (data ?? []).map((r: any) => Number(r.distance_m || 0)));
 }
 
 const daysUntil = (date: string) => {
@@ -203,23 +207,13 @@ async function ensureProfile(userId: string, access?: string): Promise<void> {
 async function stampActivity(ownerId: number, activityId: number): Promise<string> {
   try {
     const db = admin();
-    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in, race_title_opt_in, prefs, goals').eq('athlete_id', ownerId).maybeSingle();
+    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in, race_title_opt_in, prefs, goals, history_complete').eq('athlete_id', ownerId).maybeSingle();
     if (!conn || conn.revoked) return 'no connection for that athlete';
     // Their switch, not ours: nothing is written until the runner turns it on.
     if (!conn.description_opt_in) return 'runner has not turned the description block on';
     const race = await nextRace(conn.user_id);
-    const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', conn.user_id).maybeSingle();
-    if (!tok) return 'no tokens';
-
-    let access = tok.access_token;
-    if (Date.parse(tok.expires_at) - 60_000 < Date.now()) {
-      const fresh = await refreshTokens(tok.refresh_token);
-      access = fresh.access_token;
-      await db.from('strava_tokens').upsert({
-        user_id: conn.user_id, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
-        expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
-      });
-    }
+    const access = await accessFor(conn.user_id);
+    if (!access) return 'no tokens';
 
     await ensureProfile(conn.user_id, access);
     const got = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), { headers: { authorization: `Bearer ${access}` } });
@@ -231,14 +225,19 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // Store it before counting, so the numbers include it and the line we
     // write has a row to be remembered on.
     await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
-    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, Boolean(conn.race_title_opt_in), conn.prefs ?? {}, conn.goals?.[kind]);
+    // An old activity uploaded today (a watch import, a manual backfill) is counted, never rewritten.
+    if (Date.now() - (Date.parse(act.start_date) || 0) > 3 * 86400000) return 'older than three days, counted only';
+    const first = conn.history_complete ? await firstFor(db, conn.user_id, act, kind) : null;
+    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, conn.prefs ?? {}, conn.goals?.[kind], first);
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined, or his longest since signing up.
     const going = await goingTo(conn.user_id);
     let moment: string | null = null;
     if (act?.start_date) {
-      moment = raceDayLine(act.start_date, going);
+      const raceDay = raceDayLine(act.start_date, going, Number(act.distance || 0));
+      // "First marathon · Tata Mumbai Marathon" beats "Marathon day · ..." when both are true.
+      moment = raceDay && first ? `${first} · ${raceDay.split(' · ').slice(1).join(' · ')}` : raceDay ?? first;
       if (!moment) {
         const run = matchRun(act.start_date, await groupRuns(conn.user_id));
         if (run) moment = groupRunLine(run, (run as any).host_id === conn.user_id);
@@ -256,8 +255,10 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // the streak needs longer history than that to be able to say anything.
     const since = new Date(Date.now() - 400 * 86400000).toISOString();
     const { data: acts } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).in('sport_type', SPORTS.run).gte('started_at', since);
-    const rows = (acts ?? []) as Array<{ started_at: string; distance_m: number }>;
-    const cutoff = startOfMonth();
+    // Everything is counted as of this run, so a late sync or a refresh never adds later runs.
+    const at = Date.parse(act.start_date) || Date.now();
+    const rows = ((acts ?? []) as Array<{ started_at: string; distance_m: number }>).filter((a) => Date.parse(a.started_at) <= at);
+    const cutoff = startOfMonth(at);
     const distances = rows.filter((a) => Date.parse(a.started_at) >= cutoff).map((a) => Number(a.distance_m || 0));
     const dates = rows.map((a) => a.started_at);
 
@@ -268,26 +269,31 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const quote = !isOn(conn.prefs, 'quotes') ? null
       : row?.road_quote && row?.road_author
         ? { t: row.road_quote, a: row.road_author }
-        : pickQuote(QUOTE_BANK, activityId, await usedQuotes(conn.user_id));
+        : pickQuote(quotesFor(QUOTE_BANK, conn.prefs?.quote_kind), activityId, await usedQuotes(conn.user_id));
 
     // The name first: a moment that becomes the name is not repeated below it.
     const name = String(act.name ?? '');
-    const raceName = raceTitle(act.start_date ?? '', going);
+    const raceName = raceTitle(act.start_date ?? '', going, Number(act.distance || 0));
     const prefs: Prefs = conn.prefs ?? {};
-    const wanted = raceName ?? (isOn(prefs, 'moment_names') ? momentTitle(moment, name, row?.title_line ?? null) : null);
-    const call = conn.race_title_opt_in
-      ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked))
-      : 'leave';
-    const titled = !raceName && wanted !== null && (call === 'write' || name === wanted);
+    const smart = prefs.smart_names === true ? smartTitle({
+      kind: 'run', distanceM: Number(act.distance || 0), startedAt: act.start_date, elevationM: act.total_elevation_gain,
+      streakDays: daysUnbroken(dates, at), race: race ? { name: race.name, days: daysFrom(act.start_date, race.date) } : null,
+    }, activityId) : null;
+    const wanted = nameFor(raceName, moment, name, row?.title_line ?? null,
+      { race: Boolean(conn.race_title_opt_in), moments: isOn(prefs, 'moment_names') }, smart);
+    const call = titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked));
+    // The moment is left out of the block only when it became the name.
+    const titled = !raceName && wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
 
     const block = roadBlock({
       days: race ? daysUntil(race.date) : null,
       raceName: race?.name ?? null,
       moment: titled ? null : moment,
       countdown: race && isOn(prefs, 'countdown') ? isMilestone(daysUntil(race.date)) : false,
-      goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run') : null,
+      // Counted up to this run, so a run synced the next morning still counts in its own week.
+      goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
       distance: distanceStat(distances),
-      streak: streakStat(dates),
+      streak: streakStat(dates, at),
     }, quote);
     // One PUT carries whatever this event is allowed to change: the block, and
     // on a race day the name and the Competition tag.
@@ -307,8 +313,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     }
 
     let titleSay: string;
-    if (!wanted) titleSay = 'no race or moment for the name, left alone';
-    else if (!conn.race_title_opt_in) titleSay = 'his name switch is off, name left alone';
+    if (!wanted) titleSay = 'no name to give, or its switch is off; left alone';
     else if (call === 'lock') {
       titleSay = 'he renamed ours, locking it for good';
       await db.from('strava_activities').update({ title_locked: true })
@@ -316,8 +321,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     } else if (call === 'leave') titleSay = 'the name is already what it should be';
     else {
       patch.name = wanted;
-      if (raceName) patch.tags = { Competition: true };
-      titleSay = raceName ? `named it ${wanted} and tagged it Competition` : `named it ${wanted}`;
+      // Strava has no free tags: a race is its own run type, workout_type 1.
+      if (raceName) patch.workout_type = RACE_TYPE.run;
+      titleSay = raceName ? `named it ${wanted} and marked it a race` : `named it ${wanted}`;
     }
 
     if (!Object.keys(patch).length) return `${blockSay}; ${titleSay}`;
@@ -327,13 +333,18 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       body: JSON.stringify(patch),
     });
     if (!put.ok) return `strava said ${put.status} on the write`;
+    const saved: any = await put.json().catch(() => ({}));
     const remember: Record<string, unknown> = {};
     if (patch.description) {
       remember.road_line = block;
-      remember.road_quote = quote?.t ?? null;
-      remember.road_author = quote?.a ?? null;
+      // Remembered only if it made it into the block; a quote cut for length stays free for later runs.
+      const used = quote && block.includes(quote.t) ? quote : null;
+      remember.road_quote = used?.t ?? null;
+      remember.road_author = used?.a ?? null;
     }
-    if (patch.name) { remember.title_line = patch.name; if (patch.tags) remember.tags_set = ['Competition']; }
+    if (patch.name) remember.title_line = patch.name;
+    // Only what Strava's answer shows it kept.
+    if (patch.workout_type !== undefined && saved?.workout_type === patch.workout_type) remember.tags_set = ['Competition'];
     await db.from('strava_activities').update(remember)
       .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
     return `${blockSay}; ${titleSay}`;
@@ -342,37 +353,47 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
 // A ride or a walk: its own block, counted only against its own kind. No race
 // name, no countdown and no Competition tag: those belong to runs.
-async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, namesOn: boolean, prefs: Prefs, goal?: any): Promise<string> {
+async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, prefs: Prefs, goal?: Goals, first: string | null = null): Promise<string> {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
   const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m')
     .eq('user_id', userId).in('sport_type', SPORTS[kind]).gte('started_at', since);
-  const rows = (acts ?? []) as Array<{ strava_activity_id: number; started_at: string; distance_m: number; elevation_m: number | null }>;
-  const month = rows.filter((a) => Date.parse(a.started_at) >= startOfMonth());
+  const at = Date.parse(act.start_date) || Date.now();
+  const rows = ((acts ?? []) as Array<{ strava_activity_id: number; started_at: string; distance_m: number; elevation_m: number | null }>)
+    .filter((a) => Date.parse(a.started_at) <= at);
+  const month = rows.filter((a) => Date.parse(a.started_at) >= startOfMonth(at));
   const dates = rows.map((a) => a.started_at);
   const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line, title_line, title_locked')
     .eq('user_id', userId).eq('strava_activity_id', act.id).maybeSingle();
 
   let block: string;
   const patch: Record<string, unknown> = {};
-  const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind) : null;
+  const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind, at) : null;
   let quote: { t: string; a: string } | null = null;
+  const name = String(act.name ?? '');
+  const smart = prefs.smart_names === true ? smartTitle({
+    kind, hike: act.sport_type === 'Hike', distanceM: Number(act.distance || 0), startedAt: act.start_date,
+    elevationM: act.total_elevation_gain, streakDays: daysUnbroken(dates, at),
+  }, act.id) : null;
   if (kind === 'ride') {
     const ride = matchRun(act.start_date, await groupRuns(userId, true));
     const earlier = month.filter((a) => a.strava_activity_id !== act.id && Date.parse(a.started_at) < Date.parse(act.start_date)).map((a) => Number(a.distance_m || 0));
-    const moment = ride ? groupRunLine(ride, (ride as any).host_id === userId) : rideMoment(Number(act.distance || 0), earlier);
+    const moment = ride ? groupRunLine(ride, (ride as any).host_id === userId) : first ?? rideMoment(Number(act.distance || 0), earlier);
     // A ride's moment becomes its name while the name is still Strava's own.
-    const name = String(act.name ?? '');
-    const wanted = isOn(prefs, 'moment_names') ? momentTitle(moment, name, row?.title_line ?? null) : null;
-    const call = namesOn ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked)) : 'leave';
+    const wanted = nameFor(null, moment, name, row?.title_line ?? null, { race: false, moments: isOn(prefs, 'moment_names') }, smart);
+    const call = titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked));
     if (call === 'write') patch.name = wanted;
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
-    const titled = wanted !== null && (call === 'write' || name === wanted);
+    const titled = wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
     if (!moment && isOn(prefs, 'quotes')) {
-      quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(QUOTE_BANK, act.id, await usedQuotes(userId));
+      quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(quotesFor(QUOTE_BANK, prefs.quote_kind), act.id, await usedQuotes(userId));
     }
-    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates), goal: goalLine }, quote);
+    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine }, quote);
   } else {
-    block = walkBlock({ week: walkWeekStat(dates, month.map((a) => Number(a.distance_m || 0))), streak: walkStreakStat(dates), goal: goalLine });
+    const wanted = nameFor(null, null, name, row?.title_line ?? null, { race: false, moments: false }, smart);
+    const call = titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked));
+    if (call === 'write') patch.name = wanted;
+    if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
+    block = walkBlock({ week: walkWeekStat(dates, month.map((a) => Number(a.distance_m || 0)), at), streak: walkStreakStat(dates, at), goal: goalLine });
   }
 
   const before = String(act.description ?? '');
@@ -389,7 +410,8 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
   });
   if (!put.ok) return `strava said ${put.status} on the ${kind} write`;
   const remember: Record<string, unknown> = {};
-  if (patch.description) Object.assign(remember, { road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null });
+  const used = quote && block.includes(quote.t) ? quote : null;
+  if (patch.description) Object.assign(remember, { road_line: block, road_quote: used?.t ?? null, road_author: used?.a ?? null });
   if (patch.name) remember.title_line = patch.name;
   await db.from('strava_activities').update(remember).eq('user_id', userId).eq('strava_activity_id', act.id);
   return `${kind}: wrote ${[patch.description && 'the block', patch.name && `the name ${patch.name}`].filter(Boolean).join(' and ')}`;
@@ -470,15 +492,10 @@ async function grantWithdrawn(athleteId: number): Promise<boolean> {
     const db = admin();
     const { data: conn } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
     if (!conn) return false;
-    const { data: tok } = await db.from('strava_tokens').select('refresh_token').eq('user_id', conn.user_id).maybeSingle();
-    if (!tok?.refresh_token) return true;
     try {
-      const fresh = await refreshTokens(tok.refresh_token);
-      await db.from('strava_tokens').upsert({
-        user_id: conn.user_id, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
-        expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
-      });
-      const res = await fetch(new URL('/api/v3/athlete', API_BASE()), { headers: { authorization: `Bearer ${fresh.access_token}` } });
+      const access = await accessFor(conn.user_id);
+      if (!access) return true;
+      const res = await fetch(new URL('/api/v3/athlete', API_BASE()), { headers: { authorization: `Bearer ${access}` } });
       return res.status === 401;
     } catch (err) {
       return /refresh failed: 40[01]/.test(String(err));
@@ -503,6 +520,12 @@ async function forgetActivity(athleteId: number, activityId: number): Promise<vo
     const db = admin();
     const { data: conn } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
     if (!conn) return;
+    // A "delete" can also come when the activity is only hidden from apps; forget it once it is really gone.
+    const access = await accessFor(conn.user_id);
+    if (access) {
+      const got = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), { headers: { authorization: `Bearer ${access}` } });
+      if (got.status !== 404) return;
+    }
     await db.from('strava_activities').delete().eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
   } catch { /* a webhook must never throw back at Strava */ }
 }
@@ -511,14 +534,28 @@ async function forgetActivity(athleteId: number, activityId: number): Promise<vo
 // The tags a runner may set on one of their own activities, by name. Only these
 // two exist for him: nothing is inferred from the run itself.
 const RUNNER_TAGS = ['ForACause', 'Competition'] as const;
+// Strava's own "Race" type, per sport. It takes no free tags, so this is how a
+// race shows there; "For a cause" has no Strava field and stays on RunCal.
+const RACE_TYPE = { run: 1, ride: 11 } as const;
+const PLAIN_TYPE = { run: 0, ride: 10 } as const;
 
 // His own token, refreshed if it has run out. Never another runner's.
+// The one place a token is read and refreshed. Two events for one runner can
+// arrive together; the second refresh then fails because the first spent the
+// refresh token, and the token the first one stored is the answer.
 async function accessFor(userId: string): Promise<string | null> {
   const db = admin();
-  const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', userId).maybeSingle();
+  const read = async () => (await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', userId).maybeSingle()).data;
+  const live = (t: { expires_at: string }) => Date.parse(t.expires_at) - 60_000 >= Date.now();
+  const tok = await read();
   if (!tok) return null;
-  if (Date.parse(tok.expires_at) - 60_000 >= Date.now()) return tok.access_token;
-  const fresh = await refreshTokens(tok.refresh_token);
+  if (live(tok)) return tok.access_token;
+  let fresh;
+  try { fresh = await refreshTokens(tok.refresh_token); } catch (err) {
+    const again = await read();
+    if (again && again.refresh_token !== tok.refresh_token && live(again)) return again.access_token;
+    throw err;
+  }
   await db.from('strava_tokens').upsert({
     user_id: userId, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
     expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
@@ -526,31 +563,41 @@ async function accessFor(userId: string): Promise<string | null> {
   return fresh.access_token;
 }
 
+const SYNC_BATCH = 40;
+
+// shortcut: one page of 200 a sync is about a year of a keen runner; fine at the daily job's pace, raise if Strava limits allow.
+const HISTORY_PAGE = 200;
+
 async function syncOne(userId: string): Promise<{ pulled: number; skipped?: string }> {
   const db = admin();
-  const { data: conn } = await db.from('strava_connections').select('athlete_id, revoked, last_synced_at').eq('user_id', userId).maybeSingle();
+  const { data: conn } = await db.from('strava_connections').select('athlete_id, revoked, last_synced_at, history_before, history_complete').eq('user_id', userId).maybeSingle();
   if (!conn || conn.revoked) return { pulled: 0, skipped: 'not connected' };
   if (conn.last_synced_at && Date.now() - Date.parse(conn.last_synced_at) < MIN_SYNC_GAP_MS) {
     return { pulled: 0, skipped: 'synced recently' };
   }
-  const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', userId).single();
-  if (!tok) return { pulled: 0, skipped: 'no tokens' };
-
-  let access = tok.access_token;
-  if (Date.parse(tok.expires_at) - 60_000 < Date.now()) {
-    const fresh = await refreshTokens(tok.refresh_token);
-    access = fresh.access_token;
-    await db.from('strava_tokens').upsert({
-      user_id: userId, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
-      expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
-    });
-  }
+  const access = await accessFor(userId);
+  if (!access) return { pulled: 0, skipped: 'no tokens' };
 
   const acts = await pullActivities(access);
   const rows = acts.filter((a) => kindOf(a)).map((a) => toRow(userId, a));
   if (rows.length) await db.from('strava_activities').upsert(rows, { onConflict: 'user_id,strava_activity_id' });
-  await db.from('strava_connections').update({ last_synced_at: new Date().toISOString() }).eq('user_id', userId);
-  return { pulled: rows.length };
+  const done: Record<string, unknown> = { last_synced_at: new Date().toISOString() };
+  // One older page a sync, walking back to his first activity, so a "first
+  // half marathon" is only ever said with his whole history here. Old rows
+  // keep no route or splits: they are only counted.
+  let older = 0;
+  if (!conn.history_complete) {
+    const from = conn.history_before ? Date.parse(conn.history_before) : Date.now();
+    const page = await pullActivities(access, HISTORY_PAGE, from);
+    const old = page.filter((a) => kindOf(a)).map((a) => ({ ...toRow(userId, a), splits: null, summary_polyline: null }));
+    if (old.length) await db.from('strava_activities').upsert(old, { onConflict: 'user_id,strava_activity_id', ignoreDuplicates: true });
+    older = old.length;
+    const oldest = page.reduce((m, a) => Math.min(m, Date.parse(a.start_date) || m), from);
+    if (page.length < HISTORY_PAGE) done.history_complete = true;
+    else done.history_before = new Date(oldest).toISOString();
+  }
+  await db.from('strava_connections').update(done).eq('user_id', userId);
+  return { pulled: rows.length + older };
 }
 
 Deno.serve(async (req) => {
@@ -563,7 +610,10 @@ Deno.serve(async (req) => {
   // A plain navigation from the sign-in form, so go straight to Strava rather
   // than handing the browser a JSON body to parse.
   if (action === 'signup') {
-    const state = await signState('signup');
+    // A value the browser made and kept: only that browser can finish this sign-up.
+    const browser = (url.searchParams.get('nonce') ?? '').replace(/[^a-z0-9-]/gi, '').slice(0, 64);
+    if (browser.length < 16) return json(req, { error: 'start sign-in again' }, 400);
+    const state = await signState('signup', browser);
     const redirect = `${SITE()}/runs/?strava=signup`;
     const web = authorizeUrl(redirect, state, SCOPE, false);
     const mobile = onPhone(req, url) && !inApp(req);
@@ -577,7 +627,8 @@ Deno.serve(async (req) => {
     // the site that can say what happened, never a bare JSON body.
     const back = (why: string) => Response.redirect(`${SITE()}/runs/?strava=failed&why=${encodeURIComponent(why)}`, 302);
     if (!code) return back('missing code');
-    if ((await checkState(state)) !== 'signup') return back('bad state');
+    const checked = await checkState(state);
+    if (checked?.purpose !== 'signup') return back('this sign-in link has expired, start again');
 
     let t;
     try { t = await exchangeCode(code); } catch { return back('that code has expired'); }
@@ -654,7 +705,7 @@ Deno.serve(async (req) => {
     const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email: loginEmail });
     const token = link?.properties?.hashed_token;
     if (!token) return back('could not start the session');
-    return Response.redirect(`${SITE()}/runs/?strava=signed&t=${token}`, 302);
+    return Response.redirect(`${SITE()}/runs/?strava=signed&t=${token}&n=${checked.browser}`, 302);
   }
 
   if (action === 'connect') {
@@ -689,7 +740,13 @@ Deno.serve(async (req) => {
     if (!me.data) return json(req, { error: 'no profile' }, 400);
     // Say so when nothing was saved: an athlete already linked to another
     // account must not be told it is connected here.
+    // A different Strava account: the old one's activities are not this one's numbers.
+    const before = await db.from('strava_connections').select('athlete_id').eq('user_id', row.user_id).maybeSingle();
     const linked = await db.from('strava_connections').upsert({ user_id: row.user_id, athlete_id: t.athlete_id ?? 0, scope: t.scope, revoked: false });
+    if (!linked.error && before.data && Number(before.data.athlete_id) !== Number(t.athlete_id ?? 0)) {
+      await db.from('strava_activities').delete().eq('user_id', row.user_id);
+      await db.from('strava_connections').update({ history_before: null, history_complete: false }).eq('user_id', row.user_id);
+    }
     if (linked.error) return json(req, { error: 'this Strava account is already linked to another RunCal account' }, 409);
     const kept = await db.from('strava_tokens').upsert({
       user_id: row.user_id, access_token: t.access_token, refresh_token: t.refresh_token,
@@ -725,14 +782,20 @@ Deno.serve(async (req) => {
   }
 
   if (action === 'sync' && isService(req)) {
-    // The scheduled pull: every connected runner, one after another. syncOne
-    // skips anyone pulled in the last few minutes, and one failure stops nobody.
-    const { data: all } = await admin().from('strava_connections').select('user_id').eq('revoked', false).limit(500);
-    let pulled = 0, failed = 0;
+    // The scheduled catch-up. Webhooks already bring every new activity in, so
+    // this only fills gaps: the runners waited on longest first, a batch small
+    // enough to leave Strava's 100-calls-in-15-minutes for the webhooks, and a
+    // stop at the first rate-limit answer rather than spending the rest.
+    const { data: all } = await admin().from('strava_connections').select('user_id').eq('revoked', false)
+      .order('last_synced_at', { ascending: true, nullsFirst: true }).limit(SYNC_BATCH);
+    let pulled = 0, failed = 0, stopped = false;
     for (const c of all ?? []) {
-      try { pulled += (await syncOne(c.user_id)).pulled; } catch { failed += 1; }
+      try { pulled += (await syncOne(c.user_id)).pulled; } catch (e) {
+        failed += 1;
+        if (/rate limit/.test(String(e))) { stopped = true; break; }
+      }
     }
-    return json(req, { runners: (all ?? []).length, pulled, failed });
+    return json(req, { runners: (all ?? []).length, pulled, failed, stopped });
   }
 
   if (action === 'sync') {
@@ -790,18 +853,28 @@ Deno.serve(async (req) => {
     if (!conn || conn.revoked) return json(req, { error: 'Strava is not connected' }, 400);
     if (!conn.description_opt_in) return json(req, { error: 'the Strava switches are off' }, 403);
     // Only his own activities, checked in his own rows.
-    const { data: row } = await db.from('strava_activities').select('strava_activity_id, tags_set')
+    const { data: row } = await db.from('strava_activities').select('strava_activity_id, tags_set, sport_type')
       .eq('user_id', me.id).eq('strava_activity_id', activityId).maybeSingle();
     if (!row) return json(req, { error: 'that activity is not yours' }, 403);
 
-    const access = await accessFor(me.id);
-    if (!access) return json(req, { error: 'no Strava token' }, 400);
-    const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
-      method: 'PUT',
-      headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ tags }),
-    });
-    if (!put.ok) return json(req, { error: `Strava said ${put.status}` }, 502);
+    // Competition goes to Strava as its Race type, and counts only once Strava's
+    // answer shows it took. For a cause is RunCal's own mark.
+    const kind = kindOf({ sport_type: row.sport_type }) as 'run' | 'ride' | 'walk' | null;
+    if (typeof tags.Competition === 'boolean' && (kind === 'run' || kind === 'ride')) {
+      const want = tags.Competition ? RACE_TYPE[kind] : PLAIN_TYPE[kind];
+      const access = await accessFor(me.id);
+      if (!access) return json(req, { error: 'no Strava token' }, 400);
+      const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
+        method: 'PUT',
+        headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ workout_type: want }),
+      });
+      if (!put.ok) return json(req, { error: `Strava said ${put.status}` }, 502);
+      const saved: any = await put.json().catch(() => ({}));
+      if (saved?.workout_type !== want) return json(req, { error: 'Strava did not take the race mark' }, 502);
+    } else if (typeof tags.Competition === 'boolean') {
+      return json(req, { error: 'only a run or a ride can be a race' }, 400);
+    }
 
     const on = new Set((row.tags_set ?? []) as string[]);
     for (const [name, value] of Object.entries(tags)) { if (value) on.add(name); else on.delete(name); }

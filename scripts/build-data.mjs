@@ -60,13 +60,12 @@ if (url && key) {
     });
     if (!res.ok) throw new Error(`calendar read failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
     races = group(await res.json());
-    // "N going" on the calendar: the per-city counts, added up per edition.
-    const cc = await fetch(`${url}/rest/v1/edition_city_counts?select=edition_id,going`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
-    if (cc.ok) {
-      const total = new Map();
-      for (const c of await cc.json()) total.set(c.edition_id, (total.get(c.edition_id) || 0) + c.going);
-      for (const r of races) for (const e of r.editions) e.going = total.get(e.id) || 0;
-    }
+    // "N going" on the calendar: one row per edition. A failed read fails the
+    // build like the calendar does, rather than shipping every race at 0.
+    const cc = await fetch(`${url}/rest/v1/edition_going?select=edition_id,going`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    if (!cc.ok) throw new Error(`going counts read failed: ${cc.status}`);
+    const total = new Map((await cc.json()).map((c) => [c.edition_id, c.going]));
+    for (const r of races) for (const e of r.editions) e.going = total.get(e.id) || 0;
     source = 'supabase';
   } catch (e) {
     races = fromSeed(`Supabase ${e.message}`);

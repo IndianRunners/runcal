@@ -79,6 +79,23 @@ ok(Number(sql(`select private.send_deadline_reminders('2027-01-13')`)) === 0, 'n
   sql(`delete from auth.users where id in ('${[...ids, strava].join("','")}')`);
 }
 
+// 3c. A reminder missed on its day goes out the next day, with the days that are
+// really left; a key the mail service refused is tried again.
+{
+  const id = sql(`select gen_random_uuid()`);
+  const addr = `late-${Date.now()}@example.test`;
+  sql(`insert into auth.users (id, instance_id, aud, role, email) values ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${addr}');
+    insert into public.follows (user_id, race_id) values ('${id}', '${race.race_id}')`);
+  ok(Number(sql(`select private.send_deadline_reminders('2027-01-09', 50)`)) >= 1, 'six days out still sends the week reminder');
+  const late = await waitForMail(addr, /entries close in 6 days/);
+  ok(!!late, `the subject counts the days left: "${late?.Subject}"`);
+  for (let i = 0; i < 20 && sql(`select count(*) from net._http_response r join public.deadline_notices d on d.request_id = r.id where d.user_id = '${id}'`) === '0'; i++) await sleep(500);
+  sql(`update net._http_response r set status_code = 401 from public.deadline_notices d where d.request_id = r.id and d.user_id = '${id}'`);
+  ok(Number(sql(`select private.send_deadline_reminders('2027-01-09', 50)`)) === 1, 'a send refused for its key is tried again');
+  ok(sql(`select private.reminder_subject('X', 'closes_1d', null, '2027-01-15', '2027-01-14')`) === 'X entries close tomorrow', 'the last day says tomorrow');
+  sql(`delete from auth.users where id = '${id}'`);
+}
+
 // 4. One-click unsubscribe from the email.
 const token = reminder.Text.match(/unsubscribe\/\?t=([0-9a-f-]{36})/)[1];
 const anon = createClient(URL, ANON, opts);

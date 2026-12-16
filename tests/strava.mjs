@@ -143,6 +143,10 @@ r = await meera.c.from('strava_connections').update({ goals: { swim: { month_km:
 ok(!!r.error, 'a goal for another sport is refused');
 r = await meera.c.from('strava_connections').update({ goals: { run: { month_km: 1e9 } } }).eq('user_id', meera.id);
 ok(!!r.error, 'a goal of absurd size is refused');
+r = await meera.c.from('strava_connections').update({ prefs: { quote_kind: 'calm' }, goals: { ride: { quarter_km: 1200 } } }).eq('user_id', meera.id).select('prefs');
+ok(!r.error && r.data?.[0]?.prefs?.quote_kind === 'calm', `a quote kind and a quarter goal are kept ${r.error?.message || ''}`);
+r = await meera.c.from('strava_connections').update({ prefs: { quote_kind: 'angry' } }).eq('user_id', meera.id);
+ok(!!r.error, 'an unknown quote kind is refused');
 r = await meera.c.from('strava_connections').update({ athlete_id: 1 }).eq('user_id', meera.id);
 ok(!!r.error, 'the athlete id still cannot be changed by the runner');
 r = await raj.c.from('strava_connections').update({ goals: {} }).eq('user_id', meera.id).select('user_id');

@@ -39,7 +39,7 @@ export default function SubmitForm({ races }) {
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
-    if (hp.isBot()) { setTimeout(() => { setBusy(false); say('Sent for review. We will email you.'); }, 700); return; }
+    if (hp.isBot()) { setTimeout(() => { setBusy(false); say('Sent for review. Check its status below.'); }, 700); return; }
     let row;
     const race = races.find((r) => r.slug === f.race);
     if (tab === 'new') {
@@ -58,7 +58,7 @@ export default function SubmitForm({ races }) {
     const { error } = await supabase.from('submissions').insert(row);
     setBusy(false);
     if (error) { say(error.message.includes('too many') ? 'That is the limit for today. Try again tomorrow.' : 'Could not send. Check the fields and try again.'); return; }
-    say('Sent for review. We will email you.');
+    say('Sent for review. Check its status below.');
     setF({ race: '', is_organiser: true });
     load();
   }

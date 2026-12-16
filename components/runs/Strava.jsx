@@ -2,10 +2,10 @@
 // Strava on RunCal: the round trip that signs a runner up or connects their
 // account, and the runner's own recent runs. A runner's Strava data is shown to
 // that runner only, which is what Strava's API agreement allows.
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession, takePage } from '@/components/account/Session';
-import { medDate } from '@/lib/dates';
+import { medDate, istDay } from '@/lib/dates';
 import { pace } from '@/lib/runs';
 
 // Every Strava call goes through our own host. /strava/ is a rewrite to the
@@ -58,28 +58,27 @@ const why = (e, fallback) => (WHY.find(([re]) => re.test(e?.message || '')) || [
 
 // Sign up, or connect from an account that already exists. Both end at the
 // same place: a session for a runner whose Strava is linked to them.
+const NONCE_KEY = 'runcal:strava-nonce';
+// The value this browser kept when it started a Strava sign-up, if it is fresh.
+function ownNonce() {
+  try {
+    const v = JSON.parse(localStorage.getItem(NONCE_KEY) || 'null');
+    return v?.n && Date.now() - v.at < 30 * 60 * 1000 ? v.n : null;
+  } catch { return null; }
+}
+
 export async function startStrava(action) {
   if (!FN) throw new Error('Strava is not switched on for this build.');
   if (action === 'signup') {
-    const res = await fetch(stravaUrl('signup', isMobileDevice() ? { mobile: '1' } : {}));
+    // Kept in this browser: the sign-up only finishes where it started.
+    const nonce = crypto.randomUUID();
+    try { localStorage.setItem(NONCE_KEY, JSON.stringify({ n: nonce, at: Date.now() })); } catch {}
+    const res = await fetch(stravaUrl('signup', { nonce, ...(isMobileDevice() ? { mobile: '1' } : {}) }));
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `Strava returned ${res.status}`);
     return body; // { url, web, mobile }: the caller decides how to open it
   }
   return await callFn('connect');
-}
-
-// The one line under the button, so a runner can see the link is live.
-export function StravaStatus() {
-  const { user } = useSession();
-  const [conn, setConn] = useState(undefined);
-  useEffect(() => {
-    if (!supabase || !user) { setConn(null); return; }
-    supabase.from('strava_connections').select('athlete_id, revoked, scope').maybeSingle()
-      .then(({ data }) => setConn(data && !data.revoked ? data : null));
-  }, [user]);
-  if (!user || conn === undefined) return null;
-  return <p className="muted" style={{ margin: '8px 0 0' }}>{conn ? `Strava connected, athlete ${conn.athlete_id}.` : 'Strava is not connected yet.'}</p>;
 }
 
 // The shape of the block a new connection gets, in the words it will use.
@@ -94,28 +93,42 @@ const BLOCK_EXAMPLE = `\u{1F3C3} 3 runs of 10K this month \u00b7 12 days unbroke
 const SWITCHES = [
   ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'],
   ['goal_line', '🎯 Goal progress'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to your next race'],
-  ['moment_names', 'Name an activity after its moment, like Century ride, while it still has Strava’s own name'],
-  ['race_title_opt_in', 'Name race-day runs after the race, tagged Competition'],
+  ['moment_names', 'Name an activity after its moment, like First half marathon, while it still has Strava’s own name'],
+  ['smart_names', 'Otherwise, a name from its own day, like Sunday dawn 10K · day 12 of the streak'],
+  ['race_title_opt_in', 'Name race-day runs after the race, and mark them a race'],
 ];
+const QUOTE_KINDS = [['any', 'Any'], ['grit', 'Grit'], ['calm', 'Calm']];
 function WriteSwitches({ conn, setConn }) {
   const { user, say } = useSession();
   const [busy, setBusy] = useState(false);
-  const on = (k) => (k === 'race_title_opt_in' ? conn.race_title_opt_in : conn.prefs?.[k]) !== false;
+  // Made-up-from-facts names rename a lot, so that one is off until turned on.
+  const on = (k) => (k === 'smart_names' ? conn.prefs?.smart_names === true : (k === 'race_title_opt_in' ? conn.race_title_opt_in : conn.prefs?.[k]) !== false);
   const flip = async (k, value) => {
     setBusy(true);
     const change = k === 'race_title_opt_in' ? { race_title_opt_in: value } : { prefs: { ...(conn.prefs || {}), [k]: value } };
     setConn({ ...conn, ...change }); // flips at once; put back if the save fails
-    const { error } = await supabase.from('strava_connections').update(change).eq('user_id', user.id);
-    if (error) { setConn(conn); say('Could not change that setting.'); }
+    // No row changed (Strava disconnected in another tab) is a failure too.
+    const { data, error } = await supabase.from('strava_connections').update(change).eq('user_id', user.id).select('user_id');
+    if (error || !data?.length) { setConn(conn); say(error ? 'Could not change that setting.' : 'Strava is no longer connected. Reload the page.'); }
     setBusy(false);
   };
   return (
     <fieldset className="switches" disabled={busy}>
       <legend className="muted">What goes in</legend>
       {SWITCHES.map(([k, label], i) => (
-        <label key={k} className={`check${i === 3 || i === 6 ? ' gap' : ''}`}>
-          <input type="checkbox" checked={on(k)} onChange={(e) => flip(k, e.target.checked)} /><span>{label}</span>
-        </label>
+        <Fragment key={k}>
+          <label className={`check${i === 3 || i === 6 ? ' gap' : ''}`}>
+            <input type="checkbox" checked={on(k)} onChange={(e) => flip(k, e.target.checked)} /><span>{label}</span>
+          </label>
+          {k === 'quotes' && on('quotes') && (
+            <div className="chips sub" role="radiogroup" aria-label="Kind of quote">
+              {QUOTE_KINDS.map(([v, name]) => (
+                <button key={v} type="button" role="radio" aria-checked={(conn.prefs?.quote_kind || 'any') === v}
+                  className={(conn.prefs?.quote_kind || 'any') === v ? 'on' : ''} onClick={() => flip('quote_kind', v)}>{name}</button>
+              ))}
+            </div>
+          )}
+        </Fragment>
       ))}
     </fieldset>
   );
@@ -148,9 +161,10 @@ export function ConnectStrava() {
       setBusy(true);
       try {
         const at = on ? new Date().toISOString() : null;
-        const { error } = await supabase.from('strava_connections')
-          .update({ description_opt_in: on, description_opt_in_at: at }).eq('user_id', user.id);
+        const { data, error } = await supabase.from('strava_connections')
+          .update({ description_opt_in: on, description_opt_in_at: at }).eq('user_id', user.id).select('user_id');
         if (error) throw new Error(error.message);
+        if (!data?.length) throw new Error('Strava is no longer connected. Reload the page.');
         setConn({ ...conn, description_opt_in: on, description_opt_in_at: at });
         say(on ? 'RunCal will add its lines to your new runs.' : 'RunCal will stop adding lines to your runs.');
       } catch (e) { say(e.message || 'Could not change that setting.'); }
@@ -295,7 +309,7 @@ export function StravaRuns() {
             <li key={a.strava_activity_id}>
               <span>
                 <b>{a.name}</b>
-                <small>{medDate(new Date(Date.parse(a.started_at) + 330 * 60000).toISOString().slice(0, 10))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${pace(Math.round(a.pace_s_per_km))} /km` : ''}</small>
+                <small>{medDate(istDay(a.started_at))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${pace(Math.round(a.pace_s_per_km))} /km` : ''}</small>
               </span>
               <span className="runner-when">
                 {match && !match.ticked && (
@@ -339,6 +353,7 @@ export function StravaReturn() {
     const state = q.get('state') || '';
     const done = q.get('strava');
     const t = q.get('t');
+    const n = q.get('n');
     const refused = q.get('error');
 
     // Take the credential out of the address bar first, before anything else
@@ -366,9 +381,17 @@ export function StravaReturn() {
       setNote(why({ message: q.get('why') || '' }, 'Strava sign-up did not finish. Try again from Sign in.'));
       return;
     }
+    // A sign-up this browser did not start, or started too long ago: someone
+    // else's link. Following it would sign this browser into their account.
+    const foreign = (browser) => {
+      if (browser && browser === ownNonce()) return false;
+      setNote('That Strava sign-in did not start in this browser. Sign in again from here.');
+      return true;
+    };
     if (code && state.includes('.')) {
       // Sign-up: nobody is signed in yet, so the function finishes it and sends
       // the browser back with a one-time sign-in token.
+      if (foreign(state.split('.')[2])) return;
       window.location.replace(stravaUrl('signup_callback', { code, state }));
       return;
     }
@@ -392,6 +415,8 @@ export function StravaReturn() {
       return;
     }
     if (done === 'signed' && t) {
+      if (foreign(n)) return;
+      try { localStorage.removeItem(NONCE_KEY); } catch {}
       supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' }).then(({ error }) => {
         if (error) { setNote('Strava said yes, but the sign-in did not start. Try Sign in again.'); return; }
         // Back to the page the runner was on when they chose Strava.

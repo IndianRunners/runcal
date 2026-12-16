@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { medDate, daysBetween, todayIST } from '@/lib/dates';
+import { medDate, daysBetween, todayIST, istDay, startOfIST } from '@/lib/dates';
 
 const CACHE_MS = 10 * 60 * 1000;
 const DAY = 86400000;
@@ -22,7 +22,6 @@ const cacheKey = (uid, since) => `runcal:road:v2:${uid}:${since}`;
 
 // The window starts at a timestamp; the runner reads a date, and the date they
 // remember is the one on their own clock, not UTC's.
-const istDay = (iso) => new Date(Date.parse(iso) + 330 * 60000).toISOString().slice(0, 10);
 
 function readCache(uid, since) {
   try {
@@ -51,16 +50,15 @@ async function askForSync() {
 
 // One bar per week, anchored on the Monday of the week the window opens, and
 // the last twelve at most. No smoothing, no projection.
-function weekly(rows, fromIso) {
-  const monday = new Date(fromIso);
-  monday.setUTCHours(0, 0, 0, 0);
-  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+export function weekly(rows, fromIso) {
+  // Monday 00:00 in India, not in UTC: a 05:00 IST Monday run belongs to the new week.
+  const monday = startOfIST('week', Date.parse(fromIso));
   const buckets = [];
   const now = Date.now();
-  for (let t = monday.getTime(); t <= now; t += 7 * DAY) buckets.push({ at: t, km: 0 });
-  if (!buckets.length) buckets.push({ at: monday.getTime(), km: 0 });
+  for (let t = monday; t <= now; t += 7 * DAY) buckets.push({ at: t, km: 0 });
+  if (!buckets.length) buckets.push({ at: monday, km: 0 });
   for (const r of rows) {
-    const i = Math.floor((Date.parse(r.started_at) - monday.getTime()) / (7 * DAY));
+    const i = Math.floor((Date.parse(r.started_at) - monday) / (7 * DAY));
     if (i >= 0 && i < buckets.length) buckets[i].km += Number(r.distance_m || 0) / 1000;
   }
   return buckets.slice(-12);
@@ -233,7 +231,8 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
         .in('sport_type', ['Run', 'VirtualRun', 'TrailRun'])
         .gte('started_at', earliest)
         .order('started_at', { ascending: false })
-        .limit(80);
+        // Every run in the window counts: a cap here under-reported the runners who run most.
+        .limit(2000);
       return data || [];
     };
 
@@ -297,7 +296,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
 
       {view.mode === 'empty' ? (
         <p className="road-empty">
-          No runs logged in the 90 days before you added this race on {sinceDay}. Nothing to show until you run.
+          No runs logged since you added this race on {sinceDay}, or in the last 90 days. Nothing to show until you run.
         </p>
       ) : (
         <>
@@ -315,7 +314,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
 
           <div className="road-bars">
             {view.weeks.map((w) => (
-              <span key={w.at} className="road-bar" title={`Week of ${medDate(new Date(w.at).toISOString().slice(0, 10))}: ${w.km.toFixed(1)} km`}>
+              <span key={w.at} className="road-bar" title={`Week of ${medDate(istDay(new Date(w.at).toISOString()))}: ${w.km.toFixed(1)} km`}>
                 <i style={{ height: `${Math.max(2, (w.km / maxWeek) * 100)}%` }} data-empty={w.km === 0 ? '1' : '0'} />
               </span>
             ))}

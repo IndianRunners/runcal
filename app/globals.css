@@ -319,14 +319,22 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .switches { border: 0; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; max-width: 560px; }
 .switches legend { padding: 0; margin-bottom: 6px; font-size: 13px; }
 .switches .gap { margin-top: 6px; }
-.goal-sport { border: 0; border-top: 1px solid var(--line); padding: 12px 0 0; margin: 0; display: grid; gap: 10px; }
-.goal-sport legend { padding: 0 8px 0 0; font-weight: 600; }
-.goal-sport legend small { font-weight: 400; margin-left: 6px; }
-.goal-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.goal-fields input { width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips.sub { margin: -2px 0 2px 26px; }
+.chips button { border: 1px solid var(--line); background: var(--surface); height: 30px; padding: 0 12px; border-radius: 99px; font: inherit; font-size: 13px; font-weight: 550; color: var(--ink-2); cursor: pointer; }
+.chips button.on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.goal-sport { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 10px; }
+.goal-sport h3, .goal-sport summary { margin: 0; font-size: 15px; font-weight: 600; }
+.goal-sport summary { cursor: pointer; }
+.goal-sport details[open] > summary, details.goal-sport[open] > summary { margin-bottom: 10px; }
+.goal-sport small { font-weight: 400; margin-left: 6px; }
+details.goal-sport > :not(summary) + * { margin-top: 10px; }
+.miles { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.miles th, .miles td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.miles th[scope=row] { text-align: left; }
+.miles thead th { font-weight: 500; color: var(--ink-2); font-size: 13px; }
 .goal-bar { display: grid; gap: 4px; font-size: 14px; }
 .goal-bar i { display: block; height: 6px; border-radius: 3px; background: linear-gradient(var(--accent), var(--accent)) no-repeat left / var(--p) 100%, var(--sunk); }
-@media (max-width: 560px) { .goal-fields { grid-template-columns: 1fr 1fr; } }
 .tabs { display: inline-flex; background: var(--sunk); border-radius: 8px; padding: 3px; gap: 2px; margin-bottom: 14px; }
 .tabs button { border: 0; background: transparent; padding: 0 14px; height: 32px; border-radius: 6px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
 .tabs button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
