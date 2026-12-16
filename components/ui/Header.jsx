@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { startStrava } from '@/components/runs/Strava';
 import { useSession } from '@/components/account/Session';
-import { SignInButton } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 import { openSearch } from '@/components/ui/Palette';
 
@@ -23,7 +22,7 @@ export function TabBar() {
       {NAV.map(([href, label, icon]) => (
         <Link key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}><Icon name={icon} size={22} />{label}</Link>
       ))}
-      <Link href="/account/" className={on('/account/') ? 'on' : ''}><Icon name="user" size={22} />{user ? 'You' : 'Sign in'}</Link>
+      <Link href="/account/" className={on('/account/') ? 'on' : ''}><Icon name="user" size={22} />You</Link>
     </nav>
   );
 }
@@ -62,7 +61,7 @@ export default function Header() {
           </button>
           {enabled && ready && (user
             ? <Link href="/account/" className="btn small icon-left" aria-label="Account"><Icon name="user" /><span className="hide-sm">Account</span></Link>
-            : <><StravaButton /><SignInButton className="btn small dark" /></>)}
+            : <StravaButton />)}
         </div>
       </div>
     </header>

@@ -61,15 +61,14 @@ export default function Privacy() {
 
         <h2>If you sign in</h2>
         <p>
-          You can sign in with a link sent to your email, with Google, or with Strava. Whichever you choose,
-          RunCal keeps:
+          You sign in with Strava. RunCal keeps:
         </p>
         <ul>
           <li>
-            <b>Your email address.</b> It is how you sign in and how reminders reach you.
+            <b>Your email address</b>, only for accounts made before sign-in moved to Strava. It is how reminders reach you. Strava gives RunCal no email address.
           </li>
           <li>
-            <b>Your name and city.</b> Taken from Google or Strava if you sign in that way, or typed by you.
+            <b>Your name and city.</b> Taken from Strava, or typed by you.
             You can change them, or leave them empty.
           </li>
           <li>
@@ -188,10 +187,6 @@ export default function Privacy() {
             email says.
           </li>
           <li>
-            <b>Google</b> is involved only if you choose to sign in with Google. Google then knows you signed
-            in to runcal.link, as it would for any site.
-          </li>
-          <li>
             <b>Strava</b> is involved only if you connect it, under the permissions above.
           </li>
           <li>
@@ -266,7 +261,7 @@ export default function Privacy() {
           <li>
             The site is served over HTTPS, so what passes between your browser and RunCal is encrypted.
           </li>
-          <li>RunCal has no passwords to lose. You sign in with a link, with Google, or with Strava.</li>
+          <li>RunCal has no passwords to lose. You sign in with Strava.</li>
           <li>
             The database enforces who can read what, row by row. Your Strava data can only be read by your own
             signed-in account.

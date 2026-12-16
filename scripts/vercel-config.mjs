@@ -17,10 +17,9 @@ const config = {
     { source: '/results/', destination: '/', permanent: true },
   ],
   // Runner pages: runcal.link/@handle is served by the one static /runner/ shell.
-  // The first three keep sign-in and calendar feeds on our own domain.
+  // The first two keep sign-in and calendar feeds on our own domain.
   rewrites: [
     { source: '/strava/', destination: `${SUPABASE}/functions/v1/strava` },
-    { source: '/auth/google/', destination: `${SUPABASE}/auth/v1/authorize` },
     { source: '/feed/:token/', destination: `${SUPABASE}/rest/v1/rpc/run_feed?token=:token&apikey=${ANON}` },
     { source: '/@:handle', destination: '/runner/' },
     { source: '/@:handle/', destination: '/runner/' },

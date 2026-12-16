@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { EmailForm } from '@/components/account/SignIn';
+import { SignInForm } from '@/components/account/SignIn';
 
 export default function Admin() {
   const { user, ready, say } = useSession();
@@ -22,7 +22,7 @@ export default function Admin() {
 
   if (!supabase) return <p className="muted">Accounts are not switched on for this build.</p>;
   if (!ready) return null;
-  if (!user) return <section className="card card-pad" style={{ maxWidth: 440 }}><h2>Sign in</h2><EmailForm /></section>;
+  if (!user) return <section className="card card-pad" style={{ maxWidth: 440 }}><h2>Sign in</h2><SignInForm /></section>;
 
   const act = async (fn, id) => {
     const { error } = await supabase.rpc(fn, { p_id: id, p_note: note[id] || null });

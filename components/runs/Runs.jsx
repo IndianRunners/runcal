@@ -7,7 +7,7 @@ import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runI
 import { todayIST } from '@/lib/dates';
 import { useMode } from '@/lib/mode';
 import { useSession } from '@/components/account/Session';
-import { EmailForm, Sheet } from '@/components/account/SignIn';
+import { SignInForm, Sheet } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
 import Icon from '@/components/ui/Icon';
 import { celebrate } from '@/lib/fx';
@@ -485,7 +485,7 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
         )}
       </div>
       <Sheet open={signIn} onClose={() => setSignIn(false)} title="Sign in to join">
-        <EmailForm intro="Sign in and you are one tap from joining. The host sees your first name." />
+        <SignInForm intro="Sign in and you are one tap from joining. The host sees your first name." />
       </Sheet>
     </div>
   );
@@ -593,8 +593,8 @@ export default function Runs({ races = [], fixedCity = '' }) {
   const add = (preset = { open: tab === 'open' }) => {
     if (user) return setForm(preset);
     setWant(null);
-    // The ask goes in the address while the runner signs in. The email link and
-    // Google both come back to this address, and the form then opens by itself.
+    // The ask goes in the address while the runner signs in. Strava sign-in
+    // comes back to this address, and the form then opens by itself.
     window.history.replaceState(null, '', `?new=1${preset.race ? `&race=${encodeURIComponent(preset.race)}` : ''}`);
     setSignIn(true);
   };
@@ -655,7 +655,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
             ? <div className="empty-state"><p>Loading runs…</p></div>
             : <RunList rows={openRows} onOpen={show} empty={<><p>{when === 'shakeout' ? 'No shakeout runs yet' : when === 'birthday' ? 'No birthday runs yet' : `No open ${ride ? 'rides' : 'runs'} ${none}`}{city && (when !== 'shakeout' || fixedCity) ? ` in ${city}` : ''}.</p><button className="btn small" onClick={() => add({ open: true })}>Host the first one</button></>} />)}
           {tab === 'mine' && (!user
-            ? <div className="pad signin-inline"><EmailForm intro="Sign in to plan runs and link them to your calendar." /></div>
+            ? <div className="pad signin-inline"><SignInForm intro="Sign in to plan runs and link them to your calendar." /></div>
             : <RunList rows={mine} onOpen={show} empty={<><p>Nothing planned.</p><button className="btn small" onClick={() => add({ open: false })}>Add a run</button></>} />)}
         </div>
       </div>
@@ -685,7 +685,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
         )}
       </Sheet>
       <Sheet open={signIn} onClose={() => { setSignIn(false); if (asked()) window.history.replaceState(null, '', window.location.pathname); }} title={ride ? 'Sign in to add a ride' : 'Sign in to add a run'}>
-        <EmailForm intro={`${ride ? 'Rides' : 'Runs'} are saved to your account. Private unless you open them.`} />
+        <SignInForm intro={`${ride ? 'Rides' : 'Runs'} are saved to your account. Private unless you open them.`} />
       </Sheet>
     </>
   );

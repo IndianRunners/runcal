@@ -16,7 +16,7 @@ const SITE = [
     'Tap any race in the calendar.', null],
   ['Say “I’m going”', 'See how many runners are going and which cities they are coming from. Only your city is counted. Your name is never shown next to a race.',
     'On a race page, tap I’m going and pick your distance. My race card makes a picture with your name and the days to go, ready to share.', null],
-  ['Reminders before entries close', 'Follow a race and we email you before registration closes. Nothing else is sent.',
+  ['Follow races', 'Keep the races you care about on one list, with their entry dates.',
     'Tap the bell on a race row, or Remind me on its page. Add to calendar puts race day in your phone.', null],
   ['Join a run', `Open group runs hosted by runners in ${RUN_CITIES.join(', ')}. Each shows the time, meeting point, distance and how many have joined.`,
     'Open Runs, tap a run, then Join this run. Use Weekdays, Weekend or the city filter to narrow the list.', ['/runs/', 'See open runs']],

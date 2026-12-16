@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { byDate, medDate, regState } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { useToday } from '@/components/calendar/RegBadge';
-import { EmailForm } from '@/components/account/SignIn';
+import { SignInForm } from '@/components/account/SignIn';
 import FollowButton from '@/components/calendar/FollowButton';
 import { ConnectStrava } from '@/components/runs/Strava';
 
@@ -23,7 +23,7 @@ export default function Account({ races, buildDay }) {
     return (
       <section className="card card-pad" style={{ maxWidth: 440 }}>
         <h2>Sign in</h2>
-        <EmailForm intro="No password needed." />
+        <SignInForm intro="One tap with Strava. No password." />
       </section>
     );
   }

@@ -8,7 +8,7 @@ import { km } from '@/lib/distance';
 import { celebrate } from '@/lib/fx';
 import { useSession } from '@/components/account/Session';
 import { useToday } from '@/components/calendar/RegBadge';
-import { EmailForm, Sheet } from '@/components/account/SignIn';
+import { SignInForm, Sheet } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 
 // Ticks down to the first start if the organiser published one, else to race day.
@@ -267,7 +267,7 @@ export function Going({ editionId, distances, raceName, past, date = null, where
         </a>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title={user ? `Going to ${raceName}` : 'Sign in to say you are going'}>
-        {!user ? <EmailForm intro="Sign in to say you are going. Only your city is counted. Your name is never shown next to the race." /> : (
+        {!user ? <SignInForm intro="Sign in to say you are going. Only your city is counted. Your name is never shown next to the race." /> : (
           <form className="form" onSubmit={submit}>
             {distances.length > 0 && (
               <div className="field"><span>Distance</span>
