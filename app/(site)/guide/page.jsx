@@ -53,6 +53,8 @@ const STRAVA = [
     'Nothing to do. It comes from runs you host or join and races you are going to.'],
   ['Race day, named', 'On race day your activity is named after the race and your distance, and tagged Competition. Rename it yourself and RunCal never touches the name again.',
     'Say I’m going on the race page. The same switch on your account turns it off.'],
+  ['Your running at a glance', 'Your account shows this week, this month and this year, your week streak, your longest run this year, your best pace on a run of 5K or more, and a bar for each of the last twelve weeks. Only your own runs, nothing predicted.',
+    'Open your account once Strava is connected.'],
   ['Your goals', 'Set goals for running, and for riding or walking if you do them: kilometres a week, a month or a year, or how many times a week. Your account shows your progress and what you have done this year, and each activity can carry a 🎯 line like “112 of 150 km this month”.',
     'Open your account and fill in the Goals card. Leave a box empty for no goal.'],
   ['Choose what goes in', 'Every part of the lines has its own switch: runs, rides and walks each on or off, the goal line, the quote, the days to your race, moments as names, and the race-day name.',

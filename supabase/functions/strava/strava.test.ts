@@ -437,3 +437,23 @@ Deno.test('the goal line sits under the numbers, and a switch never touched is o
   assert(isOn(null, 'run'));
   assert(!isOn({ quotes: false }, 'quotes'));
 });
+
+import { nameFor } from './moments.ts';
+
+Deno.test('each kind of name answers to its own switch', () => {
+  const both = { race: true, moments: true };
+  assertEquals(nameFor('Tata Mumbai Marathon · 42.2K', null, 'Morning Run', null, both), 'Tata Mumbai Marathon · 42.2K');
+  assertEquals(nameFor('Tata Mumbai Marathon · 42.2K', null, 'Morning Run', null, { race: false, moments: true }), null);
+  // Race-day switch off must not take moment names with it.
+  assertEquals(nameFor(null, 'Century ride', 'Morning Ride', null, { race: false, moments: true }), 'Century ride');
+  assertEquals(nameFor(null, 'Century ride', 'Morning Ride', null, { race: true, moments: false }), null);
+  assertEquals(nameFor(null, 'Century ride', 'Sinhagad climb', null, both), null);
+});
+
+Deno.test('a goal line counts up to the run itself, however late it syncs', () => {
+  // Sunday 17 Jan, 21:00 IST; synced Monday morning, after the week turned over.
+  const run = { started_at: '2027-01-17T15:30:00Z', distance_m: 12000 };
+  const rows = [{ started_at: '2027-01-12T01:00:00Z', distance_m: 10000 }, run];
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse('2027-01-18T01:00:00Z')), '0 of 30 km this week');
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse(run.started_at)), '22 of 30 km this week');
+});

@@ -7,8 +7,8 @@ import {
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs,
 } from './strava.ts';
-import { distanceStat, streakStat, startOfMonth, goalStat, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, momentTitle, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { distanceStat, streakStat, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -231,7 +231,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // Store it before counting, so the numbers include it and the line we
     // write has a row to be remembered on.
     await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
-    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, Boolean(conn.race_title_opt_in), conn.prefs ?? {}, conn.goals?.[kind]);
+    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, conn.prefs ?? {}, conn.goals?.[kind]);
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined, or his longest since signing up.
@@ -274,10 +274,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const name = String(act.name ?? '');
     const raceName = raceTitle(act.start_date ?? '', going);
     const prefs: Prefs = conn.prefs ?? {};
-    const wanted = raceName ?? (isOn(prefs, 'moment_names') ? momentTitle(moment, name, row?.title_line ?? null) : null);
-    const call = conn.race_title_opt_in
-      ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked))
-      : 'leave';
+    const wanted = nameFor(raceName, moment, name, row?.title_line ?? null,
+      { race: Boolean(conn.race_title_opt_in), moments: isOn(prefs, 'moment_names') });
+    const call = titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked));
     const titled = !raceName && wanted !== null && (call === 'write' || name === wanted);
 
     const block = roadBlock({
@@ -285,7 +284,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       raceName: race?.name ?? null,
       moment: titled ? null : moment,
       countdown: race && isOn(prefs, 'countdown') ? isMilestone(daysUntil(race.date)) : false,
-      goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run') : null,
+      // Counted up to this run, so a run synced the next morning still counts in its own week.
+      goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', Date.parse(act.start_date)) : null,
       distance: distanceStat(distances),
       streak: streakStat(dates),
     }, quote);
@@ -307,8 +307,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     }
 
     let titleSay: string;
-    if (!wanted) titleSay = 'no race or moment for the name, left alone';
-    else if (!conn.race_title_opt_in) titleSay = 'his name switch is off, name left alone';
+    if (!wanted) titleSay = 'no name to give, or its switch is off; left alone';
     else if (call === 'lock') {
       titleSay = 'he renamed ours, locking it for good';
       await db.from('strava_activities').update({ title_locked: true })
@@ -342,7 +341,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
 // A ride or a walk: its own block, counted only against its own kind. No race
 // name, no countdown and no Competition tag: those belong to runs.
-async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, namesOn: boolean, prefs: Prefs, goal?: any): Promise<string> {
+async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, prefs: Prefs, goal?: Goals): Promise<string> {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
   const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m')
     .eq('user_id', userId).in('sport_type', SPORTS[kind]).gte('started_at', since);
@@ -354,7 +353,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
 
   let block: string;
   const patch: Record<string, unknown> = {};
-  const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind) : null;
+  const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind, Date.parse(act.start_date)) : null;
   let quote: { t: string; a: string } | null = null;
   if (kind === 'ride') {
     const ride = matchRun(act.start_date, await groupRuns(userId, true));
@@ -362,8 +361,8 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     const moment = ride ? groupRunLine(ride, (ride as any).host_id === userId) : rideMoment(Number(act.distance || 0), earlier);
     // A ride's moment becomes its name while the name is still Strava's own.
     const name = String(act.name ?? '');
-    const wanted = isOn(prefs, 'moment_names') ? momentTitle(moment, name, row?.title_line ?? null) : null;
-    const call = namesOn ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked)) : 'leave';
+    const wanted = nameFor(null, moment, name, row?.title_line ?? null, { race: false, moments: isOn(prefs, 'moment_names') });
+    const call = titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked));
     if (call === 'write') patch.name = wanted;
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
     const titled = wanted !== null && (call === 'write' || name === wanted);

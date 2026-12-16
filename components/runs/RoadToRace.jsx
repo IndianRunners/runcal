@@ -51,16 +51,16 @@ async function askForSync() {
 
 // One bar per week, anchored on the Monday of the week the window opens, and
 // the last twelve at most. No smoothing, no projection.
-function weekly(rows, fromIso) {
-  const monday = new Date(fromIso);
-  monday.setUTCHours(0, 0, 0, 0);
-  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+export function weekly(rows, fromIso) {
+  // Monday 00:00 in India, not in UTC: a 05:00 IST Monday run belongs to the new week.
+  const IST = 330 * 60000;
+  const monday = Math.floor((Date.parse(fromIso) + IST + 3 * DAY) / (7 * DAY)) * 7 * DAY - 3 * DAY - IST;
   const buckets = [];
   const now = Date.now();
-  for (let t = monday.getTime(); t <= now; t += 7 * DAY) buckets.push({ at: t, km: 0 });
-  if (!buckets.length) buckets.push({ at: monday.getTime(), km: 0 });
+  for (let t = monday; t <= now; t += 7 * DAY) buckets.push({ at: t, km: 0 });
+  if (!buckets.length) buckets.push({ at: monday, km: 0 });
   for (const r of rows) {
-    const i = Math.floor((Date.parse(r.started_at) - monday.getTime()) / (7 * DAY));
+    const i = Math.floor((Date.parse(r.started_at) - monday) / (7 * DAY));
     if (i >= 0 && i < buckets.length) buckets[i].km += Number(r.distance_m || 0) / 1000;
   }
   return buckets.slice(-12);
@@ -315,7 +315,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
 
           <div className="road-bars">
             {view.weeks.map((w) => (
-              <span key={w.at} className="road-bar" title={`Week of ${medDate(new Date(w.at).toISOString().slice(0, 10))}: ${w.km.toFixed(1)} km`}>
+              <span key={w.at} className="road-bar" title={`Week of ${medDate(istDay(new Date(w.at).toISOString()))}: ${w.km.toFixed(1)} km`}>
                 <i style={{ height: `${Math.max(2, (w.km / maxWeek) * 100)}%` }} data-empty={w.km === 0 ? '1' : '0'} />
               </span>
             ))}

@@ -48,6 +48,14 @@ export function momentTitle(moment: string | null, name: string, recorded: strin
   return moment && (isDefaultName(name) || (recorded !== null && name === recorded)) ? moment : null;
 }
 
+// The name this activity should carry, if any. Each kind of name has its own
+// switch: race day by the race-day switch, a moment by the moments switch.
+export function nameFor(raceName: string | null, moment: string | null, name: string, recorded: string | null,
+  on: { race: boolean; moments: boolean }): string | null {
+  if (raceName) return on.race ? raceName : null;
+  return on.moments ? momentTitle(moment, name, recorded) : null;
+}
+
 export function raceDayLine(startedAt: string, going: Going[]): string | null {
   const day = istDay(startedAt);
   const race = going.find((g) => g.date === day);
