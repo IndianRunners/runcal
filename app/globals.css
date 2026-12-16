@@ -392,7 +392,17 @@ footer.foot .credits a { text-decoration: underline; text-underline-offset: 2px;
 .home-head p a { text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .guide { display: grid; gap: 10px; }
 .guide section { display: grid; gap: 5px; padding: 14px 16px; }
-.guide h3 { font-size: 15.5px; font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.guide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.guide h3, .guide-idea h3 { display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.guide h3 svg, .guide-idea h3 svg { color: var(--accent); flex: none; }
+.guide-start { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; margin: 0 0 14px; }
+.guide-start li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 14px; color: var(--ink-2); }
+.guide-start li::before { content: counter(s); display: block; font-weight: 700; color: var(--accent); font-size: 13px; }
+.guide-idea { display: grid; gap: 8px; }
+.guide-idea p { color: var(--ink-2); font-size: 14.5px; margin: 0; }
+.guide-idea .how { color: var(--muted); font-size: 13.5px; }
+.guide-idea .how a { color: var(--ink-2); text-decoration: underline; }
+@media (max-width: 560px) { .guide-start { gap: 6px; } .guide-start li { padding: 8px 10px; font-size: 13px; } }
 .guide p { color: var(--ink-2); font-size: 14.5px; }
 .guide .how { color: var(--muted); font-size: 13.5px; }
 .guide .how b { color: var(--ink-2); font-weight: 600; }
