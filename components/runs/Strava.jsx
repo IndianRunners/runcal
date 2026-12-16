@@ -75,7 +75,7 @@ export function ConnectStrava() {
 
   const load = useCallback(() => {
     if (!supabase || !user) { setConn(null); return; }
-    supabase.from('strava_connections').select('athlete_id, revoked').maybeSingle()
+    supabase.from('strava_connections').select('athlete_id, revoked, scope').maybeSingle()
       .then(({ data }) => setConn(data && !data.revoked ? data : null));
   }, [user]);
 
