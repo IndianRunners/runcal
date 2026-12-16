@@ -100,3 +100,30 @@ export function distanceStat(distancesM: number[]): string {
   if (fives >= 1) return `${plural(fives, 'run', 'runs')} of 5K this month`;
   return `${plural(distancesM.length, 'run', 'runs')} this month`;
 }
+
+// His goals for one sport. At most one is written into the block, the first
+// he has set of: month, week, year distance, then times a week.
+export type Goals = Partial<Record<'week_km' | 'month_km' | 'year_km' | 'week_count', number>>;
+const IST = 330 * 60000;
+export function startOfWeek(now = Date.now()): number {
+  return Math.floor((now + IST + 3 * DAY_MS) / (7 * DAY_MS)) * 7 * DAY_MS - 3 * DAY_MS - IST;
+}
+export function startOfYear(now = Date.now()): number {
+  return Date.UTC(new Date(now + IST).getUTCFullYear(), 0, 1) - IST;
+}
+
+// "112 of 150 km this month", "163 km this month · goal reached", "3 of 4 runs this week".
+export function goalStat(rows: Array<{ started_at: string; distance_m: number }>, goal: Goals | undefined, noun: string, now = Date.now()): string | null {
+  if (!goal) return null;
+  const since = (t: number) => rows.filter((a) => Date.parse(a.started_at) >= t && Date.parse(a.started_at) <= now);
+  const km = (t: number) => since(t).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
+  const say = (done: number, target: number, unit: string, when: string) => {
+    const d = unit === 'km' ? Math.round(done) : done;
+    return d >= target ? `${d.toLocaleString('en-IN')} ${unit} ${when} · goal reached` : `${d.toLocaleString('en-IN')} of ${target.toLocaleString('en-IN')} ${unit} ${when}`;
+  };
+  if (goal.month_km) return say(km(startOfMonth(now)), goal.month_km, 'km', 'this month');
+  if (goal.week_km) return say(km(startOfWeek(now)), goal.week_km, 'km', 'this week');
+  if (goal.year_km) return say(km(startOfYear(now)), goal.year_km, 'km', 'this year');
+  if (goal.week_count) return say(since(startOfWeek(now)).length, goal.week_count, `${noun}s`, 'this week');
+  return null;
+}
