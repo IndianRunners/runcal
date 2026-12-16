@@ -10,6 +10,7 @@ import {
 import { distanceStat, streakStat, startOfMonth } from './stats.ts';
 import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
+import quotesOpen from './quotes-open.json' with { type: 'json' };
 
 // The service key, whichever shape this project hands out. Newer projects
 // inject SUPABASE_SECRET_KEYS (a JSON dictionary of sb_secret_ keys) and leave
@@ -104,7 +105,16 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
 // quiet line under a run, never a paragraph and never off the subject.
 const QUOTE_BANK = (quotesCore as Array<{ t: string; a: string; c?: string; m?: number }>)
   .filter((q) => q?.t && q?.a && q.m === 1)
-  .map((q) => ({ t: q.t, a: q.a }));
+  .map((q) => ({ t: q.t, a: q.a }))
+  // Plus short quotes about effort taken from openly licensed collections
+  // (see QUOTES.md), so two runners, or two runs, rarely carry the same one.
+  .concat((quotesOpen as Array<{ t: string; a: string }>).filter((q) => q?.t && q?.a));
+
+// The quotes this runner has already had, so he is not given one twice.
+async function usedQuotes(userId: string): Promise<Set<string>> {
+  const { data } = await admin().from('strava_activities').select('road_quote').eq('user_id', userId).not('road_quote', 'is', null).limit(2000);
+  return new Set((data ?? []).map((r: any) => String(r.road_quote)));
+}
 
 // The race the countdown is about: the next one he has said he is going to,
 // otherwise the next one he asked to be reminded about.
@@ -253,7 +263,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       .eq('user_id', conn.user_id).eq('strava_activity_id', activityId).maybeSingle();
     const quote = row?.road_quote && row?.road_author
       ? { t: row.road_quote, a: row.road_author }
-      : pickQuote(QUOTE_BANK, activityId);
+      : pickQuote(QUOTE_BANK, activityId, await usedQuotes(conn.user_id));
 
     const block = roadBlock({
       days: race ? daysUntil(race.date) : null,
