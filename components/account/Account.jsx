@@ -63,7 +63,7 @@ export default function Account({ races, buildDay }) {
 
       <section className="card card-pad" style={{ marginBottom: 16 }}>
         <h2>Strava</h2>
-        <p className="muted" style={{ margin: '4px 0 10px' }}>Connect Strava and the runs you actually ran show on your page, ready to tick off against the races you said you were going to.</p>
+        <p className="muted" style={{ margin: '4px 0 10px' }}>Connect Strava and the runs you actually ran show on your page, ready to tick off against the races you said you were going to. <a href="/guide/#strava">Everything Strava adds</a>.</p>
         <ConnectStrava />
       </section>
 

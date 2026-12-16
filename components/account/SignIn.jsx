@@ -103,6 +103,7 @@ export function SignInForm({ intro, pendingFollow }) {
       }}>
         <Icon name="route" size={16} /> Continue with Strava
       </button>
+      <p className="muted" style={{ margin: '6px 0 0' }}><a href="/guide/#strava">What Strava adds to RunCal</a></p>
       {fallback && <p className="muted" style={{ margin: '6px 0 0' }}>Nothing happened? <a href={fallback}>Continue in the browser</a>.</p>}
       {err && <p className="error">{err}</p>}
     </div>

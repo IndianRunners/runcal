@@ -73,10 +73,13 @@ export function SessionProvider({ children }) {
     // The link itself carries the race too, for a link opened in another browser.
     let pending = null;
     try { pending = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch {}
-    try { localStorage.removeItem(PENDING_KEY); } catch {}
     if (!pending?.raceId && linked) pending = { raceId: linked };
+    if (!pending?.raceId || !UUID.test(pending.raceId) || fs.has(pending.raceId)) { try { localStorage.removeItem(PENDING_KEY); } catch {} }
     if (pending?.raceId && UUID.test(pending.raceId) && !fs.has(pending.raceId)) {
       const { error } = await supabase.from('follows').insert({ user_id: u.id, race_id: pending.raceId });
+      // Cleared only once the database answers (an error with a code): a page that
+      // navigates away mid-request, as the Strava return does, leaves it for the next page.
+      if (!error || error.code) { try { localStorage.removeItem(PENDING_KEY); } catch {} }
       if (!error) {
         fs.add(pending.raceId);
         // From the link there is only the id: the name is looked up for the message.

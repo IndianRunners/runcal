@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { startStrava } from '@/components/runs/Strava';
-import { useSession } from '@/components/account/Session';
+import { useSession, rememberPage } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import { openSearch } from '@/components/ui/Palette';
 
@@ -35,6 +35,7 @@ function StravaButton() {
     setBusy(true);
     try {
       const r = await startStrava('signup');
+      rememberPage();
       window.location.href = r.url;
     } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
   };
