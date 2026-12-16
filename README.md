@@ -59,7 +59,21 @@ whole Strava history has been read: each sync reads one older page of 200 activi
 the numbers, until it reaches the first. With "names from the day" turned on (off by default), a
 default-named activity with no moment is named from its own facts: weekday or fixed Indian holiday,
 hour in India, distance, climbing, streak, or days to the next race (`Sunday dawn 10K`,
-`Race-eve 4K shakeout · Pune Half`). The pick comes from the activity id, so it never re-rolls. Your own text is never rewritten
+`Race-eve 4K shakeout · Pune Half`). The pick comes from the activity id, so it never re-rolls.
+
+**Swims, triathlon and duathlon.** Swims are a fourth kind beside runs, rides and walks, with a 🏊
+line, firsts at 1.5K, 1.9K and 3.8K, and goals. Two things are off until the athlete ticks "I train
+for triathlon or duathlon": a run that starts within 30 minutes of a ride ending is named
+`Brick · 40K ride → 6K run` (or a duathlon session, with a run before the ride), and race pages show
+a base, build, peak and taper timeline of the length they pick (12 to 24 weeks), filled with their
+own hours per sport. Races can carry a discipline (`triathlon`, `duathlon`, `aquathlon`) and their
+legs in `data/races.json`; the filter appears only when such a race exists.
+
+**Training on the account page.** Hours per week by sport, each finished week marked build (110% or
+more of the four before it) or lighter (70% or less); a race-pace goal (sub-25 5K to sub-4 marathon)
+shown as the pace it needs next to the athlete's own recent paces, with no predicted time; shoes and
+bikes with a kilometre limit per shoe, off until turned on, which asks Strava for `profile:read_all`;
+and intervals.icu fitness and fatigue, linked with the athlete's own API key, kept server side. Your own text is never rewritten
 or reordered. The block is replaced in place if it is already there, so a repeated event cannot
 add a second copy, and an activity is never touched twice.
 

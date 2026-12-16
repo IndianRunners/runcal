@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { medDate, daysBetween, todayIST, istDay, startOfIST } from '@/lib/dates';
+import BuildTimeline from '@/components/runs/BuildTimeline';
 
 const CACHE_MS = 10 * 60 * 1000;
 const DAY = 86400000;
@@ -332,6 +333,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
           </div>
         </>
       )}
+      <BuildTimeline date={date} />
     </section>
   );
 }

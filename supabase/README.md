@@ -30,6 +30,7 @@ or change. Everything is in `migrations/`, applied in order.
 | `20270102000000_strava_rides_walks.sql` | Rides and walks stored next to runs, with the climbing; only runs tick a race off or appear in the runs list. |
 | `20270103000000_strava_settings_goals.sql` | His Strava settings (one switch per thing RunCal writes) and his goals per sport, both checked before they are stored. |
 | `20270104000000_audit_fixes.sql` | Reminder windows and subjects as of the job's day, retries on 401/403/429/5xx, a daily Strava sync, private profiles hidden, no anonymous reads of runs, `edition_going` counts, a capped bot-trap table, quarter goals, quote kinds, names from the day, and how far back each runner's Strava history has been read. |
+| `20270105000000_endurance.sql` | Swims, hours-a-week goals, race-pace goals, the multisport and gear switches, gear and per-shoe limits, activity photos, intervals.icu links (key readable by the function only), and race discipline and legs. |
 
 ## What the browser calls
 

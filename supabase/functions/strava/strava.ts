@@ -82,6 +82,7 @@ export type Activity = {
   // The summary already carries the route shape; we keep it so the browser can
   // draw the run without another request.
   map?: { summary_polyline?: string | null };
+  photos?: { primary?: { urls?: Record<string, string> } };
 };
 
 // One page, newest first. One read against the limit.
@@ -103,7 +104,7 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 export const CREDIT = '↳ RunCal.link';
 // Blocks written before the marks carried this credit; they count as ours too.
 export const hasOurBlock = (text: string) => text.includes(CREDIT) || text.includes('Powered by RunCal.link');
-const MARK = { run: '🏃', ride: '🚴', walk: '🚶', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯' } as const;
+const MARK = { run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -187,19 +188,21 @@ export function withRoadBlock(description: string, block: string, previous: stri
   return build(trimmed.slice(0, -1));
 }
 
-// Three kinds, each counted only against its own: a ride never makes a run
+// Four kinds, each counted only against its own: a ride never makes a run
 // streak and a walk never counts towards a race. Every other sport is left alone.
 export const SPORTS = {
   run: ['Run', 'VirtualRun', 'TrailRun'],
   ride: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'],
   walk: ['Walk', 'Hike'],
+  swim: ['Swim'],
 } as const;
 export type Kind = keyof typeof SPORTS;
 // His switches. A switch he has never touched is on.
-type Switch = 'run' | 'ride' | 'walk' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line';
+type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line';
 export type QuoteKind = 'grit' | 'calm';
 // smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
-export type Prefs = Partial<Record<Switch, boolean>> & { quote_kind?: 'any' | QuoteKind; smart_names?: boolean };
+// multisport (bricks, duathlon sessions) and gear are off until he turns them on, the same way.
+export type Prefs = Partial<Record<Switch, boolean>> & { quote_kind?: 'any' | QuoteKind; smart_names?: boolean; multisport?: boolean; gear?: boolean };
 export const isOn = (p: Prefs | null | undefined, k: Switch) => p?.[k] !== false;
 
 // The kind of quote a runner picked, read from the words of the quote itself.
@@ -235,9 +238,10 @@ export function rideBlock(input: { moment: string | null; month: string; streak:
   return lines.join('\n');
 }
 
-// A walk: plain and quiet. The walk's place in the week and the month, nothing more.
-export function walkBlock(input: { week: string; streak: string | null; goal?: string | null }): string {
-  return [`${MARK.walk} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...goalLine(input.goal), CREDIT].join('\n');
+// A walk or a swim: plain and quiet. Its place in the week and the month, nothing more.
+export function walkBlock(input: { week: string; streak: string | null; goal?: string | null; moment?: string | null }, mark: 'walk' | 'swim' = 'walk'): string {
+  return [input.moment ? `${MARK.moment} ${input.moment}` : null, `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...goalLine(input.goal), CREDIT]
+    .filter(Boolean).join('\n');
 }
 
 export function toRow(userId: string, a: Activity) {
@@ -254,7 +258,20 @@ export function toRow(userId: string, a: Activity) {
     // extra request. The share card draws it.
     summary_polyline: a.map?.summary_polyline ?? null,
     elevation_m: a.total_elevation_gain != null ? Math.round(a.total_elevation_gain) : null,
+    // Only the full activity carries its photo; a summary leaves the stored one alone.
+    ...(a.photos?.primary?.urls?.['600'] ? { photo_url: a.photos.primary.urls['600'] } : {}),
   };
+}
+
+// His shoes and bikes as Strava counts them, from the athlete record. Strava's
+// own distance, so the two never disagree.
+export type Gear = { id: string; name: string; kind: 'shoe' | 'bike'; km: number; retired: boolean };
+export function gearOf(athlete: any): Gear[] {
+  const one = (g: any, kind: Gear['kind']): Gear | null => g?.id
+    ? { id: String(g.id), name: String(g.name || g.nickname || (kind === 'shoe' ? 'Shoes' : 'Bike')).slice(0, 80), kind, km: Math.round(Number(g.distance || 0) / 100) / 10, retired: Boolean(g.retired) }
+    : null;
+  return [...(athlete?.shoes ?? []).map((g: any) => one(g, 'shoe')), ...(athlete?.bikes ?? []).map((g: any) => one(g, 'bike'))]
+    .filter((g): g is Gear => g !== null).slice(0, 40);
 }
 
 

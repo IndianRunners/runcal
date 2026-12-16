@@ -45,7 +45,7 @@ function fromSeed(why) {
   const seed = JSON.parse(readFileSync(new URL('../data/races.json', import.meta.url)));
   console.warn(`build-data: ${why}; building from data/races.json`);
   return seed.races.map((r) => ({
-    id: null, verified: false, followers: 0, certified: [], ...r,
+    id: null, verified: false, followers: 0, certified: [], discipline: 'run', legs: null, ...r,
     editions: r.editions.map((e) => ({ id: null, results_url: null, verified_on: seed.verified_on, date_status: e.date ? 'confirmed' : 'tba', ...e })),
   }));
 }
@@ -66,6 +66,11 @@ if (url && key) {
     if (!cc.ok) throw new Error(`going counts read failed: ${cc.status}`);
     const total = new Map((await cc.json()).map((c) => [c.edition_id, c.going]));
     for (const r of races) for (const e of r.editions) e.going = total.get(e.id) || 0;
+    // Triathlons and duathlons, with their legs: only races that are not plain runs.
+    const md = await fetch(`${url}/rest/v1/races?select=slug,discipline,legs&discipline=neq.run`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+    if (!md.ok) throw new Error(`race disciplines read failed: ${md.status}`);
+    const multi = new Map((await md.json()).map((m) => [m.slug, m]));
+    for (const r of races) { r.discipline = multi.get(r.slug)?.discipline || 'run'; r.legs = multi.get(r.slug)?.legs || null; }
     source = 'supabase';
   } catch (e) {
     races = fromSeed(`Supabase ${e.message}`);

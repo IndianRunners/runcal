@@ -67,7 +67,7 @@ function ownNonce() {
   } catch { return null; }
 }
 
-export async function startStrava(action) {
+export async function startStrava(action, params) {
   if (!FN) throw new Error('Strava is not switched on for this build.');
   if (action === 'signup') {
     // Kept in this browser: the sign-up only finishes where it started.
@@ -78,8 +78,9 @@ export async function startStrava(action) {
     if (!res.ok) throw new Error(body.error || `Strava returned ${res.status}`);
     return body; // { url, web, mobile }: the caller decides how to open it
   }
-  return await callFn('connect');
+  return await callFn('connect', null, params);
 }
+export { callFn };
 
 // The shape of the block a new connection gets, in the words it will use.
 // roadBlock() in the strava function builds the real one from the runner's own
@@ -91,18 +92,23 @@ const BLOCK_EXAMPLE = `\u{1F3C3} 3 runs of 10K this month \u00b7 12 days unbroke
 // One switch per thing RunCal writes. A switch never touched is on, the same
 // rule the strava function reads them by. Each saves the moment it changes.
 const SWITCHES = [
-  ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'],
+  ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'], ['swim', 'Swims'],
   ['goal_line', '🎯 Goal progress'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to your next race'],
   ['moment_names', 'Name an activity after its moment, like First half marathon, while it still has Strava’s own name'],
   ['smart_names', 'Otherwise, a name from its own day, like Sunday dawn 10K · day 12 of the streak'],
   ['race_title_opt_in', 'Name race-day runs after the race, and mark them a race'],
+  ['multisport', 'I train for triathlon or duathlon: name bricks and duathlon sessions, and show my build on race pages'],
 ];
+// Off until turned on: they rename a lot, or are only for some athletes.
+const OPT_IN = new Set(['smart_names', 'multisport']);
+const GAP = new Set(['goal_line', 'moment_names', 'multisport']);
+const PLAN_WEEKS = [12, 16, 20, 24];
 const QUOTE_KINDS = [['any', 'Any'], ['grit', 'Grit'], ['calm', 'Calm']];
 function WriteSwitches({ conn, setConn }) {
   const { user, say } = useSession();
   const [busy, setBusy] = useState(false);
   // Made-up-from-facts names rename a lot, so that one is off until turned on.
-  const on = (k) => (k === 'smart_names' ? conn.prefs?.smart_names === true : (k === 'race_title_opt_in' ? conn.race_title_opt_in : conn.prefs?.[k]) !== false);
+  const on = (k) => (OPT_IN.has(k) ? conn.prefs?.[k] === true : (k === 'race_title_opt_in' ? conn.race_title_opt_in : conn.prefs?.[k]) !== false);
   const flip = async (k, value) => {
     setBusy(true);
     const change = k === 'race_title_opt_in' ? { race_title_opt_in: value } : { prefs: { ...(conn.prefs || {}), [k]: value } };
@@ -115,9 +121,9 @@ function WriteSwitches({ conn, setConn }) {
   return (
     <fieldset className="switches" disabled={busy}>
       <legend className="muted">What goes in</legend>
-      {SWITCHES.map(([k, label], i) => (
+      {SWITCHES.map(([k, label]) => (
         <Fragment key={k}>
-          <label className={`check${i === 3 || i === 6 ? ' gap' : ''}`}>
+          <label className={`check${GAP.has(k) ? ' gap' : ''}`}>
             <input type="checkbox" checked={on(k)} onChange={(e) => flip(k, e.target.checked)} /><span>{label}</span>
           </label>
           {k === 'quotes' && on('quotes') && (
@@ -125,6 +131,14 @@ function WriteSwitches({ conn, setConn }) {
               {QUOTE_KINDS.map(([v, name]) => (
                 <button key={v} type="button" role="radio" aria-checked={(conn.prefs?.quote_kind || 'any') === v}
                   className={(conn.prefs?.quote_kind || 'any') === v ? 'on' : ''} onClick={() => flip('quote_kind', v)}>{name}</button>
+              ))}
+            </div>
+          )}
+          {k === 'multisport' && on('multisport') && (
+            <div className="chips sub" role="radiogroup" aria-label="Weeks in your build">
+              {PLAN_WEEKS.map((w) => (
+                <button key={w} type="button" role="radio" aria-checked={(conn.prefs?.plan_weeks || 20) === w}
+                  className={(conn.prefs?.plan_weeks || 20) === w ? 'on' : ''} onClick={() => flip('plan_weeks', w)}>{w}-week build</button>
               ))}
             </div>
           )}
@@ -253,6 +267,7 @@ export function StravaRuns() {
   const [recent, setRecent] = useState(null);
   const [matches, setMatches] = useState([]);
   const [tags, setTags] = useState({});
+  const [photos, setPhotos] = useState({});
   const [canTag, setCanTag] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -272,8 +287,9 @@ export function StravaRuns() {
     // The tags are his, set one activity at a time; read them from his own rows.
     const ids = (a.data || []).map((r) => r.strava_activity_id);
     if (ids.length) {
-      const { data } = await supabase.from('strava_activities').select('strava_activity_id, tags_set').in('strava_activity_id', ids);
+      const { data } = await supabase.from('strava_activities').select('strava_activity_id, tags_set, photo_url').in('strava_activity_id', ids);
       setTags(Object.fromEntries((data || []).map((r) => [String(r.strava_activity_id), r.tags_set || []])));
+      setPhotos(Object.fromEntries((data || []).filter((r) => r.photo_url).map((r) => [String(r.strava_activity_id), r.photo_url])));
     }
   }, [user]);
 
@@ -307,6 +323,7 @@ export function StravaRuns() {
           const match = matches.find((m) => String(m.strava_activity_id) === String(a.strava_activity_id));
           return (
             <li key={a.strava_activity_id}>
+              {photos[String(a.strava_activity_id)] && <img className="act-photo" src={photos[String(a.strava_activity_id)]} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               <span>
                 <b>{a.name}</b>
                 <small>{medDate(istDay(a.started_at))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${pace(Math.round(a.pace_s_per_km))} /km` : ''}</small>

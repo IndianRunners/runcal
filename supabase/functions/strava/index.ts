@@ -4,12 +4,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
-  canReadActivities, MIN_SYNC_GAP_MS, API_BASE,
+  canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor,
 } from './strava.ts';
 import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, type Leg, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -37,6 +37,9 @@ const admin = () => createClient(
 // runner's own activity description. Strava only grants it on approval, so a
 // token without it simply skips the write instead of failing the flow.
 const SCOPE = 'read,activity:read_all,activity:write';
+// Shoes and bikes sit on the full athlete record, which needs this one more.
+const GEAR_SCOPE = `${SCOPE},profile:read_all`;
+const canReadGear = (scope: string | null) => /(^|,)profile:read_all(,|$)/.test(scope ?? '');
 
 // A phone or tablet gets the mobile authorize endpoint so the runner approves
 // in the app. The site sends mobile=1 from its own detection (user agent, a
@@ -135,7 +138,7 @@ const daysFrom = (startedAt: string, date: string) =>
 
 // "First half marathon" and the like, from the distances of every earlier
 // activity of this kind. Only asked once his whole history is here.
-async function firstFor(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'run' | 'ride' | 'walk'): Promise<string | null> {
+async function firstFor(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'run' | 'ride' | 'walk' | 'swim'): Promise<string | null> {
   const distanceM = Number(act.distance || 0);
   if (!firstMoment(kind, distanceM, [])) return null; // too short to be a first of anything
   const { data, error } = await db.from('strava_activities').select('distance_m').eq('user_id', userId).in('sport_type', SPORTS[kind])
@@ -238,6 +241,13 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       const raceDay = raceDayLine(act.start_date, going, Number(act.distance || 0));
       // "First marathon · Tata Mumbai Marathon" beats "Marathon day · ..." when both are true.
       moment = raceDay && first ? `${first} · ${raceDay.split(' · ').slice(1).join(' · ')}` : raceDay ?? first;
+      // A brick or a duathlon session, only for those who said they train for one.
+      if (!moment && conn.prefs?.multisport === true) {
+        const from = new Date(Date.parse(act.start_date) - 8 * 3600000).toISOString();
+        const { data: legs } = await db.from('strava_activities').select('sport_type, started_at, moving_time_s, distance_m')
+          .eq('user_id', conn.user_id).neq('strava_activity_id', activityId).gte('started_at', from).lt('started_at', act.start_date);
+        moment = brickLine({ started_at: act.start_date, distance_m: Number(act.distance || 0) }, (legs ?? []) as Leg[]);
+      }
       if (!moment) {
         const run = matchRun(act.start_date, await groupRuns(conn.user_id));
         if (run) moment = groupRunLine(run, (run as any).host_id === conn.user_id);
@@ -254,7 +264,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // Only what he actually did. The distance stats cover the calendar month;
     // the streak needs longer history than that to be able to say anything.
     const since = new Date(Date.now() - 400 * 86400000).toISOString();
-    const { data: acts } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).in('sport_type', SPORTS.run).gte('started_at', since);
+    const { data: acts } = await db.from('strava_activities').select('started_at, distance_m, moving_time_s').eq('user_id', conn.user_id).in('sport_type', SPORTS.run).gte('started_at', since);
     // Everything is counted as of this run, so a late sync or a refresh never adds later runs.
     const at = Date.parse(act.start_date) || Date.now();
     const rows = ((acts ?? []) as Array<{ started_at: string; distance_m: number }>).filter((a) => Date.parse(a.started_at) <= at);
@@ -353,9 +363,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
 // A ride or a walk: its own block, counted only against its own kind. No race
 // name, no countdown and no Competition tag: those belong to runs.
-async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk', access: string, prefs: Prefs, goal?: Goals, first: string | null = null): Promise<string> {
+async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk' | 'swim', access: string, prefs: Prefs, goal?: Goals, first: string | null = null): Promise<string> {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
-  const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m')
+  const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m, moving_time_s')
     .eq('user_id', userId).in('sport_type', SPORTS[kind]).gte('started_at', since);
   const at = Date.parse(act.start_date) || Date.now();
   const rows = ((acts ?? []) as Array<{ strava_activity_id: number; started_at: string; distance_m: number; elevation_m: number | null }>)
@@ -389,11 +399,16 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     }
     block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine }, quote);
   } else {
-    const wanted = nameFor(null, null, name, row?.title_line ?? null, { race: false, moments: false }, smart);
+    // A walk has no moments; a swim can earn a first (1.5K, 1.9K, 3.8K).
+    const moment = kind === 'swim' ? first : null;
+    const wanted = nameFor(null, moment, name, row?.title_line ?? null, { race: false, moments: isOn(prefs, 'moment_names') }, smart);
     const call = titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked));
     if (call === 'write') patch.name = wanted;
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
-    block = walkBlock({ week: walkWeekStat(dates, month.map((a) => Number(a.distance_m || 0)), at), streak: walkStreakStat(dates, at), goal: goalLine });
+    const titled = wanted !== null && wanted === moment && (call === 'write' || name === wanted);
+    const monthM = month.map((a) => Number(a.distance_m || 0));
+    const week = kind === 'swim' ? walkWeekStat(dates, monthM, at, 'swim', 'swum') : walkWeekStat(dates, monthM, at);
+    block = walkBlock({ week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment }, kind === 'swim' ? 'swim' : 'walk');
   }
 
   const before = String(act.description ?? '');
@@ -568,9 +583,15 @@ const SYNC_BATCH = 40;
 // shortcut: one page of 200 a sync is about a year of a keen runner; fine at the daily job's pace, raise if Strava limits allow.
 const HISTORY_PAGE = 200;
 
+// One read from intervals.icu with his own key (Basic auth, user "API_KEY").
+function intervals(athlete: string, key: string, path: string): Promise<Response> {
+  return fetch(`https://intervals.icu/api/v1/athlete/${athlete}${path}`, { headers: { authorization: `Basic ${btoa(`API_KEY:${key}`)}` } })
+    .catch(() => new Response(null, { status: 599 }));
+}
+
 async function syncOne(userId: string): Promise<{ pulled: number; skipped?: string }> {
   const db = admin();
-  const { data: conn } = await db.from('strava_connections').select('athlete_id, revoked, last_synced_at, history_before, history_complete').eq('user_id', userId).maybeSingle();
+  const { data: conn } = await db.from('strava_connections').select('athlete_id, revoked, last_synced_at, history_before, history_complete, prefs, scope').eq('user_id', userId).maybeSingle();
   if (!conn || conn.revoked) return { pulled: 0, skipped: 'not connected' };
   if (conn.last_synced_at && Date.now() - Date.parse(conn.last_synced_at) < MIN_SYNC_GAP_MS) {
     return { pulled: 0, skipped: 'synced recently' };
@@ -595,6 +616,11 @@ async function syncOne(userId: string): Promise<{ pulled: number; skipped?: stri
     const oldest = page.reduce((m, a) => Math.min(m, Date.parse(a.start_date) || m), from);
     if (page.length < HISTORY_PAGE) done.history_complete = true;
     else done.history_before = new Date(oldest).toISOString();
+  }
+  // His shoes and bikes, only once he has turned gear on and allowed Strava to show it.
+  if (conn.prefs?.gear === true && canReadGear(conn.scope)) {
+    const me = await fetch(new URL('/api/v3/athlete', API_BASE()), { headers: { authorization: `Bearer ${access}` } });
+    if (me.ok) done.gear = gearOf(await me.json());
   }
   await db.from('strava_connections').update(done).eq('user_id', userId);
   return { pulled: rows.length + older };
@@ -713,9 +739,59 @@ Deno.serve(async (req) => {
     if (!me) return json(req, { error: 'sign in first' }, 401);
     const state = crypto.randomUUID();
     await admin().from('strava_oauth_states').insert({ state, user_id: me.id });
-    const web = authorizeUrl(REDIRECT(), state, SCOPE, false);
+    // Asked for only when he turns gear on; everyone else keeps the smaller grant.
+    const scope = url.searchParams.get('gear') === '1' ? GEAR_SCOPE : SCOPE;
+    const web = authorizeUrl(REDIRECT(), state, scope, false);
     const mobile = onPhone(req, url) && !inApp(req);
-    return json(req, { url: mobile ? authorizeUrl(REDIRECT(), state, SCOPE, true) : web, web, mobile });
+    return json(req, { url: mobile ? authorizeUrl(REDIRECT(), state, scope, true) : web, web, mobile });
+  }
+
+  // intervals.icu, if he links it: his fitness and fatigue, read with his own
+  // key. The key is checked before it is kept, and never sent back to a browser.
+  if (action === 'intervals_link') {
+    const me = await runner(req);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
+    const body: any = await req.json().catch(() => null);
+    const athlete = String(body?.athlete_id ?? '').trim();
+    const key = String(body?.api_key ?? '').trim();
+    if (!/^i?\d{1,12}$/.test(athlete) || !/^[A-Za-z0-9]{8,64}$/.test(key)) return json(req, { error: 'check the athlete ID and the API key' }, 400);
+    const res = await intervals(athlete, key, '');
+    if (!res.ok) return json(req, { error: res.status === 401 || res.status === 403 ? 'intervals.icu did not accept that key' : 'could not reach intervals.icu' }, 400);
+    const { error } = await admin().from('intervals_links').upsert({ user_id: me.id, athlete_id: athlete, api_key: key, linked_at: new Date().toISOString() });
+    if (error) return json(req, { error: 'could not save the link' }, 500);
+    return json(req, { linked: true });
+  }
+
+  // His shoes and bikes now, after he has turned gear on and allowed it.
+  if (action === 'gear') {
+    const me = await runner(req);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections').select('revoked, scope, prefs').eq('user_id', me.id).maybeSingle();
+    if (!conn || conn.revoked) return json(req, { error: 'Strava is not connected' }, 400);
+    if (!canReadGear(conn.scope)) return json(req, { error: 'allow gear on Strava first', needs: 'gear' }, 403);
+    const access = await accessFor(me.id);
+    if (!access) return json(req, { error: 'no tokens' }, 400);
+    const res = await fetch(new URL('/api/v3/athlete', API_BASE()), { headers: { authorization: `Bearer ${access}` } });
+    if (!res.ok) return json(req, { error: `strava said ${res.status}` }, 502);
+    const gear = gearOf(await res.json());
+    await db.from('strava_connections').update({ gear }).eq('user_id', me.id);
+    return json(req, { gear });
+  }
+
+  if (action === 'intervals') {
+    const me = await runner(req);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
+    const { data: link } = await admin().from('intervals_links').select('athlete_id, api_key').eq('user_id', me.id).maybeSingle();
+    if (!link) return json(req, { error: 'intervals.icu is not linked' }, 404);
+    const day = (ms: number) => new Date(ms + 330 * 60000).toISOString().slice(0, 10);
+    const res = await intervals(link.athlete_id, link.api_key, `/wellness?oldest=${day(Date.now() - 42 * 86400000)}&newest=${day(Date.now())}`);
+    if (!res.ok) return json(req, { error: 'intervals.icu said no; link it again' }, 502);
+    const rows: any[] = await res.json().catch(() => []);
+    // Fitness and fatigue are intervals.icu's own CTL and ATL; form is the gap between them.
+    const days = rows.filter((r) => r?.id && Number.isFinite(r?.ctl) && Number.isFinite(r?.atl))
+      .map((r) => ({ date: String(r.id), fitness: Math.round(r.ctl), fatigue: Math.round(r.atl) }));
+    return json(req, { days });
   }
 
   if (action === 'callback') {

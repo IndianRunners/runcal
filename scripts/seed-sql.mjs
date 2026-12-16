@@ -16,11 +16,12 @@ const out = [
 ];
 for (const r of src.races) {
   out.push(
-    `insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship)
-values (${[r.slug, r.name, r.city, r.state, r.organiser, r.official_url, r.results_archive_url].map(q).join(', ')}, ${js(r.certified || [])}, ${flagship.has(r.slug)})
+    `insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs)
+values (${[r.slug, r.name, r.city, r.state, r.organiser, r.official_url, r.results_archive_url].map(q).join(', ')}, ${js(r.certified || [])}, ${flagship.has(r.slug)}, ${q(r.discipline || 'run')}, ${r.legs ? js(r.legs) : 'null'})
 on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
   organiser = excluded.organiser, official_url = excluded.official_url,
-  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship, updated_at = now();`
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
+  discipline = excluded.discipline, legs = excluded.legs, updated_at = now();`
   );
   for (const e of r.editions) {
     // A date announced for the edition that was "to be announced": the row that

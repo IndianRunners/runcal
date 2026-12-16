@@ -77,12 +77,12 @@ export function rideStreakStat(dates: string[], now = Date.now()): string | null
 
 // "3rd walk this week · 14.2 km walked this month". The week runs Monday to
 // Sunday in India time, like the streaks.
-export function walkWeekStat(dates: string[], monthDistancesM: number[], now = Date.now()): string {
+export function walkWeekStat(dates: string[], monthDistancesM: number[], now = Date.now(), noun = 'walk', done = 'walked'): string {
   const week = (ms: number) => Math.floor((ms + 330 * 60000 + 3 * DAY_MS) / (7 * DAY_MS));
   const n = dates.filter((d) => week(Date.parse(d)) === week(now)).length || 1;
   const nth = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
   const km = monthDistancesM.reduce((s, m) => s + m, 0) / 1000;
-  return `${n}${nth} walk this week · ${km.toFixed(1)} km walked this month`;
+  return `${n}${nth} ${noun} this week · ${km.toFixed(1)} km ${done} this month`;
 }
 
 // Days in a row with a walk, only once it is worth saying.
@@ -103,7 +103,7 @@ export function distanceStat(distancesM: number[]): string {
 
 // His goals for one sport. At most one is written into the block, the first
 // he has set of: month, week, quarter, year distance, then times a week.
-export type Goals = Partial<Record<'week_km' | 'month_km' | 'quarter_km' | 'year_km' | 'week_count', number>>;
+export type Goals = Partial<Record<'week_km' | 'month_km' | 'quarter_km' | 'year_km' | 'week_h' | 'week_count', number>>;
 const IST = 330 * 60000;
 export function startOfWeek(now = Date.now()): number {
   return Math.floor((now + IST + 3 * DAY_MS) / (7 * DAY_MS)) * 7 * DAY_MS - 3 * DAY_MS - IST;
@@ -117,7 +117,7 @@ export function startOfYear(now = Date.now()): number {
 }
 
 // "112 of 150 km this month", "163 km this month · goal reached", "3 of 4 runs this week".
-export function goalStat(rows: Array<{ started_at: string; distance_m: number }>, goal: Goals | undefined, noun: string, now = Date.now()): string | null {
+export function goalStat(rows: Array<{ started_at: string; distance_m: number; moving_time_s?: number | null }>, goal: Goals | undefined, noun: string, now = Date.now()): string | null {
   if (!goal) return null;
   const since = (t: number) => rows.filter((a) => Date.parse(a.started_at) >= t && Date.parse(a.started_at) <= now);
   const km = (t: number) => since(t).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
@@ -129,6 +129,11 @@ export function goalStat(rows: Array<{ started_at: string; distance_m: number }>
   if (goal.week_km) return say(km(startOfWeek(now)), goal.week_km, 'km', 'this week');
   if (goal.quarter_km) return say(km(startOfQuarter(now)), goal.quarter_km, 'km', 'this quarter');
   if (goal.year_km) return say(km(startOfYear(now)), goal.year_km, 'km', 'this year');
+  if (goal.week_h) {
+    const h = since(startOfWeek(now)).reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
+    const d = Math.round(h * 10) / 10;
+    return d >= goal.week_h ? `${d} h this week · goal reached` : `${d} of ${goal.week_h} h this week`;
+  }
   if (goal.week_count) return say(since(startOfWeek(now)).length, goal.week_count, `${noun}s`, 'this week');
   return null;
 }

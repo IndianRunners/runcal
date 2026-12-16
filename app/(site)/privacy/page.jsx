@@ -125,7 +125,14 @@ export default function Privacy() {
           data. RunCal shows you your own recent runs and a road to this race view built from them.
           Older activities are read once, a page at a time, so a first half marathon or a first 100K ride can
           be told truly; for those only the name, date, sport, distance, time and climbing are kept, no
-          route and no splits.
+          route and no splits. Runs, rides, walks and swims are read; other sports are not. For a new
+          activity RunCal also keeps the link to its main photo, shown only to you.
+        </p>
+        <p>
+          <b>Only if you turn them on.</b> Shoes and bikes: RunCal asks Strava for one more permission,
+          <b> profile:read_all</b>, and keeps each item&rsquo;s name and kilometres as Strava counts them.
+          intervals.icu: you paste your athlete ID and API key; the key is kept on the server, used only to
+          read your fitness and fatigue, never shown back to a browser, and deleted when you unlink.
         </p>
         <p>
           <b>What RunCal writes.</b> Only on your own activities, and only these three things:
@@ -272,7 +279,7 @@ export default function Privacy() {
             The database enforces who can read what, row by row. Your Strava data can only be read by your own
             signed-in account.
           </li>
-          <li>Strava access tokens are stored on the server and are never sent to a browser.</li>
+          <li>Strava access tokens and your intervals.icu key are stored on the server and are never sent to a browser.</li>
           <li>Access to the database and the servers is limited to the one person who runs RunCal.</li>
         </ul>
         <p>

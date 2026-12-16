@@ -139,7 +139,7 @@ r = await meera.c.from('strava_connections').update({ prefs: { anything: true } 
 ok(!!r.error, 'an unknown switch is refused');
 r = await meera.c.from('strava_connections').update({ goals: { run: { month_km: -5 } } }).eq('user_id', meera.id);
 ok(!!r.error, 'a goal must be positive');
-r = await meera.c.from('strava_connections').update({ goals: { swim: { month_km: 10 } } }).eq('user_id', meera.id);
+r = await meera.c.from('strava_connections').update({ goals: { rowing: { month_km: 10 } } }).eq('user_id', meera.id);
 ok(!!r.error, 'a goal for another sport is refused');
 r = await meera.c.from('strava_connections').update({ goals: { run: { month_km: 1e9 } } }).eq('user_id', meera.id);
 ok(!!r.error, 'a goal of absurd size is refused');
@@ -151,6 +151,43 @@ r = await meera.c.from('strava_connections').update({ athlete_id: 1 }).eq('user_
 ok(!!r.error, 'the athlete id still cannot be changed by the runner');
 r = await raj.c.from('strava_connections').update({ goals: {} }).eq('user_id', meera.id).select('user_id');
 ok(!r.data?.length, 'another runner cannot touch my goals');
+
+// Swims, multisport, gear, race goals and plan length.
+r = await meera.c.from('strava_connections').update({ prefs: { swim: true, multisport: true, gear: false, race_goal: 'hm2', plan_weeks: 20 }, goals: { swim: { week_h: 3 } } }).eq('user_id', meera.id).select('prefs, goals');
+ok(!r.error && r.data?.[0]?.prefs?.plan_weeks === 20 && r.data[0].goals.swim.week_h === 3, `swim goals, hours and the new switches are kept ${r.error?.message || ''}`);
+r = await meera.c.from('strava_connections').update({ prefs: { race_goal: 'sub1' } }).eq('user_id', meera.id);
+ok(!!r.error, 'an unknown race goal is refused');
+r = await meera.c.from('strava_connections').update({ prefs: { plan_weeks: 13 } }).eq('user_id', meera.id);
+ok(!!r.error, 'a plan length off the list is refused');
+r = await meera.c.from('strava_connections').update({ gear_limits: { g123: 700 } }).eq('user_id', meera.id).select('gear_limits');
+ok(!r.error && r.data?.[0]?.gear_limits?.g123 === 700, `a shoe limit is kept ${r.error?.message || ''}`);
+r = await meera.c.from('strava_connections').update({ gear_limits: { g123: 50 } }).eq('user_id', meera.id);
+ok(!!r.error, 'a shoe limit under 100 km is refused');
+r = await meera.c.from('strava_connections').update({ gear: [{ id: 'x', km: 1 }] }).eq('user_id', meera.id);
+ok(!!r.error, 'the gear list is written by the function, not the runner');
+
+// intervals.icu: the key is the function's to read, never a browser's.
+await admin.from('intervals_links').insert({ user_id: meera.id, athlete_id: 'i12345', api_key: 'abcdEFGH1234' });
+r = await meera.c.from('intervals_links').select('athlete_id');
+ok(r.data?.[0]?.athlete_id === 'i12345', 'he can see that intervals.icu is linked');
+r = await meera.c.from('intervals_links').select('api_key');
+ok(!!r.error, 'his own browser cannot read the key back');
+r = await raj.c.from('intervals_links').select('athlete_id');
+ok(!r.data?.length, 'another runner sees no link');
+r = await meera.c.from('intervals_links').insert({ user_id: meera.id, athlete_id: 'i1', api_key: 'abcdEFGH1234' });
+ok(!!r.error, 'a key is only stored through the function');
+r = await meera.c.from('intervals_links').delete().eq('user_id', meera.id).select('user_id');
+ok(r.data?.length === 1, 'he can unlink it');
+
+// A triathlon carries its legs; nonsense legs are refused.
+r = await admin.from('races').update({ discipline: 'triathlon', legs: [{ sport: 'swim', km: 1.9 }, { sport: 'bike', km: 90 }, { sport: 'run', km: 21.1 }] }).eq('slug', slug).select('discipline');
+ok(r.data?.[0]?.discipline === 'triathlon', `a race can be a triathlon with legs ${r.error?.message || ''}`);
+r = await anon.from('races').select('discipline, legs').eq('slug', slug);
+ok(r.data?.[0]?.legs?.length === 3, 'anyone can read the legs');
+r = await admin.from('races').update({ legs: [{ sport: 'row', km: 2 }, { sport: 'run', km: 5 }] }).eq('slug', slug);
+ok(!!r.error, 'a leg of an unknown sport is refused');
+r = await admin.from('races').update({ discipline: 'ironman' }).eq('slug', slug);
+ok(!!r.error, 'an unknown discipline is refused');
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
