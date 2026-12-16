@@ -15,6 +15,28 @@ export type Going = { name: string; date: string | null; distance: string | null
 
 // "Marathon day · Tata Mumbai Marathon". The word comes from the distance he
 // signed up for, and falls back to "Race day".
+// The name a race day earns: the race and the distance he signed up for.
+export function raceTitle(startedAt: string, going: Going[]): string | null {
+  const day = istDay(startedAt);
+  const race = going.find((g) => g.date === day);
+  if (!race) return null;
+  return race.distance ? `${race.name} · ${race.distance}` : race.name;
+}
+
+// Whether the name may be changed: only ours, only once, and never after he
+// has renamed it himself.
+export function titleDecision(
+  currentName: string,
+  wanted: string | null,
+  recorded: string | null,
+  locked: boolean,
+): 'leave' | 'write' | 'lock' {
+  if (!wanted || locked) return 'leave';
+  if (currentName === wanted) return 'leave';              // already what it should be
+  if (recorded && currentName !== recorded) return 'lock'; // he renamed ours
+  return 'write';
+}
+
 export function raceDayLine(startedAt: string, going: Going[]): string | null {
   const day = istDay(startedAt);
   const race = going.find((g) => g.date === day);

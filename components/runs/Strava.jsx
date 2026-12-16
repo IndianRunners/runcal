@@ -188,6 +188,7 @@ export function StravaRuns() {
   const { user, say } = useSession();
   const [recent, setRecent] = useState(null);
   const [matches, setMatches] = useState([]);
+  const [tags, setTags] = useState({});
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -198,7 +199,23 @@ export function StravaRuns() {
     ]);
     setRecent(a.data || []);
     setMatches(m.data || []);
+    // The tags are his, set one activity at a time; read them from his own rows.
+    const ids = (a.data || []).map((r) => r.strava_activity_id);
+    if (ids.length) {
+      const { data } = await supabase.from('strava_activities').select('strava_activity_id, tags_set').in('strava_activity_id', ids);
+      setTags(Object.fromEntries((data || []).map((r) => [String(r.strava_activity_id), r.tags_set || []])));
+    }
   }, [user]);
+
+  // Nothing is inferred: he ticks the tag he wants on the run he wants.
+  const setTag = async (activityId, name, on) => {
+    setBusy(true);
+    try {
+      await callFn('tag', { activity_id: activityId, tags: { [name]: on } });
+      await load();
+    } catch (e) { say(e.message || 'Could not set that tag.'); }
+    setBusy(false);
+  };
 
   useEffect(() => { load(); }, [load]);
   if (!user || !recent || recent.length === 0) return null;
@@ -231,6 +248,16 @@ export function StravaRuns() {
                   </button>
                 )}
                 {match && match.ticked && <span className="muted">Ticked off</span>}
+                <span className="muted" style={{ display: 'inline-flex', gap: 10, marginLeft: 10 }}>
+                  {[['ForACause', 'For a cause'], ['Competition', 'Competition']].map(([name, label]) => (
+                    <label key={name} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                      <input type="checkbox" disabled={busy}
+                        checked={(tags[String(a.strava_activity_id)] || []).includes(name)}
+                        onChange={(e) => setTag(a.strava_activity_id, name, e.target.checked)} />
+                      {label}
+                    </label>
+                  ))}
+                </span>
               </span>
             </li>
           );

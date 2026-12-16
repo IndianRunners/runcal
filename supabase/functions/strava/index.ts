@@ -8,7 +8,7 @@ import {
   roadBlock, withRoadBlock, pickQuote, CREDIT,
 } from './strava.ts';
 import { distanceStat, streakStat, startOfMonth } from './stats.ts';
-import { isMilestone, raceDayLine, matchRun, groupRunLine, longestSinceLine, type Going, type GroupRun } from './moments.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 
 // The service key, whichever shape this project hands out. Newer projects
@@ -188,7 +188,7 @@ async function ensureProfile(userId: string, access?: string): Promise<void> {
 async function stampActivity(ownerId: number, activityId: number): Promise<string> {
   try {
     const db = admin();
-    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in').eq('athlete_id', ownerId).maybeSingle();
+    const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in, race_title_opt_in').eq('athlete_id', ownerId).maybeSingle();
     if (!conn || conn.revoked) return 'no connection for that athlete';
     // Their switch, not ours: nothing is written until the runner turns it on.
     if (!conn.description_opt_in) return 'runner has not turned the description block on';
@@ -218,9 +218,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined, or his longest since signing up.
+    const going = await goingTo(conn.user_id);
     let moment: string | null = null;
     if (act?.start_date) {
-      const going = await goingTo(conn.user_id);
       moment = raceDayLine(act.start_date, going);
       if (!moment) {
         const run = matchRun(act.start_date, await groupRuns(conn.user_id));
@@ -246,7 +246,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
     // The quote is chosen once per activity and stored, so a later refresh can
     // never re-roll it.
-    const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line')
+    const { data: row } = await db.from('strava_activities').select('road_quote, road_author, road_line, title_line, title_locked')
       .eq('user_id', conn.user_id).eq('strava_activity_id', activityId).maybeSingle();
     const quote = row?.road_quote && row?.road_author
       ? { t: row.road_quote, a: row.road_author }
@@ -260,21 +260,58 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       distance: distanceStat(distances),
       streak: streakStat(dates),
     }, quote);
+    // One PUT carries whatever this event is allowed to change: the block, and
+    // on a race day the name and the Competition tag.
+    const patch: Record<string, unknown> = {};
+
     const before = String(act.description ?? '');
-    // Ours is already there and we have no record of writing it: a repeated
-    // event must not add a second copy.
-    if (!row?.road_line && before.includes(CREDIT)) return 'our block is already there and unrecorded';
-    const next = withRoadBlock(before, block, row?.road_line ?? null);
-    if (next === before) return 'already right';
+    let blockSay: string;
+    if (!row?.road_line && before.includes(CREDIT)) {
+      // Ours is already there and we have no record of writing it: a repeated
+      // event must not add a second copy.
+      blockSay = 'the block was already there and unrecorded';
+    } else {
+      const next = withRoadBlock(before, block, row?.road_line ?? null);
+      if (next === before) blockSay = 'the block was already right';
+      else { patch.description = next; blockSay = 'wrote the block'; }
+    }
+
+    const wanted = raceTitle(act.start_date_local ?? act.start_date ?? '', going);
+    const name = String(act.name ?? '');
+    const call = conn.race_title_opt_in
+      ? titleDecision(name, wanted, row?.title_line ?? null, Boolean(row?.title_locked))
+      : 'leave';
+    let titleSay: string;
+    if (!wanted) titleSay = 'no race on that date, name left alone';
+    else if (!conn.race_title_opt_in) titleSay = 'his race-day switch is off, name left alone';
+    else if (call === 'lock') {
+      titleSay = 'he renamed ours, locking it for good';
+      await db.from('strava_activities').update({ title_locked: true })
+        .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
+    } else if (call === 'leave') titleSay = 'the name is already what it should be';
+    else {
+      patch.name = wanted;
+      patch.tags = { Competition: true };
+      titleSay = `named it ${wanted} and tagged it Competition`;
+    }
+
+    if (!Object.keys(patch).length) return `${blockSay}; ${titleSay}`;
     const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
       method: 'PUT',
       headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ description: next }),
+      body: JSON.stringify(patch),
     });
     if (!put.ok) return `strava said ${put.status} on the write`;
-    await db.from('strava_activities').update({ road_line: block, road_quote: quote?.t ?? null, road_author: quote?.a ?? null })
+    const remember: Record<string, unknown> = {};
+    if (patch.description) {
+      remember.road_line = block;
+      remember.road_quote = quote?.t ?? null;
+      remember.road_author = quote?.a ?? null;
+    }
+    if (patch.name) { remember.title_line = patch.name; remember.tags_set = ['Competition']; }
+    await db.from('strava_activities').update(remember)
       .eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
-    return 'wrote the block';
+    return `${blockSay}; ${titleSay}`;
   } catch (err) { return `threw: ${String(err).slice(0, 120)}`; }
 }
 
@@ -356,6 +393,25 @@ async function forgetActivity(athleteId: number, activityId: number): Promise<vo
     if (!conn) return;
     await db.from('strava_activities').delete().eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
   } catch { /* a webhook must never throw back at Strava */ }
+}
+
+
+// The tags a runner may set on one of their own activities, by name. Only these
+// two exist for him: nothing is inferred from the run itself.
+const RUNNER_TAGS = ['ForACause', 'Competition'] as const;
+
+// His own token, refreshed if it has run out. Never another runner's.
+async function accessFor(userId: string): Promise<string | null> {
+  const db = admin();
+  const { data: tok } = await db.from('strava_tokens').select('access_token, refresh_token, expires_at').eq('user_id', userId).maybeSingle();
+  if (!tok) return null;
+  if (Date.parse(tok.expires_at) - 60_000 >= Date.now()) return tok.access_token;
+  const fresh = await refreshTokens(tok.refresh_token);
+  await db.from('strava_tokens').upsert({
+    user_id: userId, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
+    expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
+  });
+  return fresh.access_token;
 }
 
 async function syncOne(userId: string): Promise<{ pulled: number; skipped?: string }> {
@@ -564,6 +620,44 @@ Deno.serve(async (req) => {
     if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) EdgeRuntime.waitUntil(work);
     else work.catch(() => {});
     return json(req, { received: true });
+  }
+
+
+  // B: the two tags he sets himself, one activity at a time. Only the tags he
+  // names change; nothing else on the activity is touched.
+  if (action === 'tag') {
+    const me = await runner(req);
+    if (!me) return json(req, { error: 'sign in first' }, 401);
+    const body: any = await req.json().catch(() => null);
+    const activityId = Number(body?.activity_id ?? 0);
+    const asked = body?.tags ?? {};
+    const tags: Record<string, boolean> = {};
+    for (const name of RUNNER_TAGS) if (typeof asked[name] === 'boolean') tags[name] = asked[name];
+    if (!activityId || !Object.keys(tags).length) return json(req, { error: 'nothing to set' }, 400);
+
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections').select('user_id, revoked, description_opt_in').eq('user_id', me.id).maybeSingle();
+    if (!conn || conn.revoked) return json(req, { error: 'Strava is not connected' }, 400);
+    if (!conn.description_opt_in) return json(req, { error: 'the Strava switches are off' }, 403);
+    // Only his own activities, checked in his own rows.
+    const { data: row } = await db.from('strava_activities').select('strava_activity_id, tags_set')
+      .eq('user_id', me.id).eq('strava_activity_id', activityId).maybeSingle();
+    if (!row) return json(req, { error: 'that activity is not yours' }, 403);
+
+    const access = await accessFor(me.id);
+    if (!access) return json(req, { error: 'no Strava token' }, 400);
+    const put = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${access}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ tags }),
+    });
+    if (!put.ok) return json(req, { error: `Strava said ${put.status}` }, 502);
+
+    const on = new Set((row.tags_set ?? []) as string[]);
+    for (const [name, value] of Object.entries(tags)) { if (value) on.add(name); else on.delete(name); }
+    await db.from('strava_activities').update({ tags_set: [...on] })
+      .eq('user_id', me.id).eq('strava_activity_id', activityId);
+    return json(req, { ok: true, tags: Object.fromEntries([...on].map((n) => [n, true])) });
   }
 
   // One-time: create the push subscription this app is allowed exactly one of,

@@ -219,7 +219,7 @@ Deno.test('a block in the middle of his text is replaced where it stands', () =>
   assertEquals(withRoadBlock(once, next, block), `${his}\n${next}\n${tail}`);
 });
 
-import { isMilestone, raceDayLine, matchRun, groupRunLine, longestSinceLine } from './moments.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine } from './moments.ts';
 
 Deno.test('the countdown is written on milestone days only', () => {
   assertEquals(isMilestone(30), true);
@@ -263,3 +263,25 @@ Deno.test('longest since signing up needs an earlier run to beat', () => {
 });
 
 // --- the composed line ------------------------------------------------------
+
+Deno.test('a race day names the run after the race and its distance', () => {
+  const going = [{ name: 'Tata Mumbai Marathon', date: '2027-01-17', distance: '42.2K', since: null }];
+  assertEquals(raceTitle('2027-01-17T00:40:00Z', going), 'Tata Mumbai Marathon \u00b7 42.2K');
+  assertEquals(raceTitle('2027-01-16T00:40:00Z', going), null);
+  assertEquals(raceTitle('2027-01-18T00:40:00Z', going), null);
+  assertEquals(raceTitle('2027-01-16T20:00:00Z', going), 'Tata Mumbai Marathon \u00b7 42.2K');
+});
+
+Deno.test('a name he chose himself is never changed', () => {
+  const want = 'Tata Mumbai Marathon \u00b7 42.2K';
+  assertEquals(titleDecision('Evening run', null, null, false), 'leave');
+  assertEquals(titleDecision('Evening run', want, null, false), 'write');  // first time, ours to set
+  assertEquals(titleDecision(want, want, want, false), 'leave');
+});
+
+Deno.test('once he renames ours it is never touched again', () => {
+  const want = 'Tata Mumbai Marathon \u00b7 42.2K';
+  assertEquals(titleDecision('Marathon morning with the club', want, want, false), 'lock');
+  assertEquals(titleDecision('Marathon morning with the club', want, want, true), 'leave');
+  assertEquals(titleDecision('Anything at all', want, null, true), 'leave');
+});
