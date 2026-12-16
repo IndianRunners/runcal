@@ -60,7 +60,7 @@ export function StravaStatus() {
   const [conn, setConn] = useState(undefined);
   useEffect(() => {
     if (!supabase || !user) { setConn(null); return; }
-    supabase.from('strava_connections').select('athlete_id, revoked').maybeSingle()
+    supabase.from('strava_connections').select('athlete_id, revoked, scope').maybeSingle()
       .then(({ data }) => setConn(data && !data.revoked ? data : null));
   }, [user]);
   if (!user || conn === undefined) return null;
@@ -83,9 +83,28 @@ export function ConnectStrava() {
   if (!user || conn === undefined) return null;
 
   if (conn) {
+    // A connection made before the write scope existed still works for reading.
+    // Renewing asks Strava for the wider grant on the same connection: it goes
+    // through the same authorize URL and the same callback, so the athlete id,
+    // the cached runs and the row itself stay exactly where they are.
+    const canWrite = /(^|[ ,])activity:write([ ,]|$)/.test(conn.scope || '');
     return (
-      <div className="btn-row" style={{ alignItems: 'center' }}>
+      <div className="btn-row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <span><b>Connected</b>, athlete {conn.athlete_id}.</span>
+        {!canWrite && (
+          <button type="button" className="btn primary" disabled={busy} onClick={async () => {
+            setBusy(true);
+            try {
+              const r = await callFn('connect');
+              if (r.mobile) {
+                setFallback(r.web);
+                setTimeout(() => { window.location.href = r.url; }, 400);
+              } else {
+                window.location.href = r.url;
+              }
+            } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
+          }}>{busy ? 'Opening Strava…' : 'Renew Strava permissions'}</button>
+        )}
         <button type="button" className="btn" disabled={busy} onClick={async () => {
           setBusy(true);
           try {
@@ -95,6 +114,10 @@ export function ConnectStrava() {
           } catch (e) { say(e.message || 'Could not disconnect.'); }
           setBusy(false);
         }}>{busy ? 'Disconnecting…' : 'Disconnect'}</button>
+        {!canWrite && (
+          <span className="muted">Renewing lets RunCal put the countdown line in your own Strava activities. Nothing you have written changes.</span>
+        )}
+        {fallback && <a className="btn" href={fallback}>Nothing happened? Continue in the browser</a>}
       </div>
     );
   }
