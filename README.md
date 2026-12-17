@@ -59,7 +59,7 @@ whole Strava history has been read: each sync reads one older page of 200 activi
 the numbers, until it reaches the first. With "names from the day" turned on (off by default), a
 default-named activity with no moment is named from its own facts: weekday or fixed Indian holiday,
 hour in India, distance, climbing, streak, or days to the next race (`Sunday dawn 10K`,
-`Race-eve 4K shakeout · Pune Half`). The pick comes from the activity id, so it never re-rolls.
+`Race-eve 4K · Pune Half`). The pick comes from the activity id, so it never re-rolls.
 
 **Swims, triathlon and duathlon.** Swims are a fourth kind beside runs, rides and walks, with a 🏊
 line, firsts at 1.5K, 1.9K and 3.8K, and goals. Two things are off until the athlete ticks "I train

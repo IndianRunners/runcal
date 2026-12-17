@@ -98,11 +98,11 @@ export function matchRun(startedAt: string, runs: GroupRun[], slackMs = 90 * 600
   return null;
 }
 
-// "Shakeout run · hosted by Deccan Striders x Pune Roadrunners · 14 friends made"
+// "Shakeout run · hosted by Deccan Striders x Pune Roadrunners · 14 joined"
 export function groupRunLine(r: GroupRun, hostedByMe: boolean): string {
   const what = r.kind === 'shakeout' ? 'Shakeout run' : r.kind === 'birthday' ? 'Birthday run' : r.kind === 'ride' ? 'Group ride' : 'Group run';
   const who = r.hosted_by?.trim() || (hostedByMe ? null : r.host_name?.trim()) || null;
-  const friends = r.joined > 0 ? `${r.joined} ${r.joined === 1 ? 'friend' : 'friends'} made` : null;
+  const friends = r.joined > 0 ? `${r.joined} joined` : null; // a count we have, not friendships we do not
   return [what, who && `hosted by ${who}`, friends].filter(Boolean).join(' · ');
 }
 
@@ -142,10 +142,11 @@ const DAYS: Record<string, string> = {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 // Words for the hour it started, in India. Each bucket has a few, so names do not repeat.
 const WHEN: Array<[number, string[]]> = [
-  [5, ['Pre-dawn', 'Before-dawn', 'Dark-o’clock']], [7, ['Dawn', 'First-light', 'Sunrise']],
-  [11, ['Morning', 'Breakfast', 'Mid-morning']], [15, ['Midday', 'Noon', 'Lunch-hour']],
-  [18, ['Afternoon', 'Post-lunch', 'Late-afternoon']], [20, ['Evening', 'Sunset', 'Dusk']],
-  [24, ['Night', 'Late-night', 'Moonlight']],
+  // Clock words only: no sunrise, moon or meals we cannot see.
+  [5, ['Pre-dawn', 'Before-dawn', 'Dark-o’clock']], [7, ['Dawn', 'First-light', 'Early']],
+  [11, ['Morning', 'Mid-morning']], [15, ['Midday', 'Noon']],
+  [18, ['Afternoon', 'Late-afternoon']], [20, ['Evening', 'Dusk']],
+  [24, ['Night', 'Late-night']],
 ];
 
 export type TitleFacts = {
@@ -224,7 +225,7 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
 
   // One tail at most, and the one that matters most: the race, then the streak.
   const r = f.race;
-  if (r && r.days === 1 && f.kind === 'run' && km < 8) name = `Race-eve ${dist} shakeout · ${r.name}`;
+  if (r && r.days === 1 && f.kind === 'run' && km < 8) name = `Race-eve ${dist} · ${r.name}`;
   else if (r && r.days >= 1 && r.days <= 14) name += ` · ${r.days === 1 ? 'race tomorrow' : `${r.days} days to ${r.name}`}`;
   else if (f.streakDays && f.streakDays >= 3) name += ` · day ${f.streakDays} of the streak`;
   else if (f.hike && climb >= 150) name += ` · ${climb.toLocaleString('en-IN')} m up`;
