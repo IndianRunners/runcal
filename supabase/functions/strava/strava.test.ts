@@ -111,18 +111,18 @@ Deno.test('a quote is chosen once per activity and never re-rolls', () => {
 });
 
 Deno.test('with a race the block carries the countdown and both stats', () => {
-  const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '12 days unbroken' }, null);
-  assertEquals(block, `🏃 4 runs of 10K this month \u00b7 12 days unbroken\n🗓️ 32 days to Tata Mumbai Marathon\n${CREDIT}`);
+  const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '🔥 12-day streak' }, null);
+  assertEquals(block, `🏃 4 runs of 10K this month \u00b7 🔥 12-day streak\n🗓️ T-32 · Tata Mumbai Marathon\n${CREDIT}`);
 });
 
 Deno.test('without a streak the race line simply drops it', () => {
   const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null }, null);
-  assertEquals(block, `🏃 2 runs this month\n🗓️ 32 days to Tata Mumbai Marathon\n${CREDIT}`);
+  assertEquals(block, `🏃 2 runs this month\n🗓️ T-32 · Tata Mumbai Marathon\n${CREDIT}`);
 });
 
 Deno.test('without a race the quote follows the numbers', () => {
-  const block = roadBlock({ days: null, raceName: null, distance: '6 runs of 5K this month', streak: '3 weeks unbroken' }, QUOTES[0]);
-  assertEquals(block, `🏃 6 runs of 5K this month \u00b7 3 weeks unbroken\n💬 \u201cFirst quote.\u201d \u2014 Author One\n${CREDIT}`);
+  const block = roadBlock({ days: null, raceName: null, distance: '6 runs of 5K this month', streak: '🔥 3-week streak' }, QUOTES[0]);
+  assertEquals(block, `🏃 6 runs of 5K this month \u00b7 🔥 3-week streak\n💬 \u201cFirst quote.\u201d \u2014 Author One\n${CREDIT}`);
 });
 
 Deno.test('no race and no quote leaves the numbers and the credit', () => {
@@ -133,14 +133,14 @@ Deno.test('no race and no quote leaves the numbers and the credit', () => {
 Deno.test('a day streak of 3 shows days, not weeks', () => {
   const now = Date.parse('2026-12-16T06:00:00Z');
   const d = (n: number) => new Date(now - n * 86400000).toISOString();
-  assertEquals(streakStat([d(0), d(1), d(2)], now), '3 days unbroken');
-  assertEquals(streakStat([d(0), d(1), d(2), d(3), d(4), d(5), d(6), d(7), d(8), d(9), d(10), d(11)], now), '12 days unbroken');
+  assertEquals(streakStat([d(0), d(1), d(2)], now), '🔥 3-day streak');
+  assertEquals(streakStat([d(0), d(1), d(2), d(3), d(4), d(5), d(6), d(7), d(8), d(9), d(10), d(11)], now), '🔥 12-day streak');
 });
 
 Deno.test('a 2 week streak with no day streak shows weeks', () => {
   const now = Date.parse('2026-12-16T06:00:00Z');
   const d = (n: number) => new Date(now - n * 86400000).toISOString();
-  assertEquals(streakStat([d(2), d(9)], now), '2 weeks unbroken');
+  assertEquals(streakStat([d(2), d(9)], now), '🔥 2-week streak');
 });
 
 Deno.test('a one week streak shows neither', () => {
@@ -193,19 +193,20 @@ Deno.test('weeks in a row are counted back from this week', () => {
 
 Deno.test('his own text is byte-identical before and after', () => {
   const his = 'Easy 5k with the club.\n\nFelt good, legs heavy on the last km.';
-  const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '3 weeks unbroken' }, null);
+  const block = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '🔥 3-week streak' }, null);
   const once = withRoadBlock(his, block, null);
   assertEquals(once.startsWith(his), true);
-  const next = roadBlock({ days: 31, raceName: 'Tata Mumbai Marathon', distance: '5 runs of 10K this month', streak: '3 weeks unbroken' }, null);
+  const next = roadBlock({ days: 31, raceName: 'Tata Mumbai Marathon', distance: '5 runs of 10K this month', streak: '🔥 3-week streak' }, null);
   const twice = withRoadBlock(once, next, block);
   assertEquals(twice.startsWith(his), true);
-  assertEquals(twice.includes('31 days to Tata Mumbai Marathon'), true);
-  assertEquals(twice.includes('32 days to Tata Mumbai Marathon'), false);
+  assertEquals(twice.includes('T-31 · Tata Mumbai Marathon'), true);
+  assertEquals(twice.includes('T-32 · Tata Mumbai Marathon'), false);
   assertEquals(twice.split(CREDIT).length - 1, 1, 'the credit line is never duplicated');
+  assert(hasOurBlock('Easy run\n🏃 2 runs this month\n↳ RunCal.link'), 'blocks with the shorter credit are still ours');
 });
 
 Deno.test('the same activity renders the same line twice', () => {
-  const numbers = { days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '12 days unbroken' };
+  const numbers = { days: 32, raceName: 'Tata Mumbai Marathon', distance: '4 runs of 10K this month', streak: '🔥 12-day streak' };
   const quote = pickQuote(QUOTES, 20720307682);
   assertEquals(roadBlock(numbers, quote), roadBlock(numbers, quote));
   const once = withRoadBlock('Morning run.', roadBlock(numbers, quote), null);
@@ -229,7 +230,7 @@ Deno.test('the countdown is written on milestone days only', () => {
   const quiet = roadBlock({ days: 32, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(32) }, null);
   assertEquals(quiet, `🏃 2 runs this month\n${CREDIT}`);
   const marked = roadBlock({ days: 30, raceName: 'Tata Mumbai Marathon', distance: '2 runs this month', streak: null, countdown: isMilestone(30) }, null);
-  assertEquals(marked, `🏃 2 runs this month\n🗓️ 30 days to Tata Mumbai Marathon\n${CREDIT}`);
+  assertEquals(marked, `🏃 2 runs this month\n🗓️ T-30 · Tata Mumbai Marathon\n${CREDIT}`);
 });
 
 Deno.test('race day says so, in the words of the distance he signed up for', () => {
@@ -364,7 +365,7 @@ Deno.test('a ride earns a moment only from real numbers', () => {
   const wk = [{ started_at: '2027-01-10T01:00:00Z', distance_m: 21000 }, { started_at: '2027-01-11T01:00:00Z', distance_m: 8000 }, { started_at: '2027-01-13T01:00:00Z', distance_m: 10500 }];
   assertEquals(weekKmStat(wk, Date.parse('2027-01-13T02:00:00Z')), '18.5 km this week');
   assertEquals(weekKmStat(wk.slice(2), Date.parse('2027-01-13T02:00:00Z')), null); // one run is not a week to tell
-  assertEquals(roadBlock({ days: null, raceName: null, week: '18.5 km this week', distance: '2 runs this month', streak: '3 days unbroken' }, null), `🏃 18.5 km this week · 2 runs this month · 3 days unbroken\n${CREDIT}`);
+  assertEquals(roadBlock({ days: null, raceName: null, week: '18.5 km this week', distance: '2 runs this month', streak: '🔥 3-day streak' }, null), `🏃 18.5 km this week · 2 runs this month · 🔥 3-day streak\n${CREDIT}`);
 });
 
 Deno.test('a walk block is one plain line and the credit', () => {
@@ -385,7 +386,7 @@ import { isDefaultName, momentTitle } from './moments.ts';
 
 Deno.test('ours sits one blank line under other text, and refreshing keeps it there', () => {
   const coros = '60 Training Load\n-- from COROS';
-  const block = roadBlock({ days: null, raceName: null, distance: '2 runs of 10K this month', streak: '25 weeks unbroken' }, null);
+  const block = roadBlock({ days: null, raceName: null, distance: '2 runs of 10K this month', streak: '🔥 25-week streak' }, null);
   const once = withRoadBlock(coros, block, null);
   assertEquals(once, `${coros}\n\n${block}`);
   assertEquals(withRoadBlock(once, block, block), once);
@@ -422,19 +423,19 @@ Deno.test('a goal line counts only what he did in that stretch', () => {
     { started_at: '2026-12-30T01:00:00Z', distance_m: 42200 },  // last year
   ];
   assertEquals(new Date(startOfWeek(now) + 330 * 60000).toISOString().slice(0, 10), '2027-01-11'); // Monday
-  assertEquals(goalStat(rows, { month_km: 150 }, 'run', now), '31 of 150 km this month ▰▰▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { month_km: 150 }, 'run', now), '31/150 km this month ▰▰▱▱▱▱▱▱▱▱');
   assertEquals(goalStat(rows, { week_km: 10 }, 'run', now), '10 km this week · goal reached ✓');
-  assertEquals(goalStat(rows, { year_km: 1000 }, 'run', now), '31 of 1,000 km this year ▱▱▱▱▱▱▱▱▱▱');
-  assertEquals(goalStat(rows, { week_count: 4 }, 'ride', now), '1 of 4 rides this week ▰▰▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { year_km: 1000 }, 'run', now), '31/1,000 km this year ▱▱▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { week_count: 4 }, 'ride', now), '1/4 rides this week ▰▰▱▱▱▱▱▱▱▱');
   assertEquals(goalStat(rows, { week_count: 4, month_km: 20 }, 'run', now), '31 km this month · goal reached ✓'); // month first
   assertEquals(goalStat(rows, undefined, 'run', now), null);
   assertEquals(goalStat(rows, {}, 'run', now), null);
 });
 
 Deno.test('the goal line sits under the numbers, and a switch never touched is on', () => {
-  const block = roadBlock({ days: null, raceName: null, distance: '2 runs this month', streak: null, goal: '31 of 150 km this month' }, null);
-  assertEquals(block, `🏃 2 runs this month\n🎯 31 of 150 km this month\n${CREDIT}`);
-  assertEquals(walkBlock({ week: '1st walk this week · 3.0 km walked this month', streak: null, goal: '1 of 5 walks this week' }).split('\n')[1], '🎯 1 of 5 walks this week');
+  const block = roadBlock({ days: null, raceName: null, distance: '2 runs this month', streak: null, goal: '31/150 km this month' }, null);
+  assertEquals(block, `🏃 2 runs this month\n🎯 31/150 km this month\n${CREDIT}`);
+  assertEquals(walkBlock({ week: '1st walk this week · 3.0 km walked this month', streak: null, goal: '1/5 walks this week' }).split('\n')[1], '🎯 1/5 walks this week');
   assert(isOn({}, 'quotes'));
   assert(isOn(null, 'run'));
   assert(!isOn({ quotes: false }, 'quotes'));
@@ -456,8 +457,8 @@ Deno.test('a goal line counts up to the run itself, however late it syncs', () =
   // Sunday 17 Jan, 21:00 IST; synced Monday morning, after the week turned over.
   const run = { started_at: '2027-01-17T15:30:00Z', distance_m: 12000 };
   const rows = [{ started_at: '2027-01-12T01:00:00Z', distance_m: 10000 }, run];
-  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse('2027-01-18T01:00:00Z')), '0 of 30 km this week ▱▱▱▱▱▱▱▱▱▱');
-  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse(run.started_at)), '22 of 30 km this week ▰▰▰▰▰▰▰▱▱▱');
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse('2027-01-18T01:00:00Z')), '0/30 km this week ▱▱▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse(run.started_at)), '22/30 km this week ▰▰▰▰▰▰▰▱▱▱');
 });
 
 import { signStateWith, checkStateWith, STATE_TTL_MS, quoteKind, quotesFor } from './strava.ts';
@@ -489,7 +490,7 @@ Deno.test('quarter goals count from the first of the quarter in India, and quote
   // 2 Apr 2026, 06:00 IST: the quarter began on 1 Apr, so a 31 Mar run does not count.
   const now = Date.parse('2026-04-02T00:30:00Z');
   const rows = [{ started_at: '2026-03-31T01:00:00Z', distance_m: 20000 }, { started_at: '2026-04-01T01:00:00Z', distance_m: 12000 }];
-  assertEquals(goalStat(rows, { quarter_km: 300 }, 'run', now), '12 of 300 km this quarter ▱▱▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { quarter_km: 300 }, 'run', now), '12/300 km this quarter ▱▱▱▱▱▱▱▱▱▱');
   assertEquals(quoteKind({ t: 'Stay hard.', c: 'goggins' }), 'grit');
   assertEquals(quoteKind({ t: 'A patient mind is the best remedy for trouble.' }), 'calm');
   const bank = [{ t: 'a', k: 'grit' as const }, { t: 'b', k: 'calm' as const }, { t: 'c', k: null }];
@@ -559,7 +560,7 @@ Deno.test('swims count like walks, firsts at the triathlon swim distances, and g
   assertEquals(gearOf({ shoes: [{ id: 'g1', name: 'Pegasus 41', distance: 712345, retired: false }], bikes: [{ id: 'b2', name: 'Roadie', distance: 1000000 }] }),
     [{ id: 'g1', name: 'Pegasus 41', kind: 'shoe', km: 712.3, retired: false }, { id: 'b2', name: 'Roadie', kind: 'bike', km: 1000, retired: false }]);
   assertEquals(gearOf({}), []);
-  assertEquals(goalOf([{ started_at: '2026-03-16T01:00:00Z', distance_m: 1500, moving_time_s: 5400 }], { week_h: 6 }, 'swim', Date.parse('2026-03-16T02:00:00Z')), '1.5 of 6 h this week ▰▰▱▱▱▱▱▱▱▱');
+  assertEquals(goalOf([{ started_at: '2026-03-16T01:00:00Z', distance_m: 1500, moving_time_s: 5400 }], { week_h: 6 }, 'swim', Date.parse('2026-03-16T02:00:00Z')), '1.5/6 h this week ▰▰▱▱▱▱▱▱▱▱');
   assertEquals(smartTitle({ kind: 'swim', distanceM: 800, startedAt: '2026-03-15T00:10:00Z' }, 1), 'Sunday 800 m swim');
 });
 

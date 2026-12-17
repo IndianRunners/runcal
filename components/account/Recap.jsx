@@ -6,7 +6,7 @@ import { myActivities } from '@/components/account/Goals';
 import { recap, recapText } from '@/lib/recap';
 import { recapCard, shareCard } from '@/lib/card';
 
-const UNITS = [['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter']];
+const UNITS = [['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']];
 const SIZES = [['story', 'Story', 'Instagram story, WhatsApp status'], ['square', 'Insta · WhatsApp', 'Instagram post, WhatsApp channel'], ['wide', 'X post', 'X, Reddit, links']];
 
 // Their week, month or quarter as a picture and as text. Drawn here, never uploaded.
@@ -20,7 +20,7 @@ export default function Recap() {
   const first = (profile?.display_name || '').trim().split(/\s+/)[0];
 
   useEffect(() => { if (supabase && user) myActivities(user.id).then(setActs).catch(() => setActs([])); }, [user]);
-  const r = acts ? recap(acts, unit, last) : null;
+  const r = acts ? recap(acts, unit, last && unit !== 'year') : null;
 
   useEffect(() => {
     if (!r?.count) { setImg(null); return; }
@@ -58,10 +58,11 @@ export default function Recap() {
         <div className="seg" role="radiogroup" aria-label="Period">
           {UNITS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={unit === v} className={unit === v ? 'on' : ''} onClick={() => setUnit(v)}>{l}</button>)}
         </div>
-        <div className="seg" role="radiogroup" aria-label="Which one">
+        {/* This year only: the page reads the last 366 days, so last year would be cut short. */}
+        {unit !== 'year' && <div className="seg" role="radiogroup" aria-label="Which one">
           <button type="button" role="radio" aria-checked={!last} className={!last ? 'on' : ''} onClick={() => setLast(false)}>This {unit}</button>
           <button type="button" role="radio" aria-checked={last} className={last ? 'on' : ''} onClick={() => setLast(true)}>Last {unit}</button>
-        </div>
+        </div>}
         <div className="seg" role="radiogroup" aria-label="Size">
           {SIZES.map(([v, l, h]) => <button key={v} type="button" role="radio" aria-checked={size === v} title={h} className={size === v ? 'on' : ''} onClick={() => setSize(v)}>{l}</button>)}
         </div>

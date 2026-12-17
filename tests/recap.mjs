@@ -62,4 +62,10 @@ assert.ok(h.said.includes('744 m climbed on foot'));
 assert.match(recapText(h, ''), /🥾 9 km · 1 hike · 744 m up/);
 // A new user: nothing compared with a past they do not have here.
 assert.deepEqual(recap(hist.slice(-2), 'week', false, now).said, ['744 m climbed on foot']);
+// The year so far: 2026, a bar a week, and never "biggest year" without a year to compare.
+const y = recap(acts, 'year', false, now);
+assert.equal(y.label, '2026');
+assert.equal(y.count, 7);
+assert.equal(y.bars.length, 53);
+assert.ok(!y.said.some((l) => /Biggest year/.test(l)), y.said.join(' | '));
 console.log('recap: all passed');

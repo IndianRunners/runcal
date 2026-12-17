@@ -45,13 +45,13 @@ on your own activities.
 **The block.** On a new run, RunCal appends a few lines to the end of the activity description:
 
 ```
-🏃 3 runs of 10K this month · 12 days unbroken
+🏃 24.5 km this week · 3 runs of 10K this month · 🔥 12-day streak
 💬 "Quote." Author
-↳ RunCal.link
+↳ RunCal.link · India’s race calendar
 ```
 
 One blank line separates it from the text above. With a race on the calendar the quote gives way
-to the countdown at milestones, for example `🗓️ 30 days to Tata Mumbai Marathon`. Rides lead with
+to the countdown at milestones, for example `🗓️ T-30 · Tata Mumbai Marathon`. Rides lead with
 🚴 and walks with 🚶. A moment (a first half marathon, marathon or 100K ride, a century ride, a group
 run, a longest run) becomes the activity's name while that is still Strava's default, such as
 "Morning Run"; otherwise it is a 🏅 line in the block. A "first" is only claimed once the runner's
