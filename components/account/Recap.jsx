@@ -37,6 +37,19 @@ export default function Recap() {
     const how = await shareCard(img.blob, `runcal-${unit}`, recapText(r, first));
     if (how === 'saved') say('Saved. Share it from your photos.');
   };
+  // One tap to WhatsApp or X. A phone hands the picture to its share sheet;
+  // a computer opens the app with the text ready and saves the picture to attach.
+  // No await before window.open, so it still counts as the tap and is not blocked.
+  const to = (where) => {
+    let files = false;
+    try { files = navigator.canShare?.({ files: [new File([img.blob], 'runcal.png', { type: 'image/png' })] }); } catch {}
+    if (files) { share(); return; }
+    const lines = recapText(r, first).replace(/\*/g, '').split('\n');
+    const text = where === 'x' ? [lines[0], lines[1], ...lines.filter((l) => l.startsWith('✨')).slice(0, 1), 'runcal.link'].join('\n') : recapText(r, first);
+    const a = document.createElement('a'); a.href = img.url; a.download = `runcal-${unit}.png`; a.click();
+    window.open(where === 'x' ? `https://x.com/intent/post?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    say('Picture saved. Attach it to your post.');
+  };
 
   return (
     <section className="card card-pad recap" style={{ marginBottom: 16 }} aria-labelledby="recap-title">
@@ -59,10 +72,11 @@ export default function Recap() {
           <figcaption className="muted">{SIZES.find(([v]) => v === size)[2]}</figcaption>
         </figure>
         <div className="recap-acts">
-          <button className="btn primary" type="button" onClick={share} disabled={!img}>Share image</button>
-          <button className="btn" type="button" onClick={() => copy('whatsapp')}>Copy text</button>
-          <button className="btn ghost" type="button" onClick={() => copy('markdown')}>Copy Markdown</button>
+          <button className="btn primary" type="button" onClick={() => to('whatsapp')} disabled={!img}>WhatsApp</button>
+          <button className="btn dark" type="button" onClick={() => to('x')} disabled={!img}>Post on X</button>
+          <button className="btn" type="button" onClick={share} disabled={!img}>Share</button>
         </div>
+        <p className="recap-copy"><button className="linkish" type="button" onClick={() => copy('whatsapp')}>Copy text</button> · <button className="linkish" type="button" onClick={() => copy('markdown')}>Copy Markdown</button></p>
       </> : <p className="muted" style={{ marginTop: 12 }}>Nothing on Strava for {last ? 'last' : 'this'} {unit} yet.</p>}
     </section>
   );
