@@ -41,7 +41,7 @@ let shared = null;
 export function myActivities(userId) {
   if (shared?.userId !== userId || Date.now() - shared.at > 10000) {
     const from = new Date(Date.now() - 366 * DAY).toISOString();
-    shared = { userId, at: Date.now(), p: supabase.from('strava_activities').select('sport_type, distance_m, moving_time_s, started_at').gte('started_at', from).limit(5000).then((r) => r.data ?? []) };
+    shared = { userId, at: Date.now(), p: supabase.from('strava_activities').select('sport_type, distance_m, moving_time_s, started_at, elevation_m').gte('started_at', from).limit(5000).then((r) => r.data ?? []) };
   }
   return shared.p;
 }

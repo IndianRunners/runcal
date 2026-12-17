@@ -258,8 +258,8 @@ export function rideBlock(input: { moment: string | null; month: string; streak:
 }
 
 // A walk or a swim: plain and quiet. Its place in the week and the month, nothing more.
-export function walkBlock(input: { week: string; streak: string | null; goal?: string | null; moment?: string | null }, mark: 'walk' | 'swim' = 'walk'): string {
-  return [input.moment ? `${MARK.moment} ${input.moment}` : null, `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...goalLine(input.goal), CREDIT]
+export function walkBlock(input: { week: string; streak: string | null; goal?: string | null; moment?: string | null; weather?: string | null }, mark: 'walk' | 'swim' = 'walk'): string {
+  return [input.moment ? `${MARK.moment} ${input.moment}` : null, `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...weatherLines(input.weather), ...goalLine(input.goal), CREDIT]
     .filter(Boolean).join('\n');
 }
 

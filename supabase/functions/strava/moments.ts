@@ -161,7 +161,23 @@ const WHEN: Array<[number, string[]]> = [
 export type TitleFacts = {
   kind: 'run' | 'ride' | 'walk' | 'swim'; hike?: boolean; distanceM: number; startedAt: string; elevationM?: number | null;
   streakDays?: number | null; race?: { name: string; days: number } | null;
+  feel?: Feel; wx?: { c: number; rh: number | null; aqi: number | null } | null;
 };
+
+// How a run compares with his own last four weeks: long next to his usual
+// distance, else quick or easy next to his usual pace. Needs four runs to say.
+export type Feel = 'long' | 'quick' | 'easy' | null;
+export function feelOf(run: { distance_m: number; moving_time_s: number }, earlier: Array<{ distance_m: number; moving_time_s: number | null }>): Feel {
+  const ok = earlier.filter((a) => a.distance_m >= 1000 && Number(a.moving_time_s) > 0);
+  if (ok.length < 4 || !(run.distance_m >= 1000) || !(run.moving_time_s > 0)) return null;
+  const mid = (xs: number[]) => { const v = [...xs].sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+  const dist = mid(ok.map((a) => a.distance_m)), pace = mid(ok.map((a) => Number(a.moving_time_s) / a.distance_m));
+  const mine = run.moving_time_s / run.distance_m;
+  if (run.distance_m >= 8000 && run.distance_m >= dist * 1.5) return 'long';
+  if (mine <= pace * 0.94) return 'quick';
+  if (mine >= pace * 1.08) return 'easy';
+  return null;
+}
 
 // A name for an activity that still has Strava's own, made only of what is
 // true of it: the day, the hour, the distance, the climbing, a streak, the
@@ -182,7 +198,9 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
     : f.kind === 'run' && km >= 21.0 && km < 22 ? 'Half'
     : km >= 9.95 && km < 10.3 ? '10K' : km >= 4.95 && km < 5.3 ? '5K'
     : `${km < 10 ? km.toFixed(1).replace(/\.0$/, '') : Math.round(km)}K`;
-  const noun = f.kind === 'walk' ? (f.hike ? 'hike' : 'walk') : f.kind;
+  // A hike with real climbing is a trek.
+  const climb = Math.round((f.elevationM ?? 0) / 10) * 10;
+  const noun = f.kind === 'walk' ? (f.hike ? (climb >= 300 ? 'trek' : 'hike') : 'walk') : f.kind;
   // A swim reads in metres up to a kilometre: "800 m swim", then "1.5K swim".
   if (f.kind === 'swim' && km < 1) return `${WEEKDAYS[local.getUTCDay()]} ${Math.round(f.distanceM / 50) * 50} m swim`;
   const whenSet = WHEN.find(([h]) => hour < h)![1];
@@ -191,7 +209,16 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
   // 15 m of climbing per km is a hilly run; rides need more to count.
   const perKm = (f.elevationM ?? 0) / Math.max(km, 0.1);
   const hilly = perKm >= (f.kind === 'ride' ? 10 : 15);
-  const what = `${hilly ? (roll(2, 2) ? 'hilly ' : 'hill ') : ''}${dist}`;
+  // Words that are true of this one: against his own recent runs, and the air at the start.
+  const w = f.wx;
+  const adj = [
+    ...(f.feel === 'long' ? ['long', 'big'] : f.feel === 'quick' ? ['quick', 'brisk'] : f.feel === 'easy' ? ['easy', 'gentle'] : []),
+    ...(w && w.c >= 35 ? ['scorching', 'sweltering'] : w && w.c >= 30 ? ['hot', 'warm'] : w && w.c <= 12 ? ['chilly', 'cold'] : []),
+    ...(w?.rh != null && w.rh >= 85 ? ['humid', 'muggy'] : []),
+    ...(w?.aqi != null && w.aqi >= 150 ? ['smoggy', 'hazy'] : []),
+  ];
+  const mood = adj.length && roll(3, 4) ? `${adj[roll(adj.length, 5)]} ` : '';
+  const what = `${mood}${hilly ? (roll(2, 2) ? 'hilly ' : 'hill ') : ''}${dist}`;
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
   const forms = [
@@ -208,6 +235,7 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
   if (r && r.days === 1 && f.kind === 'run' && km < 8) name = `Race-eve ${dist} shakeout · ${r.name}`;
   else if (r && r.days >= 1 && r.days <= 14) name += ` · ${r.days === 1 ? 'race tomorrow' : `${r.days} days to ${r.name}`}`;
   else if (f.streakDays && f.streakDays >= 3) name += ` · day ${f.streakDays} of the streak`;
+  else if (f.hike && climb >= 150) name += ` · ${climb.toLocaleString('en-IN')} m up`;
   return name.length > 80 ? name.slice(0, 80).replace(/\s+\S*$/, '') : name;
 }
 
