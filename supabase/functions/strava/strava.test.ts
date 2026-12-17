@@ -244,12 +244,12 @@ Deno.test('race day says so, in the words of the distance he signed up for', () 
   assertEquals(block.includes('0 days'), false);
 });
 
-Deno.test('a run he joined is named by who hosted it, with the friends made', () => {
+Deno.test('a run he joined is named by who hosted it, with how many joined', () => {
   const run = { kind: 'shakeout', starts_at: '2027-01-16T01:00:00Z', duration_min: 45, repeats_weekly: false, hosted_by: 'Deccan Striders x Pune Roadrunners', host_name: 'Meera', joined: 14 };
   assertEquals(matchRun('2027-01-16T01:20:00Z', [run]), run);
   assertEquals(matchRun('2027-01-16T05:00:00Z', [run]), null);
-  assertEquals(groupRunLine(run, false), 'Shakeout run \u00b7 hosted by Deccan Striders x Pune Roadrunners \u00b7 14 friends made');
-  assertEquals(groupRunLine({ ...run, kind: 'run', hosted_by: null, joined: 1 }, false), 'Group run \u00b7 hosted by Meera \u00b7 1 friend made');
+  assertEquals(groupRunLine(run, false), 'Shakeout run \u00b7 hosted by Deccan Striders x Pune Roadrunners \u00b7 14 joined');
+  assertEquals(groupRunLine({ ...run, kind: 'run', hosted_by: null, joined: 1 }, false), 'Group run \u00b7 hosted by Meera \u00b7 1 joined');
   assertEquals(groupRunLine({ ...run, hosted_by: null, joined: 0 }, true), 'Shakeout run');
   const weekly = { ...run, repeats_weekly: true, starts_at: '2026-12-05T00:30:00Z' };
   assertEquals(matchRun('2027-01-16T00:40:00Z', [weekly]), weekly); // six Saturdays later
@@ -329,7 +329,8 @@ Deno.test('race day is the India day of the real start time', () => {
 
 import { kindOf, rideBlock, walkBlock } from './strava.ts';
 import { rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { rideMoment } from './moments.ts';
+import { rideMoment, longestMoment } from './moments.ts';
+import { weekKmStat } from './stats.ts';
 
 Deno.test('runs, rides, walks and swims are four kinds; everything else is none', () => {
   assertEquals(kindOf({ sport_type: 'TrailRun' }), 'run');
@@ -357,6 +358,13 @@ Deno.test('a ride earns a moment only from real numbers', () => {
   assertEquals(rideMoment(60000, [40000, 50000]), 'Longest ride this month');
   assertEquals(rideMoment(60000, [40000]), null);      // one earlier ride is not enough to beat
   assertEquals(rideMoment(45000, [40000, 50000]), null);
+  assertEquals(longestMoment('run', 16000, [10000, 12000]), 'Longest run this month');
+  assertEquals(longestMoment('run', 16000, [10000]), null);
+  // Wednesday 13 Jan 2027: Monday's 8K and today's 10.5K make the week; last Sunday's does not.
+  const wk = [{ started_at: '2027-01-10T01:00:00Z', distance_m: 21000 }, { started_at: '2027-01-11T01:00:00Z', distance_m: 8000 }, { started_at: '2027-01-13T01:00:00Z', distance_m: 10500 }];
+  assertEquals(weekKmStat(wk, Date.parse('2027-01-13T02:00:00Z')), '18.5 km this week');
+  assertEquals(weekKmStat(wk.slice(2), Date.parse('2027-01-13T02:00:00Z')), null); // one run is not a week to tell
+  assertEquals(roadBlock({ days: null, raceName: null, week: '18.5 km this week', distance: '2 runs this month', streak: '3 days unbroken' }, null), `🏃 18.5 km this week · 2 runs this month · 3 days unbroken\n${CREDIT}`);
 });
 
 Deno.test('a walk block is one plain line and the credit', () => {
@@ -508,9 +516,9 @@ Deno.test('a name from the day is true, steady, and varied', () => {
   assert(/10K/.test(a) && !isDefaultName(a), a);
   const names = new Set(Array.from({ length: 60 }, (_, i) => smartTitle(f, 1000 + i)));
   assert(names.size >= 6, `only ${names.size} names`);
-  for (const n of names) assert(/Sunday|Dawn|First-light|Sunrise|morning/i.test(n!), n!);
-  assertEquals(smartTitle({ ...f, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'Race-eve 4.1K shakeout · Pune Half');
-  assertStringIncludes(smartTitle({ ...f, race: { name: 'Pune Half', days: 9 } }, 7)!, '9 days to Pune Half');
+  for (const n of names) assert(/Sunday|Dawn|First-light|Early|morning/i.test(n!), n!);
+  assertEquals(smartTitle({ ...f, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'T-1 · 4.1K · Pune Half');
+  assertStringIncludes(smartTitle({ ...f, race: { name: 'Pune Half', days: 9 } }, 7)!, 'T-9 Pune Half');
   assertStringIncludes(smartTitle({ ...f, streakDays: 12 }, 7)!, 'day 12 of the streak');
   // Office stairs: 380 m with 27 m up is not a hill, and reads in metres, not 0.4K.
   const stairs = Array.from({ length: 30 }, (_, i) => smartTitle({ kind: 'walk', distanceM: 380, startedAt: '2026-03-19T11:38:00Z', elevationM: 27 }, i)!);

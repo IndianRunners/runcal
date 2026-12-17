@@ -8,8 +8,8 @@ import {
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor,
 } from './strava.ts';
-import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat } from './stats.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -112,8 +112,8 @@ async function usedQuotes(userId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((r: any) => String(r.road_quote)));
 }
 
-// The race the countdown is about: the next one he has said he is going to,
-// otherwise the next one he asked to be reminded about.
+// The race the countdown is about: the next one he has said he is going to.
+// A race he only follows for reminders is not his race, so it gets no countdown.
 async function nextRace(userId: string): Promise<{ name: string; date: string } | null> {
   const db = admin();
   const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -121,13 +121,6 @@ async function nextRace(userId: string): Promise<{ name: string; date: string } 
   const ids = (mine ?? []).map((r: any) => r.edition_id).filter(Boolean);
   if (ids.length) {
     const { data } = await db.from('race_editions').select('date, races(name)').in('id', ids).gte('date', today).order('date', { ascending: true }).limit(1);
-    const row: any = (data ?? [])[0];
-    if (row?.date) return { name: row.races?.name ?? 'your race', date: row.date };
-  }
-  const { data: followed } = await db.from('follows').select('race_id').eq('user_id', userId);
-  const raceIds = (followed ?? []).map((r: any) => r.race_id).filter(Boolean);
-  if (raceIds.length) {
-    const { data } = await db.from('race_editions').select('date, races(name)').in('race_id', raceIds).gte('date', today).order('date', { ascending: true }).limit(1);
     const row: any = (data ?? [])[0];
     if (row?.date) return { name: row.races?.name ?? 'your race', date: row.date };
   }
@@ -290,6 +283,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const cutoff = startOfMonth(at);
     const distances = rows.filter((a) => Date.parse(a.started_at) >= cutoff).map((a) => Number(a.distance_m || 0));
     const dates = rows.map((a) => a.started_at);
+    // Nothing better to say: the longest run of the month, from his own runs.
+    if (!moment) moment = longestMoment('run', Number(act.distance || 0), rows.filter((a) => { const t = Date.parse(a.started_at); return t >= cutoff && t < at && Number(a.distance_m) >= 1000; }).map((a) => Number(a.distance_m || 0))); // blips are not runs to beat
 
     // The quote is chosen once per activity and stored, so a later refresh can
     // never re-roll it.
@@ -327,6 +322,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
       weather: isOn(prefs, 'weather') ? weatherLine(wx) : null,
       distance: distanceStat(distances),
+      week: weekKmStat(rows, at),
       streak: streakStat(dates, at),
     }, quote);
     // One PUT carries whatever this event is allowed to change: the block, and

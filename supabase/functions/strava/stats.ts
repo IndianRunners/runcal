@@ -93,6 +93,12 @@ export function walkStreakStat(dates: string[], now = Date.now()): string | null
 
 // A run counts in one bracket only: a 12K run is one 10K run, not a 10K and a
 // 5K.
+// This week's km, once there is more than this one run in it: "24.5 km this week".
+export function weekKmStat(rows: Array<{ started_at: string; distance_m: number }>, now = Date.now()): string | null {
+  const wk = rows.filter((a) => { const t = Date.parse(a.started_at); return t >= startOfWeek(now) && t <= now; });
+  return wk.length >= 2 ? `${(wk.reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000).toFixed(1)} km this week` : null;
+}
+
 export function distanceStat(distancesM: number[]): string {
   const tens = distancesM.filter((m) => m >= 10000).length;
   if (tens >= 1) return `${plural(tens, 'run', 'runs')} of 10K this month`;
