@@ -35,7 +35,8 @@ export default function SiteLayout({ children }) {
       {children}
       <footer className="foot">
         <nav aria-label="Site">
-          <Link href="/guide/">How it works</Link>
+          <Link href="/about/">RunCal explained</Link>
+          <Link href="/guide/">Every feature</Link>
           <Link href="/guide/#suggest">Suggest a feature</Link>
           <Link href="/runs/">Runs</Link>
           <Link href="/shakeout-runs/">Shakeout runs</Link>

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { startStrava, callFn } from '@/components/runs/Strava';
+import { StravaGo, callFn, GEAR_KEY } from '@/components/runs/Strava';
 import { pace } from '@/lib/runs';
 import { medDate, istDay, startOfIST } from '@/lib/dates';
 import { weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
@@ -42,15 +42,29 @@ export function loadLabel(week, before) {
   return r >= 1.1 ? 'build' : r <= 0.7 ? 'lighter' : 'steady';
 }
 
-// Race-pace goals: the pace each needs, worked out, never guessed.
-export const RACE_GOALS = [
-  { v: '5k25', label: 'Sub-25 5K', bucket: '5k', km: 5, s: 25 * 60 },
-  { v: '10k50', label: 'Sub-50 10K', bucket: '10k', km: 10, s: 50 * 60 },
-  { v: 'hm2', label: 'Sub-2 half', bucket: 'half-marathon', km: 21.0975, s: 2 * 3600 },
-  { v: 'm4', label: 'Sub-4 marathon', bucket: 'marathon', km: 42.195, s: 4 * 3600 },
+// Race goals: a distance, then a target time or just for fun. Stored as
+// "hm:120" (a sub-2 half) or "10k:fun"; the database checks the shape.
+const DISTS = [
+  { d: '5k', name: '5K', km: 5, bucket: '5k', times: [20, 25, 30, 35] },
+  { d: '10k', name: '10K', km: 10, bucket: '10k', times: [45, 50, 60, 70] },
+  { d: 'hm', name: 'Half', km: 21.0975, bucket: 'half-marathon', times: [105, 120, 150] },
+  { d: 'm', name: 'Marathon', km: 42.195, bucket: 'marathon', times: [210, 240, 270, 300] },
+  { d: 'tri', name: 'Triathlon', bucket: 'triathlon', times: [], multi: true },
+  { d: 'du', name: 'Duathlon', bucket: 'duathlon', times: [], multi: true },
 ];
+// 25 for a 5K, 1:45 or 2 for a half: how runners say it.
+const target = (min, km) => (km <= 10 ? `${min}` : `${Math.floor(min / 60)}${min % 60 ? `:${String(min % 60).padStart(2, '0')}` : ''}`);
+export function goalOf(v) {
+  const [d, t] = String(v || '').split(':');
+  const x = DISTS.find((y) => y.d === d);
+  const min = Number(t);
+  if (!x || (t !== 'fun' && !(min > 0))) return null;
+  const fun = t === 'fun';
+  return { v, d, km: x.km, bucket: x.bucket, multi: !!x.multi, s: fun ? null : min * 60,
+    label: fun ? (x.multi ? `${x.name} to finish` : `${x.name} for fun`) : `Sub-${target(min, x.km)} ${x.name}` };
+}
 // The slowest whole-second pace that still finishes under the time.
-export const neededPace = (g) => Math.ceil(g.s / g.km) - 1;
+export const neededPace = (g) => (g.s ? Math.ceil(g.s / g.km) - 1 : null);
 
 async function savePrefs(user, conn, setConn, say, change) {
   const prefs = { ...(conn.prefs || {}), ...change };
@@ -101,33 +115,48 @@ function TrainingWeeks({ acts }) {
 
 function RaceGoal({ acts, conn, setConn, ahead }) {
   const { user, say } = useSession();
-  const goal = RACE_GOALS.find((g) => g.v === conn.prefs?.race_goal) || null;
+  const goal = goalOf(conn.prefs?.race_goal);
+  const [d, setD] = useState(goal?.d || null);
+  const dist = DISTS.find((x) => x.d === d);
   const since = Date.now() - 42 * DAY;
   // His runs of at least half the race distance in the last six weeks.
-  const runs = goal ? acts.filter((a) => KINDS[0].types.includes(a.sport_type) && Date.parse(a.started_at) >= since
+  const runs = goal?.km ? acts.filter((a) => KINDS[0].types.includes(a.sport_type) && Date.parse(a.started_at) >= since
     && a.distance_m >= goal.km * 500 && a.moving_time_s > 0) : [];
   const paces = runs.map((a) => a.moving_time_s / (a.distance_m / 1000)).filter((p) => p >= 150);
   const avg = paces.length ? Math.round(paces.reduce((s, p) => s + p, 0) / paces.length) : null;
   const best = paces.length ? Math.round(Math.min(...paces)) : null;
   const need = goal ? neededPace(goal) : null;
+  const save = (v) => savePrefs(user, conn, setConn, say, { race_goal: goal?.v === v ? null : v });
+  const shown = DISTS.filter((x) => !x.multi || conn.prefs?.multisport === true);
+  const multiRace = goal?.multi ? raceFor(goal, ahead) : null;
   return (
     <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="race-goal-title">
       <h2 id="race-goal-title">Race goal</h2>
-      <div className="chips" role="radiogroup" aria-label="Race goal" style={{ margin: '8px 0' }}>
-        {RACE_GOALS.map((g) => (
-          <button key={g.v} type="button" role="radio" aria-checked={goal?.v === g.v} className={goal?.v === g.v ? 'on' : ''}
-            onClick={() => savePrefs(user, conn, setConn, say, { race_goal: goal?.v === g.v ? null : g.v })}>{g.label}</button>
+      <div className="chips" role="radiogroup" aria-label="Distance" style={{ margin: '8px 0 6px' }}>
+        {shown.map((x) => (
+          <button key={x.d} type="button" role="radio" aria-checked={d === x.d} className={d === x.d ? 'on' : ''}
+            onClick={() => (x.multi ? (setD(x.d), save(`${x.d}:fun`)) : setD(d === x.d ? null : x.d))}>{x.name}</button>
         ))}
       </div>
-      {goal ? (
+      {dist && !dist.multi && (
+        <div className="chips sub-goal" role="radiogroup" aria-label={`${dist.name} target`} style={{ marginBottom: 10 }}>
+          {['fun', ...dist.times].map((t) => {
+            const v = `${dist.d}:${t}`;
+            return <button key={v} type="button" role="radio" aria-checked={goal?.v === v} className={goal?.v === v ? 'on' : ''} onClick={() => save(v)}>{t === 'fun' ? 'Just for fun' : `Sub-${target(t, dist.km)}`}</button>;
+          })}
+        </div>
+      )}
+      {!goal && <p className="muted">Pick a distance, then a time or just for fun.</p>}
+      {goal && !goal.multi && (
         <dl className="road-facts">
-          <div><dt>Needs</dt><dd>{pace(need)} /km</dd></div>
+          {need && <div><dt>Needs</dt><dd>{pace(need)} /km</dd></div>}
           <div><dt>Your average</dt><dd>{avg ? `${pace(avg)} /km` : '—'}</dd></div>
           <div><dt>Your fastest</dt><dd>{best ? `${pace(best)} /km` : '—'}</dd></div>
         </dl>
-      ) : <p className="muted">Pick one to see the pace it needs next to your own.</p>}
-      {goal && <Plan acts={acts} goal={goal} ahead={ahead} />}
-      {goal && <p className="road-note muted">{paces.length ? `From your ${paces.length} ${paces.length === 1 ? 'run' : 'runs'} of ${h1(goal.km / 2)} km or more in the last six weeks.` : `No runs of ${h1(goal.km / 2)} km or more in the last six weeks yet.`} Paces on the day differ; these are only your numbers.</p>}
+      )}
+      {goal && !goal.multi && <Plan acts={acts} goal={goal} ahead={ahead} />}
+      {goal?.multi && <p className="road-note">{multiRace ? <>Your build to <a href={`/race/${multiRace.slug}/`}>{multiRace.name}</a>, phase by phase, is on its race page.</> : `Tap I’m going on a ${goal.d === 'tri' ? 'triathlon' : 'duathlon'} and your build to it shows on its race page.`}</p>}
+      {goal && !goal.multi && <p className="road-note muted">{paces.length ? `From your ${paces.length} ${paces.length === 1 ? 'run' : 'runs'} of ${h1(goal.km / 2)} km or more in the last six weeks.` : `No runs of ${h1(goal.km / 2)} km or more in the last six weeks yet.`}{goal.s ? ' Paces on the day differ; these are only your numbers.' : ' No clock on this one: enjoy it.'}</p>}
     </section>
   );
 }
@@ -135,7 +164,7 @@ function RaceGoal({ acts, conn, setConn, ahead }) {
 // Week by week to the next race, from his own last four weeks. Nothing stored: it is rebuilt each visit.
 function Plan({ acts, goal, ahead }) {
   const next = raceFor(goal, ahead);
-  if (!next) return <p className="road-note muted">Tap I’m going on a race with a {goal.label.split(' ').pop()} and a week-by-week plan to it shows here.</p>;
+  if (!next) return <p className="road-note muted">Tap I’m going on a {DISTS.find((x) => x.d === goal.d).name.toLowerCase()} race and a week-by-week plan to it shows here.</p>;
   const wp = weekPlan(acts, goal, next);
   if (!wp) return null;
   if (wp.starts) return <p className="road-note">Your {goal.label} plan for {next.name} starts in {wp.starts} {wp.starts === 1 ? 'week' : 'weeks'}. Till then, easy steady weeks.</p>;
@@ -172,13 +201,12 @@ function GearCard({ conn, setConn }) {
   const turnOn = async () => {
     setBusy(true);
     if (await savePrefs(user, conn, setConn, say, { gear: true })) {
+      try { localStorage.setItem(GEAR_KEY, '1'); } catch {}
       if (allowed) await refresh();
-      else {
-        // Strava shows shoes and bikes only with one more permission: ask for it once.
-        try { const r = await startStrava('connect', { gear: '1' }); window.location.href = r.url; return; } catch (e) { say(e.message || 'Could not reach Strava.'); }
-      }
+      else { setBusy(false); return true; }
     }
     setBusy(false);
+    return false;
   };
   const limit = async (id, km) => {
     const limits = { ...(conn.gear_limits || {}) };
@@ -193,7 +221,9 @@ function GearCard({ conn, setConn }) {
       <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="gear-title">
         <h2 id="gear-title">Shoes and bikes</h2>
         <p className="muted" style={{ margin: '4px 0 10px' }}>Kilometres on each pair of shoes and each bike, as Strava counts them, with a flag when shoes pass the limit you pick. Off until you turn it on{allowed ? '' : '; Strava will ask once to share your gear'}.</p>
-        <button type="button" className="btn" disabled={busy} onClick={turnOn}>{busy ? 'Opening…' : 'Track my shoes and bikes'}</button>
+        {/* Strava shows shoes and bikes only with one more permission: asked for once. */}
+        {allowed ? <button type="button" className="btn" disabled={busy} onClick={turnOn}>{busy ? 'Opening…' : 'Track my shoes and bikes'}</button>
+          : <StravaGo className="btn" label="Track my shoes and bikes" params={{ gear: '1' }} onBefore={turnOn} />}
       </section>
     );
   }

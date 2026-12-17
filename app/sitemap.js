@@ -10,6 +10,7 @@ export default function sitemap() {
     { url: `${SITE}/submit/`, lastModified, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${SITE}/runs/`, lastModified, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE}/guide/`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE}/about/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE}/shakeout-runs/`, lastModified, changeFrequency: 'weekly', priority: 0.7 },
     ...RUN_CITIES.map((c) => ({ url: `${SITE}/runs/${slugify(c)}/`, lastModified, changeFrequency: 'daily', priority: 0.7 })),
     { url: `${SITE}/privacy/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },

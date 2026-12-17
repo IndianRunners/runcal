@@ -50,7 +50,9 @@ const MOBILE_UA = /Android|iPhone|iPod|iPad|Windows Phone|IEMobile|Opera Mini|Mo
 // nothing, so they skip the attempt and go straight to the web flow.
 const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|GSA\/|Twitter/i;
 const onPhone = (req: Request, url: URL) => {
+  // The site says which, from what it can see (iPad, home-screen app); the user agent is only a fallback.
   if (url.searchParams.get('mobile') === '1') return true;
+  if (url.searchParams.get('mobile') === '0') return false;
   return MOBILE_UA.test(req.headers.get('user-agent') ?? '');
 };
 const inApp = (req: Request) => IN_APP.test(req.headers.get('user-agent') ?? '');
@@ -641,9 +643,12 @@ Deno.serve(async (req) => {
     if (browser.length < 16) return json(req, { error: 'start sign-in again' }, 400);
     const state = await signState('signup', browser);
     const redirect = `${SITE()}/runs/?strava=signup`;
-    const web = authorizeUrl(redirect, state, SCOPE, false);
+    // A browser that has seen gear turned on asks for it up front: a second
+    // trip to Strava after sign-in would open its website, never the app.
+    const scope = url.searchParams.get('gear') === '1' ? GEAR_SCOPE : SCOPE;
+    const web = authorizeUrl(redirect, state, scope, false);
     const mobile = onPhone(req, url) && !inApp(req);
-    return json(req, { url: mobile ? authorizeUrl(redirect, state, SCOPE, true) : web, web, mobile });
+    return json(req, { url: mobile ? authorizeUrl(redirect, state, scope, true) : web, web, mobile });
   }
 
   if (action === 'signup_callback') {
@@ -654,8 +659,7 @@ Deno.serve(async (req) => {
     const back = (why: string) => Response.redirect(`${SITE()}/runs/?strava=failed&why=${encodeURIComponent(why)}`, 302);
     if (!code) return back('missing code');
     const checked = await checkState(state);
-    // 'regear' is the same sign-in, asked once more for gear (below).
-    if (checked?.purpose !== 'signup' && checked?.purpose !== 'regear') return back('this sign-in link has expired, start again');
+    if (checked?.purpose !== 'signup') return back('this sign-in link has expired, start again');
 
     let t;
     try { t = await exchangeCode(code); } catch { return back('that code has expired'); }
@@ -669,15 +673,8 @@ Deno.serve(async (req) => {
     // Match the athlete first, so a runner who connected Strava from an email
     // account keeps that account instead of gaining a second one.
     let userId: string | null = null;
-    const { data: existing } = await db.from('strava_connections').select('user_id, prefs').eq('athlete_id', athleteId).maybeSingle();
+    const { data: existing } = await db.from('strava_connections').select('user_id').eq('athlete_id', athleteId).maybeSingle();
     if (existing?.user_id) userId = existing.user_id;
-    // Sign-in asks for the smaller grant. A runner who turned gear on would
-    // lose it here, so he is sent back once for the gear permission too. Once
-    // only: if he leaves that box unticked, he is signed in without it.
-    if (existing?.prefs?.gear === true && !canReadGear(t.scope ?? '') && checked.purpose === 'signup') {
-      const again = await signState('regear', checked.browser);
-      return Response.redirect(authorizeUrl(`${SITE()}/runs/?strava=signup`, again, GEAR_SCOPE, false), 302);
-    }
 
     if (!userId) {
       const fresh = () => db.auth.admin.createUser({

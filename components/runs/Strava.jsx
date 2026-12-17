@@ -59,6 +59,8 @@ const why = (e, fallback) => (WHY.find(([re]) => re.test(e?.message || '')) || [
 // Sign up, or connect from an account that already exists. Both end at the
 // same place: a session for a runner whose Strava is linked to them.
 const NONCE_KEY = 'runcal:strava-nonce';
+// Set while gear is on for the account last signed in here, so sign-in asks for it too.
+export const GEAR_KEY = 'runcal:gear';
 // The value this browser kept when it started a Strava sign-up, if it is fresh.
 function ownNonce() {
   try {
@@ -85,12 +87,35 @@ export async function startStrava(action, params) {
       nonce = crypto.randomUUID();
       try { localStorage.setItem(NONCE_KEY, JSON.stringify({ n: nonce, at: Date.now() })); } catch {}
     }
-    const res = await fetch(stravaUrl('signup', { nonce, ...(appHop() ? { mobile: '1' } : {}) }));
+    let gear = null;
+    try { gear = localStorage.getItem(GEAR_KEY) === '1' ? '1' : null; } catch {}
+    const res = await fetch(stravaUrl('signup', { nonce, gear, mobile: appHop() ? '1' : '0' }));
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `Strava returned ${res.status}`);
     return body; // { url, web, mobile }: the caller decides how to open it
   }
-  return await callFn('connect', null, params);
+  return await callFn('connect', null, { ...params, mobile: appHop() ? '1' : '0' });
+}
+
+// A Strava button for a signed-in runner. On a phone or iPad it takes two taps
+// on purpose: the first makes the link, the second is a real tap on it, which
+// is the only way iOS hands a link to the Strava app. Desktop goes straight on.
+// onBefore runs first and may return false to stop.
+export function StravaGo({ label, params, onBefore, className = 'btn primary' }) {
+  const { say } = useSession();
+  const [go, setGo] = useState(null);
+  const [busy, setBusy] = useState(false);
+  if (go) return <><a className={className} href={go.url}>Open Strava</a><a className="btn ghost" href={go.web}>Use the browser</a></>;
+  return (
+    <button type="button" className={className} disabled={busy} onClick={async () => {
+      setBusy(true);
+      try {
+        if (onBefore && (await onBefore()) === false) { setBusy(false); return; }
+        const r = await startStrava('connect', params);
+        if (r.mobile) setGo(r); else window.location.href = r.url;
+      } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
+    }}>{busy ? 'Opening…' : label}</button>
+  );
 }
 export { callFn };
 
@@ -163,7 +188,6 @@ export function ConnectStrava() {
   const { user, say, profile } = useSession();
   const [conn, setConn] = useState(undefined);
   const [busy, setBusy] = useState(false);
-  const [fallback, setFallback] = useState(null);
 
   const load = useCallback(() => {
     if (!supabase || !user) { setConn(null); return; }
@@ -200,18 +224,7 @@ export function ConnectStrava() {
       <div className="btn-row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <span><b>Connected</b>{profile?.display_name ? ` as ${profile.display_name}` : ''}.</span>
         {!canWrite && (
-          <button type="button" className="btn primary" disabled={busy} onClick={async () => {
-            setBusy(true);
-            try {
-              const r = await callFn('connect');
-              if (r.mobile) {
-                setFallback(r.web);
-                setTimeout(() => { window.location.href = r.url; }, 400);
-              } else {
-                window.location.href = r.url;
-              }
-            } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
-          }}>{busy ? 'Opening Strava…' : 'Renew Strava permissions'}</button>
+          <StravaGo label="Renew Strava permissions" />
         )}
         <button type="button" className="btn" disabled={busy} onClick={async () => {
           setBusy(true);
@@ -225,18 +238,13 @@ export function ConnectStrava() {
         {!canWrite && (
           <span className="muted">Renewing lets RunCal put the countdown line in your own Strava activities. Nothing you have written changes.</span>
         )}
-        {fallback && <a className="btn" href={fallback}>Nothing happened? Continue in the browser</a>}
       </div>
       {canWrite && (
         <>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10, maxWidth: 560 }}>
-          <input type="checkbox" checked={!!conn.description_opt_in} disabled={busy}
-            onChange={(e) => setBlock(e.target.checked)} style={{ marginTop: 3 }} />
-          <span className="muted">
-            Add a few lines to new activities: your numbers and a small RunCal.link. Your own words stay.
-          </span>
-        </label>
-        {conn.description_opt_in && <details className="more-opts"><summary>Choose what goes in</summary><WriteSwitches conn={conn} setConn={setConn} /></details>}
+        {/* On from the start: that is what connecting is for. Each line can be switched off below. */}
+        {conn.description_opt_in
+          ? <details className="more-opts"><summary>Choose what RunCal adds to your activities</summary><WriteSwitches conn={conn} setConn={setConn} /><button type="button" className="linkish" disabled={busy} onClick={() => setBlock(false)}>Stop adding anything</button></details>
+          : <button type="button" className="btn" style={{ marginTop: 10 }} disabled={busy} onClick={() => setBlock(true)}>Add RunCal lines to my activities again</button>}
         </>
       )}
       </>
@@ -245,20 +253,8 @@ export function ConnectStrava() {
 
   return (
     <div className="btn-row" style={{ alignItems: 'center' }}>
-      <button type="button" className="btn primary" disabled={busy} onClick={async () => {
-        setBusy(true);
-        try {
-          const r = await callFn('connect');
-          if (r.mobile) {
-            setFallback(r.web);
-            setTimeout(() => { window.location.href = r.url; }, 400);
-          } else {
-            window.location.href = r.url;
-          }
-        } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
-      }}>{busy ? 'Opening Strava…' : 'Connect Strava'}</button>
+      <StravaGo label="Connect Strava" />
       <span className="muted">Reads your runs so you can tick off the races you actually ran.</span>
-      {fallback && <a className="btn" href={fallback}>Nothing happened? Continue in the browser</a>}
       <div style={{ flexBasis: '100%', maxWidth: 560, marginTop: 6 }}>
         <p className="muted" style={{ margin: '0 0 6px' }}>Connecting also adds these lines to the description of each new activity:</p>
         <pre style={{ whiteSpace: 'pre-wrap', margin: 0, font: 'inherit', opacity: 0.85 }}>{BLOCK_EXAMPLE}</pre>
