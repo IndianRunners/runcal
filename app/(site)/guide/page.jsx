@@ -54,7 +54,7 @@ const GROUPS = [
   { id: 'goals', title: 'Goals and numbers', items: [
     ['trophy', 'Goals', 'Kilometres a week, month, quarter or year, hours a week, or times a week. For runs, rides, walks and swims.', 'Account, pick a period, tap a number.'],
     ['clock', 'Training weeks', 'Hours each week by sport, with build weeks and lighter weeks marked against your own last four.', 'Open your account.'],
-    ['check', 'Race goal', 'Sub-25 5K, sub-50 10K, sub-2 half or sub-4 marathon: the pace it needs next to your own recent paces.', 'Account, tap a goal.'],
+    ['check', 'Race goal', 'A distance, then a time (sub-60 10K, sub-2:30 half, sub-4 marathon) or just for fun. Shows the pace it needs next to your own.', 'Account, tap a distance, then a target.'],
     ['cal', 'Training plan', 'Week-by-week kilometres and long runs to your next race, built from your own last four weeks.', 'Pick a race goal and tap I’m going on a race.'],
     ['route', 'Shoes and bikes', 'Kilometres on each pair and each bike, with a flag when shoes pass your limit.', 'Off until you tap “Track my shoes and bikes”.'],
     ['search', 'intervals.icu', 'Your fitness, fatigue and form, if you use intervals.icu.', 'Account, then Link intervals.icu.'],

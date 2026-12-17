@@ -153,10 +153,16 @@ r = await raj.c.from('strava_connections').update({ goals: {} }).eq('user_id', m
 ok(!r.data?.length, 'another runner cannot touch my goals');
 
 // Swims, multisport, gear, race goals and plan length.
-r = await meera.c.from('strava_connections').update({ prefs: { swim: true, multisport: true, gear: false, race_goal: 'hm2', plan_weeks: 20 }, goals: { swim: { week_h: 3 } } }).eq('user_id', meera.id).select('prefs, goals');
+r = await meera.c.from('strava_connections').update({ prefs: { swim: true, multisport: true, gear: false, race_goal: 'hm:150', plan_weeks: 20 }, goals: { swim: { week_h: 3 } } }).eq('user_id', meera.id).select('prefs, goals');
 ok(!r.error && r.data?.[0]?.prefs?.plan_weeks === 20 && r.data[0].goals.swim.week_h === 3, `swim goals, hours and the new switches are kept ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ prefs: { race_goal: 'sub1' } }).eq('user_id', meera.id);
 ok(!!r.error, 'an unknown race goal is refused');
+r = await meera.c.from('strava_connections').update({ prefs: { race_goal: 'tri:fun' } }).eq('user_id', meera.id).select('prefs');
+ok(!r.error && r.data?.[0]?.prefs?.race_goal === 'tri:fun', 'a triathlon to finish is a goal');
+r = await meera.c.from('strava_connections').update({ prefs: { race_goal: 'tri:120' } }).eq('user_id', meera.id);
+ok(!!r.error, 'a triathlon time goal is refused');
+r = await meera.c.from('strava_connections').update({ prefs: { race_goal: '10k:fun' } }).eq('user_id', meera.id);
+ok(!r.error, 'a 10K for fun is a goal');
 r = await meera.c.from('strava_connections').update({ prefs: { plan_weeks: 13 } }).eq('user_id', meera.id);
 ok(!!r.error, 'a plan length off the list is refused');
 r = await meera.c.from('strava_connections').update({ gear_limits: { g123: 700 } }).eq('user_id', meera.id).select('gear_limits');

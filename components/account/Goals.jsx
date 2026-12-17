@@ -6,6 +6,7 @@ import { weekly } from '@/components/runs/RoadToRace';
 import { pace } from '@/lib/runs';
 import { startOfIST } from '@/lib/dates';
 import Training from '@/components/account/Training';
+import { GEAR_KEY } from '@/components/runs/Strava';
 import { RUN_TYPES, weekStreak } from '@/lib/plan';
 
 // The same three kinds the strava function counts. Rides and walks only show
@@ -60,6 +61,7 @@ export default function Goals({ ahead }) {
       myActivities(user.id),
     ]);
     const live = c.data && !c.data.revoked ? c.data : null;
+    try { localStorage.setItem(GEAR_KEY, live?.prefs?.gear === true ? '1' : '0'); } catch {}
     setConn(live);
     setActs(a);
   }, [user]);

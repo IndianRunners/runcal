@@ -6,7 +6,7 @@ import { useSession } from '@/components/account/Session';
 import { daysBetween, istDay, startOfIST, todayIST } from '@/lib/dates';
 import { dayStreak, weekStreak, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
 import { myActivities } from '@/components/account/Goals';
-import { RACE_GOALS } from '@/components/account/Training';
+import { goalOf } from '@/components/account/Training';
 
 const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊' };
 const k1 = (m) => (m / 1000).toFixed(1).replace(/\.0$/, '');
@@ -43,8 +43,8 @@ export default function Hello({ ahead }) {
   const wk = startOfIST('week', now);
   const weekRunKm = acts.filter((a) => RUN_TYPES.includes(a.sport_type) && Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
   const weekH = acts.filter((a) => Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
-  const goal = RACE_GOALS.find((g) => g.v === data?.conn.prefs?.race_goal);
-  const wp = data ? weekPlan(acts, goal, raceFor(goal, ahead), now) : null;
+  const goal = goalOf(data?.conn.prefs?.race_goal);
+  const wp = data ? weekPlan(acts, goal?.km ? goal : null, raceFor(goal, ahead), now) : null;
   const target = wp && !wp.starts ? wp.rows[0].km : data?.conn.goals?.run?.week_km || null;
 
   const line = todays.length ? 'You moved today. Lovely.'
