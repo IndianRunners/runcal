@@ -13,6 +13,7 @@ import { useSession } from '@/components/account/Session';
 import { SignInForm } from '@/components/account/SignIn';
 import { myActivities } from '@/components/account/Goals';
 import { goalOf } from '@/components/account/Training';
+import { PLANS, PlansOff, setPlans } from '@/components/account/Plans';
 import { weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
 import { pace } from '@/lib/runs';
 import { byDate, istDay, medDate, shortDate, startOfIST, todayIST } from '@/lib/dates';
@@ -68,7 +69,6 @@ function Live({ races }) {
           <p className="muted" style={{ margin: '6px 0 12px' }}>Sign in with Strava and this page builds your week from your own runs and the race you are training for.</p>
           <SignInForm intro="One tap with Strava. No password." />
         </section>
-        <Guidance />
       </>
     );
   }
@@ -92,6 +92,7 @@ function Live({ races }) {
 function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
   const { user, say } = useSession();
   const [prefs, setPrefs] = useState(conn?.prefs || {});
+  const [busy, setBusy] = useState(false);
   useEffect(() => setPrefs(conn?.prefs || {}), [conn]);
 
   const today = dow(now);
@@ -142,6 +143,23 @@ function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
       say(error ? 'Could not save that. Try again.' : 'Strava is no longer connected. Reload the page.');
     }
   };
+
+  // Off until the runner turns it on: no week, no guidance, just the button.
+  if (prefs[PLANS] !== true) {
+    return (
+      <PlansOff
+        busy={busy}
+        disabled={!conn}
+        note={conn ? null : 'Training plans read your runs, so they need Strava connected. Connect it on your account page.'}
+        onEnable={async () => {
+          if (sample || !conn) return;
+          setBusy(true);
+          const next = await setPlans(user, prefs, true, say);
+          setBusy(false);
+          if (next) setPrefs(next);
+        }} />
+    );
+  }
 
   return (
     <>

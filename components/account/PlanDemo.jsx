@@ -1,17 +1,17 @@
 'use client';
-// The training plan page with sample data, for showing what a signed-in runner
-// sees without putting anyone's real runs on a page. The runner, the runs and
-// the race goal below are invented; the race is a real one from the catalogue so
-// its date and its name are true, and the layout is the plan page's own.
+// A local preview of the training plan in both states, with sample data: the
+// runner, the runs and the numbers are invented. ?state=off shows the button a
+// runner sees before they turn plans on; anything else shows the plan itself.
+// This page is not part of the shipped site.
 import { useEffect, useState } from 'react';
 import { races } from '@/lib/catalog';
 import { startOfIST } from '@/lib/dates';
 import { dow } from '@/lib/week';
 import Week from '@/components/account/Week';
+import { PlansOff } from '@/components/account/Plans';
 
 const DAY = 86400000;
 const PACE = 360; // 6:00 /km, an invented steady pace
-// Tuesday, Thursday, Saturday, Sunday: the days this invented runner already runs.
 const PATTERN = [2, 4, 6, 7];
 const KM = { 2: 9, 4: 8, 6: 5, 7: 16 };
 
@@ -21,8 +21,13 @@ const raceOf = () => races.find((r) => r.slug === 'tata-mumbai-marathon')
 
 export default function PlanDemo() {
   const [now, setNow] = useState(0);
-  useEffect(() => setNow(Date.now()), []);
+  const [state, setState] = useState('on');
+  useEffect(() => {
+    setState(new URLSearchParams(window.location.search).get('state') === 'off' ? 'off' : 'on');
+    setNow(Date.now());
+  }, []);
   if (!now) return null;
+  if (state === 'off') return <PlansOff onEnable={() => {}} busy={false} />;
 
   const monday = startOfIST('week', now);
   const today = dow(now);
@@ -31,12 +36,11 @@ export default function PlanDemo() {
 
   const acts = [];
   for (let w = 1; w <= 4; w++) for (const d of PATTERN) acts.push(run(at(d, w), KM[d]));
-  // This week: every planned day that is already behind us but the most recent
-  // one, which is the day this runner missed. The page re-plans around it.
+  // This week: every planned day already behind us but the most recent one,
+  // which is the day this runner missed. The page re-plans around it.
   const past = PATTERN.filter((d) => d < today);
   const missed = past.length ? past[past.length - 1] : null;
   for (const d of past) if (d !== missed) acts.push(run(at(d), KM[d]));
-  // This morning's run, if today is one of the days they run.
   if (PATTERN.includes(today)) acts.push(run(at(today) - 0.5 * 3600000, Math.round(KM[today] * 0.8)));
 
   const r = raceOf();
@@ -45,5 +49,5 @@ export default function PlanDemo() {
     date: r.next?.date ?? null, hasNext: !!r.next, buckets: r.buckets,
   }] : [];
 
-  return <Week sample={{ acts, ahead, now, conn: { prefs: { race_goal: 'hm:120', plan_days: PATTERN, plan_long: 7 } } }} />;
+  return <Week sample={{ acts, ahead, now, conn: { prefs: { plans: true, race_goal: 'hm:120', plan_days: PATTERN, plan_long: 7 } } }} />;
 }

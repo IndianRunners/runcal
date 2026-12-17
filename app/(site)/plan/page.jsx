@@ -4,7 +4,7 @@ import { races } from '@/lib/catalog';
 export const metadata = {
   title: 'Your training plan',
   description: 'Your week to race day, built from your own Strava runs: mileage, long run, strength, recovery and nutrition.',
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: false },
   alternates: { canonical: '/plan/' },
 };
 

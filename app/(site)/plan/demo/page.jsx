@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import PlanDemo from '@/components/account/PlanDemo';
 
-// A public demo of the training plan, with sample data: the same page a
-// signed-in runner sees, with an invented runner. It reads nothing from
-// Supabase and needs no session.
+// A local preview of the training plan, with sample data. Not linked from the
+// site and not part of what ships: the plan itself is behind the runner's own
+// opt-in, so this page exists to look at it without one.
 export const metadata = {
-  title: 'Training plan demo (sample data)',
-  description: 'A demo of the RunCal training plan, with sample data. The runner and every number on the page are made up.',
+  title: 'Training plan preview (sample data)',
+  description: 'A preview of the RunCal training plan with sample data. Every name and number on the page is made up.',
   robots: { index: false, follow: false },
 };
 
@@ -19,13 +19,9 @@ export default function PlanDemoPage() {
         background: 'var(--surface)', color: 'var(--muted)', fontSize: 13,
       }}>
         <b style={{ color: 'var(--ink)' }}>Sample data</b>
-        <span>A demo of the training plan. The runner, the runs and the numbers here are made up.</span>
-        <Link href="/plan/" style={{ textDecoration: 'underline' }}>Open your own</Link>
+        <span>A preview of the training plan. The runner, the runs and the numbers here are made up.</span>
+        <Link href="/plan/?state=off" style={{ textDecoration: 'underline' }}>The button, before opting in</Link>
       </p>
-      <header className="page-head">
-        <h1>Your training plan</h1>
-        <p className="muted">Your week to race day, built from your own runs. General guidance, not medical advice.</p>
-      </header>
       <PlanDemo />
     </main>
   );
