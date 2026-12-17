@@ -159,6 +159,12 @@ r = await meera.c.from('strava_connections').update({ prefs: { aqi: false } }).e
 ok(!r.error && r.data?.[0]?.prefs?.aqi === false, `air quality has its own switch ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ prefs: { aqi: 'off' } }).eq('user_id', meera.id);
 ok(!!r.error, 'and it is a yes or no');
+r = await meera.c.from('strava_connections').update({ prefs: { plans: true, plan_days: [2, 4, 7], plan_long: 7 } }).eq('user_id', meera.id).select('prefs');
+ok(!r.error && r.data?.[0]?.prefs?.plan_long === 7, `training plans save their days ${r.error?.message || ''}`);
+for (const bad of [{ plan_days: [0, 3] }, { plan_days: 'mon' }, { plan_long: 8 }, { plans: 'yes' }]) {
+  r = await meera.c.from('strava_connections').update({ prefs: bad }).eq('user_id', meera.id);
+  ok(!!r.error, `a bad plan setting is refused ${JSON.stringify(bad)}`);
+}
 r = await meera.c.from('strava_connections').update({ prefs: { race_goal: 'sub1' } }).eq('user_id', meera.id);
 ok(!!r.error, 'an unknown race goal is refused');
 r = await meera.c.from('strava_connections').update({ prefs: { race_goal: 'tri:fun' } }).eq('user_id', meera.id).select('prefs');
