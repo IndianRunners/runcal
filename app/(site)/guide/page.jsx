@@ -18,13 +18,14 @@ const GROUPS = [
   { id: 'races', title: 'Find a race', items: [
     ['cal', 'The calendar', 'India’s flagship races and more: date, city, distances and whether entries are open.', 'Open the calendar. Filter by city or distance, or search.', ['/', 'Open the calendar']],
     ['trophy', 'The race page', 'Start times, cut-offs, entry dates, a countdown, race-morning weather and a finish-time calculator.', 'Tap any race.'],
-    ['check', 'Say “I’m going”', 'See how many are going and from which cities. Your name is never shown.', 'On a race page, tap I’m going and pick your distance.'],
+    ['check', 'Say “I’m going”', 'See how many are going and from which cities, and, once you are going too, who: names with their Strava and Instagram.', 'On a race page, tap I’m going and pick your distance.'],
     ['bell', 'Follow a race', 'Keep the races you care about on one list.', 'Tap the bell on a race, or Follow on its page.'],
   ] },
   { id: 'together', title: 'Run together', items: [
     ['users', 'Join a run', `Group runs in ${RUN_CITIES.join(', ')}, with the time, place and who is coming.`, 'Open Runs, tap a run, then Join.', ['/runs/', 'See runs']],
     ['plus', 'Host a run', 'Pick a day, a time and a meeting point. Send the invite on WhatsApp.', 'Tap Host a run.', ['/runs/?new=1', 'Host a run']],
     ['badge', 'Birthday runs', 'Run your age in kilometres with friends.', 'Host a run, then pick Birthday run.'],
+    ['cal', 'Birthday goal', 'Run your age, run the date, move every day of your birthday month, or your age in km across it. Your dashboard counts down from two weeks before.', 'Account, under Birthday.'],
     ['route', 'Shakeout runs', 'A short, easy group run in the two weeks before a big race.', 'On a race page, tap Host one or join one.', ['/shakeout-runs/', 'About shakeouts']],
     ['chat', 'Volunteer', 'Help with water, photos, pacing or sweeping.', 'Open a run and tap Volunteer to help.'],
     ['repeat', 'Runs in your calendar', 'One private link keeps every run you host or join in your phone’s calendar.', 'Runs, then My runs, then Your calendar.'],

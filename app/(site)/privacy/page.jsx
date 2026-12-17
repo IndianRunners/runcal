@@ -77,7 +77,17 @@ export default function Privacy() {
           </li>
           <li>
             <b>Races you are going to.</b> RunCal adds your city to a public count, so other runners can see
-            how many people are going and from where. Your name is never shown next to a race.
+            how many people are going and from where. Other people going to the same race, and only they,
+            see your name, city, distance, a link to your Strava profile and your Instagram if you added it.
+            Untick “Show me to others going” in your account to leave the list.
+          </li>
+          <li>
+            <b>Runs you join or host.</b> The host and the others who joined see the same: name, Strava and
+            Instagram. A host is always shown. Hosting an open run needs Strava connected and an Instagram name.
+          </li>
+          <li>
+            <b>Your birthday.</b> Only if you add it, and only you can read it. It is used to count down to your
+            birthday goal on your dashboard. Delete it any time by clearing the date.
           </li>
           <li>
             <b>Runs you host.</b> Public if you make them public, private if you keep them private. If you

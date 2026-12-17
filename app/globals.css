@@ -899,3 +899,11 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .prose section + section { padding-top: 14px; border-top: 1px solid var(--line); }
 .prose ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); font-size: 14.5px; }
 .prose h3 { font-size: 14.5px; font-weight: 650; margin-bottom: 2px; }
+
+.people { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
+.people li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
+.people b { font-weight: 620; overflow-wrap: anywhere; }
+.people small { font-size: 12.5px; }
+.people-links { margin-left: auto; display: inline-flex; gap: 10px; font-size: 13px; }
+.people-links a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.people-links a:first-child { color: #fc4c02; }

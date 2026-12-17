@@ -42,6 +42,17 @@ ok(r.data.length === 0, 'another runner cannot see a private run');
 r = await ann.c.from('run_joins').insert({ run_id: priv.id });
 ok(!!r.error, 'nobody can join a private run');
 
+// Hosting an open run needs Strava connected and an Instagram name; a private run needs neither.
+r = await host.c.from('runs').insert({ title: 'Too soon', starts_at: inDays(2), city: 'Pune', meeting_point: 'Gate', visibility: 'open' });
+ok(/host_needs_strava_instagram/.test(r.error?.message || ''), `an open run needs the host's Strava and Instagram ${r.error?.message || ''}`);
+r = await host.c.from('runs').update({ visibility: 'open', city: 'Pune', meeting_point: 'Gate' }).eq('id', priv.id).select();
+ok(!!r.error, 'nor can a private run be opened without them');
+await admin.from('strava_connections').insert({ user_id: host.id, athlete_id: 70000000 + Math.floor(Math.random() * 1e6), scope: 'read' });
+r = await host.c.from('profiles').update({ instagram: 'Meera Runs!' }).eq('user_id', host.id).select();
+ok(!!r.error, 'an Instagram name is letters, digits, dots and underscores only');
+r = await host.c.from('profiles').update({ instagram: 'meera.runs' }).eq('user_id', host.id).select();
+ok(!r.error, `an Instagram name saves ${r.error?.message || ''}`);
+
 // An open weekly group run.
 r = await host.c.from('runs').insert({
   title: 'Saturday long run', starts_at: inDays(2), duration_min: 120, repeats_weekly: true,
@@ -82,9 +93,15 @@ r = await anon.from('open_runs').select('joined').eq('id', open.id).single();
 ok(r.data.joined === 2, `the count is the real number of joins (${r.data.joined})`);
 
 r = await ann.c.rpc('run_people', { p_run: open.id });
-ok(JSON.stringify(r.data) === JSON.stringify([
-  { name: 'Meera', is_host: true, role: 'runner' }, { name: 'Ann', is_host: false, role: 'runner' }, { name: 'Runner', is_host: false, role: 'runner' },
-]), `a joiner sees first names only ${JSON.stringify(r.data)}`);
+ok(JSON.stringify(r.data.map((p) => [p.name, p.is_host, p.instagram, p.strava_id !== null])) === JSON.stringify([
+  ['Meera Rao', true, 'meera.runs', true], ['Ann', false, null, false], ['Runner', false, null, false],
+]), `a joiner sees names, Instagram and Strava ${JSON.stringify(r.data)}`);
+await ann.c.from('profiles').update({ show_me: false }).eq('user_id', ann.id);
+r = await bob.c.rpc('run_people', { p_run: open.id });
+ok(r.data.length === 2 && !r.data.some((p) => p.name === 'Ann'), 'a runner who hides is left off the list');
+r = await ann.c.rpc('run_people', { p_run: open.id });
+ok(r.data.some((p) => p.name === 'Ann'), 'but still sees themselves');
+await ann.c.from('profiles').update({ show_me: true }).eq('user_id', ann.id);
 r = await carl.c.rpc('run_people', { p_run: open.id });
 ok(r.data.length === 0, 'a runner who has not joined sees no names');
 
@@ -337,6 +354,34 @@ r = await admin.from('runs').select('id').eq('host_id', host.id);
 ok(r.data.length === 0, 'deleting an account removes the runs it hosted');
 r = await admin.from('run_joins').select('run_id').eq('run_id', open.id);
 ok(r.data.length === 0, 'and the joins on them');
+
+// Who is going to a race: only people going see the names.
+{
+  const { data: ed } = await admin.from('race_editions').select('id').gte('date', new Date().toISOString().slice(0, 10)).limit(1).single();
+  await ann.c.from('rsvps').insert({ user_id: ann.id, edition_id: ed.id, distance: null });
+  await bob.c.from('profiles').upsert({ user_id: bob.id, display_name: 'Bob Das', city: 'Mumbai', instagram: 'bob_runs' });
+  await bob.c.from('rsvps').insert({ user_id: bob.id, edition_id: ed.id, distance: null });
+  let q = await ann.c.rpc('race_people', { p_edition: ed.id });
+  ok(!q.error && q.data.length === 2 && q.data[0].is_me && q.data[1].instagram === 'bob_runs', `a runner going sees who else is ${JSON.stringify(q.data)}`);
+  q = await carl.c.rpc('race_people', { p_edition: ed.id });
+  ok(!q.error && q.data.length === 0, 'someone not going sees nobody');
+  q = await anon.rpc('race_people', { p_edition: ed.id });
+  ok(!!q.error, 'visitors cannot ask at all');
+  await bob.c.from('profiles').update({ show_me: false }).eq('user_id', bob.id);
+  q = await ann.c.rpc('race_people', { p_edition: ed.id });
+  ok(q.data.length === 1, 'a runner who hides is left off the race list');
+
+  // A birthday is read by its owner only, even on a public profile.
+  q = await ann.c.from('profile_private').upsert({ user_id: ann.id, birthday: '1995-01-14', bday_goal: 'age' });
+  ok(!q.error, `a birthday and goal save ${q.error?.message || ''}`);
+  q = await ann.c.from('profile_private').upsert({ user_id: ann.id, birthday: '1995-01-14', bday_goal: 'fly' });
+  ok(!!q.error, 'only the listed goals');
+  await ann.c.from('profiles').update({ visibility: 'public' }).eq('user_id', ann.id);
+  q = await bob.c.from('profile_private').select('*');
+  ok(q.data.length === 0, 'nobody else reads a birthday');
+  q = await anon.from('profile_private').select('*');
+  ok(!!q.error || q.data.length === 0, 'nor do visitors');
+}
 
 for (const u of [ann, bob, carl]) await admin.auth.admin.deleteUser(u.id);
 console.log(failed ? `\n${failed} failed` : '\nall passed');

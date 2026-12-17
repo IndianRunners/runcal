@@ -7,6 +7,7 @@ import { daysBetween, istDay, startOfIST, todayIST } from '@/lib/dates';
 import { dayStreak, weekStreak, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
 import { myActivities } from '@/components/account/Goals';
 import { recap } from '@/lib/recap';
+import { birthdayGoal } from '@/lib/birthday';
 import { goalOf } from '@/components/account/Training';
 
 const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊', WeightTraining: '🏋️', Crossfit: '🏋️', Yoga: '🧘' };
@@ -23,12 +24,14 @@ export default function Hello({ ahead }) {
   const next = ahead[0] || null;
   const { user, profile } = useSession();
   const [data, setData] = useState(undefined);
+  const [bday, setBday] = useState(null);
   useEffect(() => {
     if (!supabase || !user) return;
     Promise.all([
       supabase.from('strava_connections').select('revoked, goals, prefs').maybeSingle(),
       myActivities(user.id),
-    ]).then(([c, acts]) => setData(c.data && !c.data.revoked ? { conn: c.data, acts } : null)).catch(() => setData(null));
+      supabase.from('profile_private').select('birthday, bday_goal').maybeSingle(),
+    ]).then(([c, acts, b]) => { setBday(b.data || null); setData(c.data && !c.data.revoked ? { conn: c.data, acts } : null); }).catch(() => setData(null));
   }, [user]);
 
   const now = Date.now();
@@ -50,7 +53,9 @@ export default function Hello({ ahead }) {
 
   // What stands out this week, against their own past weeks (lib/recap.js).
   const best = data ? recap(acts, 'week', false, now).said[0] : null;
-  const line = days !== null && days <= 7 ? (days === 0 ? 'Race day. Go get it.' : 'Race week. Easy does it.')
+  const bg = birthdayGoal(bday?.birthday, bday?.bday_goal, acts, now);
+  const line = bg?.isDay ? `Happy birthday${first ? `, ${first}` : ''}! 🎂 ${bg.done >= bg.target ? 'Goal done.' : `Today: ${bg.what}.`}`
+    : days !== null && days <= 7 ? (days === 0 ? 'Race day. Go get it.' : 'Race week. Easy does it.')
     : best ? `${best}.` : todays.length ? 'You moved today. Lovely.'
       : ds > 1 ? `Day ${ds + 1} is yours if you want it.` : 'One step is a start.';
 
@@ -79,6 +84,14 @@ export default function Hello({ ahead }) {
             <b>{k1(weekRunKm * 1000)}{target ? <i> / {target}</i> : ''} km</b>
             {target ? <span className="hello-bar"><i style={{ width: `${Math.min(100, (weekRunKm / target) * 100)}%` }} /></span>
               : <small>{weekH.toFixed(1).replace(/\.0$/, '')} h moving</small>}
+          </div>
+        )}
+        {bg && (
+          <div className="hello-tile">
+            <span>Birthday</span>
+            <b>{bg.toGo > 0 ? `🎂 ${bg.toGo} ${bg.toGo === 1 ? 'day' : 'days'}` : bg.done >= bg.target ? '🎉 Done' : `${bg.unit === 'km' ? k1(bg.done * 1000) : bg.done}`}{bg.toGo <= 0 && bg.done < bg.target ? <i> / {bg.target} {bg.unit}</i> : ''}</b>
+            {bg.toGo <= 0 && bg.done < bg.target ? <span className="hello-bar"><i style={{ width: `${Math.min(100, (bg.done / bg.target) * 100)}%` }} /></span>
+              : <small>{bg.goal === 'streak' && bg.toGo <= 0 && !bg.alive ? 'Streak broken. Next year!' : bg.what}</small>}
           </div>
         )}
         <div className="hello-tile">
