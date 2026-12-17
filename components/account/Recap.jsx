@@ -7,7 +7,7 @@ import { recap, recapText } from '@/lib/recap';
 import { recapCard, shareCard } from '@/lib/card';
 
 const UNITS = [['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter']];
-const SIZES = [['square', 'Square', 'Instagram post'], ['story', 'Story', 'Stories and Status'], ['wide', 'Wide', 'WhatsApp, Reddit, X']];
+const SIZES = [['story', 'Story', 'Instagram story, WhatsApp status'], ['square', 'Insta · WhatsApp', 'Instagram post, WhatsApp channel'], ['wide', 'X post', 'X, Reddit, links']];
 
 // Their week, month or quarter as a picture and as text. Drawn here, never uploaded.
 export default function Recap() {
