@@ -46,7 +46,20 @@ assert.equal(new Date(f).toISOString(), '2026-10-31T18:30:00.000Z');
 assert.equal(new Date(t).toISOString(), '2026-11-30T18:30:00.000Z');
 
 const txt = recapText(w, 'Asha');
-assert.match(txt, /^\*Asha’s week\* · 14 Dec – 20 Dec 2026\n🏃 20\.4 km · 3 runs\n🚴 30 km · 1 ride\n🏋️ 45 min · 1 strength session\n🤸 30 min · 1 other session\n⏱️ 4 h 15 min moving · longest run 12\.4 km\n🔥 3 days in a row\nRunCal · runcal\.link$/);
+assert.match(txt, /^\*Asha’s week\* · 14 Dec – 20 Dec 2026\n🏃 20\.4 km · 3 runs\n🚴 30 km · 1 ride\n🏋️ 45 min · 1 strength session\n🤸 30 min · 1 other session\n⏱️ 4 h 15 min moving · longest run 12\.4 km\n🔥 3 days in a row\n✨ Early bird · 4 of 6 out before 7 am\n✨ 4 sports in one week\nRunCal · runcal\.link$/);
 assert.match(recapText(w, '', 'markdown'), /^\*\*My week\*\*.*  \n/);
 assert.doesNotMatch(recapText(recap([], 'week', false, now), ''), /⏱️|🔥/);
+
+// Against their own history: twelve weeks of 10 km, then a 21 km week with a hike.
+const hist = [];
+for (let w = 1; w <= 14; w++) hist.push(a(new Date(Date.parse('2026-12-14T00:30:00Z') - w * 7 * 864e5).toISOString(), 'Run', 10, 60));
+hist.push(a('2026-12-14T12:30:00Z', 'Run', 21, 130), a('2026-12-16T02:00:00Z', 'Hike', 9, 200));
+hist[hist.length - 1].elevation_m = 744;
+const h = recap(hist, 'week', false, now);
+assert.deepEqual(h.said.slice(0, 2), ['Biggest week of the last 13', 'Already past last week’s 10 km']);
+assert.ok(h.said.includes('Longest run in three months · 21 km'));
+assert.ok(h.said.includes('744 m climbed on foot'));
+assert.match(recapText(h, ''), /🥾 9 km · 1 hike · 744 m up/);
+// A new user: nothing compared with a past they do not have here.
+assert.deepEqual(recap(hist.slice(-2), 'week', false, now).said, ['744 m climbed on foot']);
 console.log('recap: all passed');

@@ -6,6 +6,7 @@ import { useSession } from '@/components/account/Session';
 import { daysBetween, istDay, startOfIST, todayIST } from '@/lib/dates';
 import { dayStreak, weekStreak, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
 import { myActivities } from '@/components/account/Goals';
+import { recap } from '@/lib/recap';
 import { goalOf } from '@/components/account/Training';
 
 const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊', WeightTraining: '🏋️', Crossfit: '🏋️', Yoga: '🧘' };
@@ -47,8 +48,10 @@ export default function Hello({ ahead }) {
   const wp = data ? weekPlan(acts, goal?.km ? goal : null, raceFor(goal, ahead), now) : null;
   const target = wp && !wp.starts ? wp.rows[0].km : data?.conn.goals?.run?.week_km || null;
 
-  const line = todays.length ? 'You moved today. Lovely.'
-    : days !== null && days <= 7 ? (days === 0 ? 'Race day. Go get it.' : 'Race week. Easy does it.')
+  // What stands out this week, against their own past weeks (lib/recap.js).
+  const best = data ? recap(acts, 'week', false, now).said[0] : null;
+  const line = days !== null && days <= 7 ? (days === 0 ? 'Race day. Go get it.' : 'Race week. Easy does it.')
+    : best ? `${best}.` : todays.length ? 'You moved today. Lovely.'
       : ds > 1 ? `Day ${ds + 1} is yours if you want it.` : 'One step is a start.';
 
   return (

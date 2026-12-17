@@ -496,7 +496,7 @@ Deno.test('quarter goals count from the first of the quarter in India, and quote
   assertEquals(quotesFor([{ t: 'c', k: null }], 'grit').length, 1);
 });
 
-import { firstMoment, smartTitle } from './moments.ts';
+import { firstMoment, smartTitle, feelOf } from './moments.ts';
 Deno.test('firsts are said once, at the biggest distance reached', () => {
   assertEquals(firstMoment('run', 21150, [12000, 18000]), 'First half marathon');
   assertEquals(firstMoment('run', 21150, [21100]), null);
@@ -578,4 +578,28 @@ Deno.test('the weather sits under the main line of a run and a ride', () => {
   const ride = rideBlockW({ moment: null, month: '200 km this month', streak: null, weather: '22°C' }, null).split('\n');
   assertEquals(ride[1], '🌡️ 22°C');
   assert(!roadBlockW({ days: null, raceName: null, distance: 'x', streak: null }, null).includes('🌡️'));
+});
+
+Deno.test('a run is long, quick or easy only next to his own last four weeks', () => {
+  const usual = Array.from({ length: 5 }, () => ({ distance_m: 6000, moving_time_s: 6000 * 0.36 })); // 6:00/km
+  assertEquals(feelOf({ distance_m: 12000, moving_time_s: 12000 * 0.36 }, usual), 'long');
+  assertEquals(feelOf({ distance_m: 6000, moving_time_s: 6000 * 0.33 }, usual), 'quick');
+  assertEquals(feelOf({ distance_m: 6000, moving_time_s: 6000 * 0.40 }, usual), 'easy');
+  assertEquals(feelOf({ distance_m: 6000, moving_time_s: 6000 * 0.36 }, usual), null);
+  assertEquals(feelOf({ distance_m: 12000, moving_time_s: 4000 }, usual.slice(0, 3)), null); // too few to say
+});
+
+Deno.test('names use only the words that are true of the run and its air', () => {
+  const f = { kind: 'run' as const, distanceM: 10050, startedAt: '2026-03-15T00:10:00Z', elevationM: 20 };
+  const all = (x: object) => Array.from({ length: 80 }, (_, i) => smartTitle({ ...f, ...x }, i)!.toLowerCase()).join(' | ');
+  const plain = all({});
+  for (const w of ['easy', 'quick', 'hot', 'humid', 'smoggy', 'long ']) assert(!plain.includes(w), w);
+  const hot = all({ feel: 'easy', wx: { c: 33, rh: 88, aqi: 40 } });
+  assert(/easy|gentle/.test(hot) && /hot|warm/.test(hot) && /humid|muggy/.test(hot), hot);
+  assert(!/smoggy|hazy|quick|chilly/.test(hot), hot);
+  assert(/smoggy|hazy/.test(all({ wx: { c: 25, rh: 40, aqi: 180 } })));
+  // A hike that climbs is a trek, with the climb when nothing else is said.
+  const trek = smartTitle({ kind: 'walk', hike: true, distanceM: 9000, startedAt: '2026-03-15T01:30:00Z', elevationM: 744 }, 3)!;
+  assert(/trek/i.test(trek) && trek.endsWith('740 m up'), trek);
+  assert(!/trek/i.test(smartTitle({ kind: 'walk', hike: true, distanceM: 9000, startedAt: '2026-03-15T01:30:00Z', elevationM: 120 }, 3)!));
 });

@@ -9,7 +9,7 @@ import {
   quoteKind, quotesFor,
 } from './strava.ts';
 import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, type Leg, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -209,7 +209,7 @@ async function ensureProfile(userId: string, access?: string): Promise<void> {
 
 // The weather at the start of an outdoor activity, from Open-Meteo (free, no
 // key). The position goes rounded to about a kilometre. Any failure: no line.
-async function weatherAt(act: any): Promise<string | null> {
+async function weatherAt(act: any): Promise<Weather | null> {
   const [lat, lng] = Array.isArray(act?.start_latlng) ? act.start_latlng : [];
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || act.trainer || /Virtual/.test(act.sport_type ?? '')) return null;
   const q = `latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&past_days=3&forecast_days=1&timezone=UTC`;
@@ -220,8 +220,7 @@ async function weatherAt(act: any): Promise<string | null> {
   ]);
   const c = atHour(w?.hourly?.time, w?.hourly?.temperature_2m, act.start_date);
   if (c == null) return null;
-  const weather: Weather = { c, rh: atHour(w.hourly.time, w.hourly.relative_humidity_2m, act.start_date), aqi: atHour(a?.hourly?.time, a?.hourly?.us_aqi, act.start_date) };
-  return weatherLine(weather);
+  return { c, rh: atHour(w.hourly.time, w.hourly.relative_humidity_2m, act.start_date), aqi: atHour(a?.hourly?.time, a?.hourly?.us_aqi, act.start_date) };
 }
 
 // A new activity: put the countdown into its description. Only ever for the
@@ -288,7 +287,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const { data: acts } = await db.from('strava_activities').select('started_at, distance_m, moving_time_s').eq('user_id', conn.user_id).in('sport_type', SPORTS.run).gte('started_at', since);
     // Everything is counted as of this run, so a late sync or a refresh never adds later runs.
     const at = Date.parse(act.start_date) || Date.now();
-    const rows = ((acts ?? []) as Array<{ started_at: string; distance_m: number }>).filter((a) => Date.parse(a.started_at) <= at);
+    const rows = ((acts ?? []) as Array<{ started_at: string; distance_m: number; moving_time_s: number | null }>).filter((a) => Date.parse(a.started_at) <= at);
     const cutoff = startOfMonth(at);
     const distances = rows.filter((a) => Date.parse(a.started_at) >= cutoff).map((a) => Number(a.distance_m || 0));
     const dates = rows.map((a) => a.started_at);
@@ -306,9 +305,13 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const name = String(act.name ?? '');
     const raceName = raceTitle(act.start_date ?? '', going, Number(act.distance || 0));
     const prefs: Prefs = conn.prefs ?? {};
+    // One weather read serves the line and the name.
+    const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act) : null;
+    const earlier = rows.filter((a) => Date.parse(a.started_at) < at && Date.parse(a.started_at) >= at - 28 * 86400000);
     const smart = prefs.smart_names === true ? smartTitle({
       kind: 'run', distanceM: Number(act.distance || 0), startedAt: act.start_date, elevationM: act.total_elevation_gain,
       streakDays: daysUnbroken(dates, at), race: race ? { name: race.name, days: daysFrom(act.start_date, race.date) } : null,
+      feel: feelOf({ distance_m: Number(act.distance || 0), moving_time_s: Number(act.moving_time || 0) }, earlier), wx,
     }, activityId) : null;
     const wanted = nameFor(raceName, moment, name, row?.title_line ?? null,
       { race: Boolean(conn.race_title_opt_in), moments: isOn(prefs, 'moment_names') }, smart);
@@ -323,7 +326,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       countdown: race && isOn(prefs, 'countdown') ? isMilestone(daysUntil(race.date)) : false,
       // Counted up to this run, so a run synced the next morning still counts in its own week.
       goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
-      weather: isOn(prefs, 'weather') ? await weatherAt(act) : null,
+      weather: isOn(prefs, 'weather') ? weatherLine(wx) : null,
       distance: distanceStat(distances),
       streak: streakStat(dates, at),
     }, quote);
@@ -402,9 +405,10 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
   const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind, at) : null;
   let quote: { t: string; a: string } | null = null;
   const name = String(act.name ?? '');
+  const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act) : null;
   const smart = prefs.smart_names === true ? smartTitle({
     kind, hike: act.sport_type === 'Hike', distanceM: Number(act.distance || 0), startedAt: act.start_date,
-    elevationM: act.total_elevation_gain, streakDays: daysUnbroken(dates, at),
+    elevationM: act.total_elevation_gain, streakDays: daysUnbroken(dates, at), wx,
   }, act.id) : null;
   if (kind === 'ride') {
     const ride = matchRun(act.start_date, await groupRuns(userId, true));
@@ -419,7 +423,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     if (!moment && isOn(prefs, 'quotes')) {
       quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(quotesFor(QUOTE_BANK, prefs.quote_kind), act.id, await usedQuotes(userId));
     }
-    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? await weatherAt(act) : null }, quote);
+    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null }, quote);
   } else {
     // A walk has no moments; a swim can earn a first (1.5K, 1.9K, 3.8K).
     const moment = kind === 'swim' ? first : null;
@@ -430,7 +434,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     const titled = wanted !== null && wanted === moment && (call === 'write' || name === wanted);
     const monthM = month.map((a) => Number(a.distance_m || 0));
     const week = kind === 'swim' ? walkWeekStat(dates, monthM, at, 'swim', 'swum') : walkWeekStat(dates, monthM, at);
-    block = walkBlock({ week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment }, kind === 'swim' ? 'swim' : 'walk');
+    block = walkBlock({ week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null }, kind === 'swim' ? 'swim' : 'walk');
   }
 
   const before = String(act.description ?? '');
