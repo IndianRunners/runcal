@@ -8,7 +8,7 @@ import { dayStreak, weekStreak, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan'
 import { myActivities } from '@/components/account/Goals';
 import { goalOf } from '@/components/account/Training';
 
-const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊' };
+const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊', WeightTraining: '🏋️', Crossfit: '🏋️', Yoga: '🧘' };
 const k1 = (m) => (m / 1000).toFixed(1).replace(/\.0$/, '');
 // A pool swim logged without a distance shows its minutes instead.
 const one = (a) => `${MARK[a.sport_type] || '✨'} ${Number(a.distance_m) > 0 ? `${k1(a.distance_m)} km` : `${Math.round(Number(a.moving_time_s || 0) / 60)} min`}`;

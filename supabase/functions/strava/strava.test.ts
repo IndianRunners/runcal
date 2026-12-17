@@ -556,3 +556,26 @@ Deno.test('swims count like walks, firsts at the triathlon swim distances, and g
   assertEquals(goalOf([{ started_at: '2026-03-16T01:00:00Z', distance_m: 1500, moving_time_s: 5400 }], { week_h: 6 }, 'swim', Date.parse('2026-03-16T02:00:00Z')), '1.5 of 6 h this week');
   assertEquals(smartTitle({ kind: 'swim', distanceM: 800, startedAt: '2026-03-15T00:10:00Z' }, 1), 'Sunday 800 m swim');
 });
+
+import { weatherLine, atHour, roadBlock as roadBlockW, rideBlock as rideBlockW } from './strava.ts';
+Deno.test('the weather line says what matters, and nothing when it is unknown', () => {
+  assertEquals(weatherLine({ c: 28.6, rh: 78.2, aqi: 141.6 }), '29°C · humid 78% · AQI 142');
+  assertEquals(weatherLine({ c: 18, rh: 50, aqi: null }), '18°C');
+  assertEquals(weatherLine(null), null);
+  assertEquals(weatherLine({ c: NaN, rh: 80, aqi: 50 }), null);
+});
+Deno.test('the weather is read for the hour the activity started in', () => {
+  const times = ['2026-12-16T00:00', '2026-12-16T01:00', '2026-12-16T02:00'];
+  // 06:40 IST is 01:10 UTC.
+  assertEquals(atHour(times, [20, 21, 22], '2026-12-16T01:10:00Z'), 21);
+  assertEquals(atHour(times, [20, null, 22], '2026-12-16T01:10:00Z'), null);
+  assertEquals(atHour(times, [20, 21, 22], '2026-12-17T01:10:00Z'), null);
+  assertEquals(atHour(undefined, undefined, '2026-12-16T01:10:00Z'), null);
+});
+Deno.test('the weather sits under the main line of a run and a ride', () => {
+  const run = roadBlockW({ days: null, raceName: null, distance: '3 runs this month', streak: null, weather: '29°C · AQI 90' }, null).split('\n');
+  assertEquals(run[1], '🌡️ 29°C · AQI 90');
+  const ride = rideBlockW({ moment: null, month: '200 km this month', streak: null, weather: '22°C' }, null).split('\n');
+  assertEquals(ride[1], '🌡️ 22°C');
+  assert(!roadBlockW({ days: null, raceName: null, distance: 'x', streak: null }, null).includes('🌡️'));
+});

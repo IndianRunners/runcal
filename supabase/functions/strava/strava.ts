@@ -104,7 +104,7 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 export const CREDIT = '↳ RunCal.link';
 // Blocks written before the marks carried this credit; they count as ours too.
 export const hasOurBlock = (text: string) => text.includes(CREDIT) || text.includes('Powered by RunCal.link');
-const MARK = { run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯' } as const;
+const MARK = { run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -138,8 +138,25 @@ export type RoadBlockInput = {
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
   goal?: string | null;   // "112 of 150 km this month", when he has set one
+  weather?: string | null; // "29°C · humid 78% · AQI 142"
 };
 const goalLine = (g?: string | null) => g ? [`${MARK.goal} ${g}`] : [];
+
+// The weather where and when the activity started, from Open-Meteo: "29°C · humid 78% · AQI 142".
+// Humidity only when it is worth saying (70% and up).
+export type Weather = { c: number; rh: number | null; aqi: number | null };
+export function weatherLine(w: Weather | null): string | null {
+  if (!w || !Number.isFinite(w.c)) return null;
+  return [`${Math.round(w.c)}°C`, w.rh != null && w.rh >= 70 ? `humid ${Math.round(w.rh)}%` : null, w.aqi != null ? `AQI ${Math.round(w.aqi)}` : null]
+    .filter(Boolean).join(' · ');
+}
+// The value for the UTC hour an activity started in, from Open-Meteo's hourly arrays.
+export function atHour(times: string[] | undefined, values: Array<number | null> | undefined, startIso: string): number | null {
+  const i = (times ?? []).indexOf(`${new Date(startIso).toISOString().slice(0, 13)}:00`);
+  const v = i >= 0 ? values?.[i] : null;
+  return v == null || !Number.isFinite(Number(v)) ? null : Number(v);
+}
+const weatherLines = (w?: string | null) => w ? [`${MARK.weather} ${w}`] : [];
 
 // The numbers lead; a race ahead adds the countdown, no race adds one short
 // quote. Never a half-written block: the streak drops out when there is not
@@ -148,6 +165,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
   lines.push(`${MARK.run} ${[input.distance, input.streak].filter(Boolean).join(' · ')}`);
+  lines.push(...weatherLines(input.weather));
   lines.push(...goalLine(input.goal));
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
@@ -198,7 +216,7 @@ export const SPORTS = {
 } as const;
 export type Kind = keyof typeof SPORTS;
 // His switches. A switch he has never touched is on.
-type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line';
+type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather';
 export type QuoteKind = 'grit' | 'calm';
 // smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
 // multisport (bricks, duathlon sessions) and gear are off until he turns them on, the same way.
@@ -227,10 +245,11 @@ export const isRun = (a: Activity) => kindOf(a) === 'run';
 
 // A ride: what happened this month, the climbing with it, and how long the
 // riding has gone on. One short quote when nothing else is worth a line.
-export function rideBlock(input: { moment: string | null; month: string; streak: string | null; goal?: string | null }, quote: Quote | null): string {
+export function rideBlock(input: { moment: string | null; month: string; streak: string | null; goal?: string | null; weather?: string | null }, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
   lines.push(`${MARK.ride} ${input.month}`);
+  lines.push(...weatherLines(input.weather));
   lines.push(...goalLine(input.goal));
   if (input.streak) lines.push(`${MARK.streak} ${input.streak}`);
   if (!input.moment) { const q = quoteLine(quote); if (q) lines.push(q); }
@@ -248,7 +267,7 @@ export function toRow(userId: string, a: Activity) {
   return {
     user_id: userId,
     strava_activity_id: a.id,
-    sport_type: a.sport_type ?? a.type ?? 'Run',
+    sport_type: a.sport_type ?? a.type ?? 'Workout',
     name: a.name,
     started_at: a.start_date,
     distance_m: Math.round((a.distance ?? 0) * 10) / 10,

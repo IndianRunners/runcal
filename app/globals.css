@@ -872,6 +872,15 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 @media (prefers-reduced-motion: reduce) { .hello, .hello-tile { animation: none; } .hello-tile:hover { transform: none; } }
 @media (max-width: 560px) { .hello { padding: 18px 14px 14px; } .hello h1 { font-size: 24px; } .hello-tiles { grid-template-columns: 1fr 1fr; gap: 8px; } .hello-tile b { font-size: 17px; } }
 
+.recap-pick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.recap-img { display: grid; justify-items: center; gap: 6px; margin: 0 0 12px; }
+.recap-img img, .recap-img > span { display: block; border-radius: 14px; box-shadow: var(--shadow); background: #000; max-width: 100%; height: auto; }
+.recap-square img, .recap-square > span { width: 360px; aspect-ratio: 1; }
+.recap-story img, .recap-story > span { width: 270px; aspect-ratio: 9 / 16; }
+.recap-wide img, .recap-wide > span { width: 520px; aspect-ratio: 1200 / 630; }
+.recap-img figcaption { font-size: 12.5px; }
+.recap-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
 .plan { margin-top: 14px; }
 .plan h3 { font-size: 15px; font-weight: 680; margin-bottom: 8px; }
 .plan-bars { margin-top: 10px; }
