@@ -116,7 +116,7 @@ export default function Account({ races, buildDay }) {
             value={insta} onChange={(e) => setInsta(e.target.value.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9._]/g, ''))} /></span>
         </label>
         <label className="check"><input type="checkbox" checked={showMe} onChange={(e) => setShowMe(e.target.checked)} /><span>Show me to others going. People going to the same race or run see your name, Strava and Instagram.</span></label>
-        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, only you can read your name and city{handle ? ', and your page is hidden' : ''}.</span></label>
+        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, your name and city are not public{handle ? ' and your page is hidden' : ''}. People going where you go still see you, unless you untick Show me.</span></label>
         <div className="btn-row">
           <button className="btn primary">Save</button>
           <button type="button" className="btn" onClick={signOut}>Sign out</button>

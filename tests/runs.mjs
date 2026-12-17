@@ -371,6 +371,22 @@ ok(r.data.length === 0, 'and the joins on them');
   q = await ann.c.rpc('race_people', { p_edition: ed.id });
   ok(q.data.length === 1, 'a runner who hides is left off the race list');
 
+  // At most 30 upcoming races each, so one account cannot read every going list.
+  const { data: eds } = await admin.from('race_editions').select('id').gte('date', new Date().toISOString().slice(0, 10)).limit(31);
+  if (eds.length < 31) ok(false, `need 31 upcoming editions in the seed, have ${eds.length}`);
+  else {
+    await carl.c.from('profiles').upsert({ user_id: carl.id, display_name: 'Carl Pinto', city: 'Goa' });
+    for (const e of eds.slice(0, 30)) await carl.c.from('rsvps').insert({ user_id: carl.id, edition_id: e.id, distance: null });
+    q = await carl.c.from('rsvps').insert({ user_id: carl.id, edition_id: eds[30].id, distance: null });
+    ok(q.error?.message.includes('too_many_rsvps'), `the 31st upcoming race is refused ${q.error?.message || ''}`);
+    q = await carl.c.from('rsvps').upsert({ user_id: carl.id, edition_id: eds[0].id, distance: null }, { onConflict: 'user_id,edition_id' });
+    ok(!q.error, `changing one of the 30 still works ${q.error?.message || ''}`);
+    await carl.c.from('rsvps').delete().eq('user_id', carl.id).eq('edition_id', eds[0].id);
+    q = await carl.c.from('rsvps').insert({ user_id: carl.id, edition_id: eds[30].id, distance: null });
+    ok(!q.error, 'after removing one, another can be added');
+    await carl.c.from('rsvps').delete().eq('user_id', carl.id);
+  }
+
   // A birthday is read by its owner only, even on a public profile.
   q = await ann.c.from('profile_private').upsert({ user_id: ann.id, birthday: '1995-01-14', bday_goal: 'age' });
   ok(!q.error, `a birthday and goal save ${q.error?.message || ''}`);

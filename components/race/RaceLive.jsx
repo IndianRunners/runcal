@@ -237,7 +237,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
     }
     const { error } = await setRsvp(editionId, pick || null);
     setBusy(false);
-    if (error) { say('Could not save. Try again.'); return; }
+    if (error) { say(/too_many_rsvps/.test(error.message) ? 'You are going to 30 upcoming races already. Remove one first.' : 'Could not save. Try again.'); return; }
     setOpen(false);
     say(`You're going to ${raceName}.`);
     celebrate();
