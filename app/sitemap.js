@@ -9,6 +9,7 @@ export default function sitemap() {
     { url: `${SITE}/`, lastModified, changeFrequency: 'daily', priority: 1 },
     { url: `${SITE}/submit/`, lastModified, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${SITE}/runs/`, lastModified, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${SITE}/plan/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE}/guide/`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE}/about/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE}/shakeout-runs/`, lastModified, changeFrequency: 'weekly', priority: 0.7 },

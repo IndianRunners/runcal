@@ -56,6 +56,16 @@ const WHY = [
 ];
 const why = (e, fallback) => (WHY.find(([re]) => re.test(e?.message || '')) || [])[1] || fallback;
 
+// A status code is not something to show a runner. The function's own words
+// are worth keeping; "Strava returned 404" and a bare network error are not.
+export function readable(e) {
+  const m = String(e?.message || '').trim();
+  if (!m) return 'Could not reach Strava. Tap to try again.';
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'No connection. Tap to try again.';
+  if (/^strava returned \d+$/i.test(m) || /^http \d+/i.test(m) || /^\d{3}$/.test(m)) return 'Could not reach Strava. Tap to try again.';
+  return m;
+}
+
 // Sign up, or connect from an account that already exists. Both end at the
 // same place: a session for a runner whose Strava is linked to them.
 const NONCE_KEY = 'runcal:strava-nonce';
@@ -113,7 +123,7 @@ export function StravaGo({ label, params, onBefore, className = 'btn primary' })
         if (onBefore && (await onBefore()) === false) { setBusy(false); return; }
         const r = await startStrava('connect', params);
         if (r.mobile) setGo(r); else window.location.href = r.url;
-      } catch (e) { say(e.message || 'Could not reach Strava.'); setBusy(false); }
+      } catch (e) { say(readable(e)); setBusy(false); }
     }}>{busy ? 'Opening…' : label}</button>
   );
 }

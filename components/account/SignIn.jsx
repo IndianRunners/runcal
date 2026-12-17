@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSession, rememberPage, PENDING_KEY } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
-import { startStrava } from '@/components/runs/Strava';
+import { startStrava, readable } from '@/components/runs/Strava';
 
 export function Sheet({ open, onClose, title, children }) {
   const ref = useRef(null);
@@ -89,7 +89,7 @@ export function SignInForm({ intro, pendingFollow }) {
   const prep = useCallback(() => {
     setErr('');
     return startStrava('signup').then((r) => { const g = { ...r, at: Date.now() }; setGo(g); return g; })
-      .catch((e) => { setErr(e.message === 'Failed to fetch' ? 'No connection. Tap to try again.' : e.message || 'Could not reach Strava.'); return null; });
+      .catch((e) => { setErr(readable(e)); return null; });
   }, []);
   useEffect(() => { if (enabled) prep(); }, [enabled, prep]);
 
