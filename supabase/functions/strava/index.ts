@@ -9,7 +9,7 @@ import {
   quoteKind, quotesFor,
 } from './strava.ts';
 import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, longestSinceLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -252,13 +252,13 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // An old activity uploaded today (a watch import, a manual backfill) is counted, never rewritten.
     if (Date.now() - (Date.parse(act.start_date) || 0) > 3 * 86400000) return 'older than three days, counted only';
     const first = conn.history_complete ? await firstFor(db, conn.user_id, act, kind) : null;
-    // Under a kilometre on foot or on the bike is a blip: some stairs, a watch left running.
-    // It still counts in the stats; it gets no lines and no name.
-    if ((kind === 'walk' || kind === 'ride') && Number(act.distance || 0) < 1000) return `${kind} under 1 km: counted, no lines`;
+    // A run, walk or ride under a kilometre is a blip: some stairs, a watch left running.
+    // It still counts in the stats; it gets no lines and no name. A short swim is a real swim.
+    if (kind !== 'swim' && Number(act.distance || 0) < 1000) return `${kind} under 1 km: counted, no lines`;
     if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, conn.prefs ?? {}, conn.goals?.[kind], first);
 
     // The line this one activity earns, if any: race day, a run he hosted or
-    // joined, or his longest since signing up.
+    // joined.
     const going = await goingTo(conn.user_id);
     let moment: string | null = null;
     if (act?.start_date) {
@@ -275,11 +275,6 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       if (!moment) {
         const run = matchRun(act.start_date, await groupRuns(conn.user_id));
         if (run) moment = groupRunLine(run, (run as any).host_id === conn.user_id);
-      }
-      if (!moment && race) {
-        const signed = going.filter((g) => g.date === race.date && g.name === race.name)[0] ?? null;
-        const { data: prior } = await db.from('strava_activities').select('started_at, distance_m').eq('user_id', conn.user_id).in('sport_type', SPORTS.run).neq('strava_activity_id', activityId);
-        moment = longestSinceLine(Number(act.distance || 0), act.start_date, signed, (prior ?? []) as any[]);
       }
     }
     // No race and no moment is not a reason to write nothing: the block then
