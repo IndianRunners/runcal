@@ -140,7 +140,7 @@ const BLOCK_EXAMPLE = `\u{1F3C3} 3 runs of 10K this month \u00b7 12 days unbroke
 // rule the strava function reads them by. Each saves the moment it changes.
 const SWITCHES = [
   ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'], ['swim', 'Swims'],
-  ['goal_line', '🎯 Goal progress'], ['weather', '🌡️ Weather'], ['aqi', '🌫️ Air quality (AQI) in the weather line'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to your next race'],
+  ['goal_line', '🎯 Goal progress'], ['weather', '🌡️ Weather'], ['aqi', '🌫️ Air quality (AQI) in the weather line'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to a race you are going to'],
   ['moment_names', 'Name an activity after its moment, like First half marathon, while it still has Strava’s own name'],
   ['smart_names', 'Otherwise, a name from its own day, like Sunday dawn 10K · day 12 of the streak'],
   ['race_title_opt_in', 'Name race-day runs after the race, and mark them a race'],

@@ -112,8 +112,8 @@ async function usedQuotes(userId: string): Promise<Set<string>> {
   return new Set((data ?? []).map((r: any) => String(r.road_quote)));
 }
 
-// The race the countdown is about: the next one he has said he is going to,
-// otherwise the next one he asked to be reminded about.
+// The race the countdown is about: the next one he has said he is going to.
+// A race he only follows for reminders is not his race, so it gets no countdown.
 async function nextRace(userId: string): Promise<{ name: string; date: string } | null> {
   const db = admin();
   const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
@@ -121,13 +121,6 @@ async function nextRace(userId: string): Promise<{ name: string; date: string } 
   const ids = (mine ?? []).map((r: any) => r.edition_id).filter(Boolean);
   if (ids.length) {
     const { data } = await db.from('race_editions').select('date, races(name)').in('id', ids).gte('date', today).order('date', { ascending: true }).limit(1);
-    const row: any = (data ?? [])[0];
-    if (row?.date) return { name: row.races?.name ?? 'your race', date: row.date };
-  }
-  const { data: followed } = await db.from('follows').select('race_id').eq('user_id', userId);
-  const raceIds = (followed ?? []).map((r: any) => r.race_id).filter(Boolean);
-  if (raceIds.length) {
-    const { data } = await db.from('race_editions').select('date, races(name)').in('race_id', raceIds).gte('date', today).order('date', { ascending: true }).limit(1);
     const row: any = (data ?? [])[0];
     if (row?.date) return { name: row.races?.name ?? 'your race', date: row.date };
   }
