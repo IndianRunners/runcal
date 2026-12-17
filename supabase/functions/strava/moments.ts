@@ -225,8 +225,9 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
 
   // One tail at most, and the one that matters most: the race, then the streak.
   const r = f.race;
-  if (r && r.days === 1 && f.kind === 'run' && km < 8) name = `Race-eve ${dist} · ${r.name}`;
-  else if (r && r.days >= 1 && r.days <= 14) name += ` · ${r.days === 1 ? 'race tomorrow' : `${r.days} days to ${r.name}`}`;
+  // Race countdown as T-minus days: a fact from the date, nothing more.
+  if (r && r.days === 1 && f.kind === 'run') name = `T-1 · ${dist} · ${r.name}`;
+  else if (r && r.days >= 1 && r.days <= 14) name += ` · T-${r.days} ${r.name}`;
   else if (f.streakDays && f.streakDays >= 3) name += ` · day ${f.streakDays} of the streak`;
   else if (f.hike && climb >= 150) name += ` · ${climb.toLocaleString('en-IN')} m up`;
   return name.length > 80 ? name.slice(0, 80).replace(/\s+\S*$/, '') : name;

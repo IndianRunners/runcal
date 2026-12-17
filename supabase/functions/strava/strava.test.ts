@@ -509,8 +509,8 @@ Deno.test('a name from the day is true, steady, and varied', () => {
   const names = new Set(Array.from({ length: 60 }, (_, i) => smartTitle(f, 1000 + i)));
   assert(names.size >= 6, `only ${names.size} names`);
   for (const n of names) assert(/Sunday|Dawn|First-light|Early|morning/i.test(n!), n!);
-  assertEquals(smartTitle({ ...f, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'Race-eve 4.1K · Pune Half');
-  assertStringIncludes(smartTitle({ ...f, race: { name: 'Pune Half', days: 9 } }, 7)!, '9 days to Pune Half');
+  assertEquals(smartTitle({ ...f, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'T-1 · 4.1K · Pune Half');
+  assertStringIncludes(smartTitle({ ...f, race: { name: 'Pune Half', days: 9 } }, 7)!, 'T-9 Pune Half');
   assertStringIncludes(smartTitle({ ...f, streakDays: 12 }, 7)!, 'day 12 of the streak');
   // Office stairs: 380 m with 27 m up is not a hill, and reads in metres, not 0.4K.
   const stairs = Array.from({ length: 30 }, (_, i) => smartTitle({ kind: 'walk', distanceM: 380, startedAt: '2026-03-19T11:38:00Z', elevationM: 27 }, i)!);
