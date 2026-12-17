@@ -84,7 +84,7 @@ export default function DemoPage() {
 
       <header className="page-head">
         <h2>Your races</h2>
-        <p className="muted">Going to or following. Bell on, and we email you before entries close.</p>
+        <p className="muted">Going to or following. Bell on keeps a race here, so no email is sent.</p>
       </header>
       <section className="card" style={{ marginBottom: 16 }}>
         <table className="tbl dl-table my-races">

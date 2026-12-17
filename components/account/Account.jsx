@@ -11,6 +11,7 @@ import Goals from '@/components/account/Goals';
 import Hello from '@/components/account/Hello';
 import Recap from '@/components/account/Recap';
 import Birthday from '@/components/account/Birthday';
+import PlansCard from '@/components/account/Plans';
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -80,6 +81,7 @@ export default function Account({ races, buildDay }) {
       </section>
 
       <Goals ahead={ahead} />
+      <PlansCard />
       <Recap />
       <Birthday />
 
