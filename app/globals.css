@@ -880,3 +880,12 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .plan-bars .road-bar[data-phase="race"] i { background: #8b5cf6; }
 .plan-bars .road-bar:not([data-now]) i { opacity: .55; }
 .plan .road-note { margin-top: 10px; }
+
+/* The long read: a numbered list of sections, then readable prose. */
+.toc { margin-bottom: 14px; }
+.toc ol { columns: 2 220px; margin: 0; padding-left: 18px; font-size: 14px; }
+.toc a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }
+.prose section { display: grid; gap: 10px; scroll-margin-top: calc(var(--top) + 12px); }
+.prose section + section { padding-top: 14px; border-top: 1px solid var(--line); }
+.prose ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--ink-2); font-size: 14.5px; }
+.prose h3 { font-size: 14.5px; font-weight: 650; margin-bottom: 2px; }

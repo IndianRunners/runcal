@@ -87,7 +87,7 @@ export default function Guide() {
       })} />
       <header className="page-head">
         <h1>How RunCal works</h1>
-        <p>Every feature in one line, and where to tap.</p>
+        <p>Every feature in one line, and where to tap. The long read: <Link href="/about/">RunCal, explained</Link>.</p>
       </header>
       <ol className="guide-start" aria-label="Start here">
         <li><b>Find</b> your race on the calendar.</li>

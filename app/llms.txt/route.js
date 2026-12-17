@@ -13,6 +13,7 @@ Updated ${BUILT_AT.slice(0, 10)}. Full facts for every race: ${SITE}/llms-full.t
 
 ## Key pages
 - [Race calendar](${SITE}/): every upcoming race by date
+- [RunCal explained](${SITE}/about/): how the calendar, group runs and the Strava dashboard work, and how to use them
 - [Daily runs](${SITE}/runs/): open group runs runners host, and a personal run planner
 - [Shakeout runs](${SITE}/shakeout-runs/): what a shakeout run is, and when hosting opens for each race
 - [Calendar feed (.ics)](${SITE}/calendar.ics): subscribe in any calendar app
