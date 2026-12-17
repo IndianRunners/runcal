@@ -101,10 +101,10 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 // that replace only our own lines in place: nothing he wrote is ever moved,
 // reordered or rewritten. Plain text, because that is all Strava stores: one
 // small mark leads each line, so the block reads at a glance.
-export const CREDIT = '↳ RunCal.link · India’s race calendar';
+export const CREDIT = '↳ RunCal.link';
 // Any block of ours: this credit, the shorter one before it, or the oldest wording.
 export const hasOurBlock = (text: string) => text.includes('↳ RunCal.link') || text.includes('Powered by RunCal.link');
-const MARK = { pb: '🥇', milestone: '◆', run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
+const MARK = { pb: '🥇', milestone: '◆', explore: '🧭', run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -136,12 +136,17 @@ export type RoadBlockInput = {
   week?: string | null; // "24.5 km this week", once there is more than one run in it
   pb?: string | null;     // "PB · 5K 24:10", from Strava's own best efforts
   milestone?: string | null; // "1,000 km of running in 2026", on the run that crosses it
+  explore?: string | null;   // "+3 new squares · 84/530 around Pune (16%)"
+  art?: string | null;       // the route in braille and the pace bars, when he turned art on
   streak: string | null; // "12 days unbroken", or null
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
   goal?: string | null;   // "112 of 150 km this month", when he has set one
   weather?: string | null; // "29°C · humid 78% · AQI 142"
 };
+// The milestone and the squares explored, under the moment, for every kind.
+type Extra = { milestone?: string | null; explore?: string | null; art?: string | null };
+const extraLines = (x: Extra) => [x.milestone ? `${MARK.milestone} ${x.milestone}` : null, x.explore ? `${MARK.explore} ${x.explore}` : null].filter((l): l is string => !!l);
 const goalLine = (g?: string | null) => g ? [`${MARK.goal} ${g}`] : [];
 
 // The weather where and when the activity started, from Open-Meteo: "29°C · humid 78% · AQI 142".
@@ -167,7 +172,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
   if (input.pb) lines.push(`${MARK.pb} ${input.pb}`);
-  if (input.milestone) lines.push(`${MARK.milestone} ${input.milestone}`);
+  lines.push(...extraLines(input));
   lines.push(`${MARK.run} ${[input.week, input.distance, input.streak].filter(Boolean).join(' · ')}`);
   lines.push(...weatherLines(input.weather));
   lines.push(...goalLine(input.goal));
@@ -178,6 +183,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
     const q = quoteLine(quote);
     if (q) lines.push(q);
   }
+  if (input.art) lines.push(input.art);
   lines.push(CREDIT);
   return lines.join('\n');
 }
@@ -220,11 +226,11 @@ export const SPORTS = {
 } as const;
 export type Kind = keyof typeof SPORTS;
 // His switches. A switch he has never touched is on.
-type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi' | 'pb' | 'milestone';
+type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi' | 'pb' | 'milestone' | 'explore';
 export type QuoteKind = 'grit' | 'calm';
 // smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
 // multisport (bricks, duathlon sessions) and gear are off until he turns them on, the same way.
-export type Prefs = Partial<Record<Switch, boolean>> & { quote_kind?: 'any' | QuoteKind; smart_names?: boolean; multisport?: boolean; gear?: boolean };
+export type Prefs = Partial<Record<Switch, boolean>> & { quote_kind?: 'any' | QuoteKind; art?: boolean; smart_names?: boolean; multisport?: boolean; gear?: boolean };
 export const isOn = (p: Prefs | null | undefined, k: Switch) => p?.[k] !== false;
 
 // The kind of quote a runner picked, read from the words of the quote itself.
@@ -249,21 +255,23 @@ export const isRun = (a: Activity) => kindOf(a) === 'run';
 
 // A ride: what happened this month, the climbing with it, and how long the
 // riding has gone on. One short quote when nothing else is worth a line.
-export function rideBlock(input: { moment: string | null; month: string; streak: string | null; goal?: string | null; weather?: string | null }, quote: Quote | null): string {
+export function rideBlock(input: Extra & { moment: string | null; month: string; streak: string | null; goal?: string | null; weather?: string | null }, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
+  lines.push(...extraLines(input));
   lines.push(`${MARK.ride} ${input.month}`);
   lines.push(...weatherLines(input.weather));
   lines.push(...goalLine(input.goal));
   if (input.streak) lines.push(`${MARK.streak} ${input.streak}`);
   if (!input.moment) { const q = quoteLine(quote); if (q) lines.push(q); }
+  if (input.art) lines.push(input.art);
   lines.push(CREDIT);
   return lines.join('\n');
 }
 
 // A walk or a swim: plain and quiet. Its place in the week and the month, and a quote when there is no moment.
-export function walkBlock(input: { week: string; streak: string | null; goal?: string | null; moment?: string | null; weather?: string | null }, mark: 'walk' | 'swim' = 'walk', quote: Quote | null = null): string {
-  return [input.moment ? `${MARK.moment} ${input.moment}` : null, `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...weatherLines(input.weather), ...goalLine(input.goal), input.moment ? null : quoteLine(quote), CREDIT]
+export function walkBlock(input: Extra & { week: string; streak: string | null; goal?: string | null; moment?: string | null; weather?: string | null }, mark: 'walk' | 'swim' = 'walk', quote: Quote | null = null): string {
+  return [input.moment ? `${MARK.moment} ${input.moment}` : null, ...extraLines(input), `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...weatherLines(input.weather), ...goalLine(input.goal), input.moment ? null : quoteLine(quote), input.art, CREDIT]
     .filter(Boolean).join('\n');
 }
 

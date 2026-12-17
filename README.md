@@ -47,7 +47,7 @@ on your own activities.
 ```
 🏃 24.5 km this week · 3 runs of 10K this month · 🔥 12-day streak
 💬 "Quote." Author
-↳ RunCal.link · India’s race calendar
+↳ RunCal.link
 ```
 
 One blank line separates it from the text above. With a race on the calendar the quote gives way

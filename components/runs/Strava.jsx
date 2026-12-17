@@ -134,21 +134,22 @@ export { callFn };
 // numbers; this is the same lines with example numbers, shown before connecting.
 const BLOCK_EXAMPLE = `\u{1F3C3} 24.5 km this week \u00b7 3 runs of 10K this month \u00b7 \u{1F525} 12-day streak
 \u{1F4AC} \u201cWell done is better than well said.\u201d \u2014 Benjamin Franklin
-\u21b3 RunCal.link \u00b7 India\u2019s race calendar`;
+\u21b3 RunCal.link`;
 
 // One switch per thing RunCal writes. A switch never touched is on, the same
 // rule the strava function reads them by. Each saves the moment it changes.
 const SWITCHES = [
   ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'], ['swim', 'Swims'],
-  ['goal_line', '🎯 Goal progress'], ['pb', '🥇 Personal bests Strava marks on a run'], ['milestone', '◆ Round totals for the year, like 1,000 km of running in 2026'], ['weather', '🌡️ Weather'], ['aqi', '🌫️ Air quality (AQI) in the weather line'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to a race you are going to'],
+  ['goal_line', '🎯 Goal progress'], ['pb', '🥇 Personal bests Strava marks on a run'], ['milestone', '◆ Round totals for the year, like 1,000 km of riding in 2026, and each Everest climbed'], ['explore', '🧭 New map squares (about 2 km) explored within 20 km of your city'], ['weather', '🌡️ Weather'], ['aqi', '🌫️ Air quality (AQI) in the weather line'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to a race you are going to'],
   ['moment_names', 'Name an activity after its moment, like First half marathon, while it still has Strava’s own name'],
   ['smart_names', 'Otherwise, a name from its own day, like Sunday dawn 10K · day 12 of the streak'],
   ['race_title_opt_in', 'Name race-day runs after the race, and mark them a race'],
+  ['art', 'Text art: the route drawn in dots ⠙⠒⠚ and a bar per km ▃▅▇ of a run'],
   ['multisport', 'I train for triathlon or duathlon: name bricks and duathlon sessions, and show my build on race pages'],
 ];
 // Off until turned on: they rename a lot, or are only for some athletes.
-const OPT_IN = new Set(['smart_names', 'multisport']);
-const GAP = new Set(['goal_line', 'moment_names', 'multisport']);
+const OPT_IN = new Set(['smart_names', 'multisport', 'art']);
+const GAP = new Set(['goal_line', 'moment_names', 'art', 'multisport']);
 const PLAN_WEEKS = [12, 16, 20, 24];
 const QUOTE_KINDS = [['any', 'Any'], ['grit', 'Grit'], ['calm', 'Calm']];
 function WriteSwitches({ conn, setConn }) {

@@ -8,7 +8,9 @@ import {
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor, pbLine,
 } from './strava.ts';
-import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat, milestoneStat, startOfYear } from './stats.ts';
+import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat, milestoneStat, everestStat, startOfYear } from './stats.ts';
+import { squaresOf, cityAt, exploreStat, routeArt, paceBars, decodePolyline } from './art.ts';
+import CITIES from './cities.json' with { type: 'json' };
 import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
@@ -219,6 +221,27 @@ async function weatherAt(act: any, aqi = true): Promise<Weather | null> {
 
 // A new activity: put the countdown into its description. Only ever for the
 // athlete the event names, and only for an athlete we hold a live grant for.
+// The squares line and the text art, shared by every kind.
+async function extrasFor(db: ReturnType<typeof admin>, userId: string, act: any, prefs: Prefs, full: boolean): Promise<{ explore: string | null; art: string | null }> {
+  const line = act.map?.summary_polyline ?? null;
+  let explore: string | null = null;
+  const city = isOn(prefs, 'explore') && full && line && Number(act.distance || 0) >= 1000 ? cityAt(decodePolyline(line)[0], CITIES) : null;
+  if (city) {
+    const { data } = await db.from('strava_activities').select('summary_polyline, distance_m, sport_type').eq('user_id', userId)
+      .in('sport_type', [...SPORTS.run, ...SPORTS.ride, ...SPORTS.walk]).neq('strava_activity_id', act.id).lt('started_at', act.start_date).limit(20000);
+    const rows = (data ?? []) as Array<{ summary_polyline: string | null; distance_m: number; sport_type: string }>;
+    // An outdoor activity stored without its line would make old squares look new: then say nothing.
+    if (!rows.some((r) => !r.summary_polyline && Number(r.distance_m) >= 1000 && !r.sport_type.startsWith('Virtual'))) {
+      const before = new Set<string>();
+      for (const r of rows) for (const k of squaresOf(r.summary_polyline)) before.add(k);
+      explore = exploreStat(before, squaresOf(line), city, (CITIES as Record<string, { lat: number; lon: number }>)[city]);
+    }
+  }
+  const bars = kindOf(act) === 'run' ? paceBars(act.splits_metric) : null;
+  const art = prefs.art === true && Number(act.distance || 0) >= 1000 ? [routeArt(line), bars && `${bars} pace by km`].filter(Boolean).join('\n') || null : null;
+  return { explore, art };
+}
+
 async function stampActivity(ownerId: number, activityId: number): Promise<string> {
   try {
     const db = admin();
@@ -245,7 +268,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // An old activity uploaded today (a watch import, a manual backfill) is counted, never rewritten.
     if (Date.now() - (Date.parse(act.start_date) || 0) > 3 * 86400000) return 'older than three days, counted only';
     const first = conn.history_complete ? await firstFor(db, conn.user_id, act, kind) : null;
-    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, conn.prefs ?? {}, conn.goals?.[kind], first);
+    if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, conn.prefs ?? {}, conn.goals?.[kind], first, Boolean(conn.history_complete));
 
     // The line this one activity earns, if any: race day, a run he hosted or
     // joined.
@@ -311,7 +334,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const titled = !raceName && wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
 
     const yearM = rows.filter((a) => Date.parse(a.started_at) >= startOfYear(at)).reduce((s, a) => s + Number(a.distance_m || 0), 0);
+    const { explore, art } = await extrasFor(db, conn.user_id, act, prefs, Boolean(conn.history_complete));
     const block = roadBlock({
+      explore, art,
       days: race ? daysUntil(race.date) : null,
       raceName: race?.name ?? null,
       moment: titled ? null : moment,
@@ -384,7 +409,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
 // A ride or a walk: its own block, counted only against its own kind. No race
 // name, no countdown and no Competition tag: those belong to runs.
-async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk' | 'swim', access: string, prefs: Prefs, goal?: Goals, first: string | null = null): Promise<string> {
+async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any, kind: 'ride' | 'walk' | 'swim', access: string, prefs: Prefs, goal?: Goals, first: string | null = null, full = false): Promise<string> {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
   const { data: acts } = await db.from('strava_activities').select('strava_activity_id, started_at, distance_m, elevation_m, moving_time_s')
     .eq('user_id', userId).in('sport_type', SPORTS[kind]).gte('started_at', since);
@@ -398,6 +423,13 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
 
   let block: string;
   const patch: Record<string, unknown> = {};
+  // The year's round total, or for a ride Everest climbed again; only with his whole history in.
+  const year = rows.filter((a) => Date.parse(a.started_at) >= startOfYear(at)), yr = new Date(at + 330 * 60000).getUTCFullYear();
+  const sum = (k: 'distance_m' | 'elevation_m') => year.reduce((s, a) => s + Number(a[k] || 0), 0);
+  const milestone = !full || !isOn(prefs, 'milestone') || kind === 'swim' ? null
+    : milestoneStat(sum('distance_m') - Number(act.distance || 0), sum('distance_m'), yr, kind === 'ride' ? 'riding' : 'walking')
+      ?? (kind === 'ride' ? everestStat(sum('elevation_m') - Math.round(Number(act.total_elevation_gain || 0)), sum('elevation_m'), yr) : null);
+  const { explore, art } = kind === 'swim' ? { explore: null, art: null } : await extrasFor(db, userId, act, prefs, full);
   const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind, at) : null;
   let quote: { t: string; a: string } | null = null;
   const name = String(act.name ?? '');
@@ -420,7 +452,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
     const titled = wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
     quote = await quoteFor(moment);
-    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null }, quote);
+    block = rideBlock({ milestone, explore, art, moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null }, quote);
   } else {
     // A walk has no moments; a swim can earn a first (1.5K, 1.9K, 3.8K).
     const moment = kind === 'swim' ? first : null;
@@ -432,7 +464,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     const monthM = month.map((a) => Number(a.distance_m || 0));
     const week = kind === 'swim' ? walkWeekStat(dates, monthM, at, 'swim', 'swum') : walkWeekStat(dates, monthM, at);
     quote = await quoteFor(moment);
-    block = walkBlock({ week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null }, kind === 'swim' ? 'swim' : 'walk', quote);
+    block = walkBlock({ milestone, explore, art, week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null }, kind === 'swim' ? 'swim' : 'walk', quote);
   }
 
   const before = String(act.description ?? '');
