@@ -1,6 +1,7 @@
 'use client';
 // Daily runs: your own runs, private unless you open them, and open group
 // runs anyone can join. Lists load live; nothing here is built ahead of time.
+import People from '@/components/ui/People';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText, clockOf, dowOf, atIST, awayFromIST } from '@/lib/runs';
@@ -19,8 +20,10 @@ export const autoMinutes = (km, kind) => {
   const m = Number(km) * (kind === 'ride' ? 3 : 7.5) + 15;
   return km > 0 ? DURATIONS.find((d) => d >= m) || 240 : null;
 };
+const HOST_NEEDS = 'To host an open run, connect Strava and add your Instagram on your account page, so runners know who is hosting.';
 const friendly = (m = '') =>
-  /full/.test(m) ? 'This run is full.'
+  /host_needs_strava_instagram/.test(m) ? HOST_NEEDS
+    : /full/.test(m) ? 'This run is full.'
     : /cancelled/.test(m) ? 'This run was cancelled.'
       : /over/.test(m) ? 'This run is over.'
         : /too many/.test(m) ? 'That is a lot of runs for one day. Try again tomorrow.'
@@ -150,7 +153,7 @@ export function Invite({ r, at, title = 'Invite friends' }) {
 
 // races: races whose shakeout window is open now. preset: { race } starts a shakeout.
 export function RunForm({ run, races = [], preset, onDone, ride = false }) {
-  const { say, city: myCity } = useSession();
+  const { say, city: myCity, profile } = useSession();
   const { field, isBot } = useHoneypot();
   const start = run ? Date.parse(run.starts_at) : Date.now() + 864e5;
   const shake = (slug) => {
@@ -237,6 +240,11 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
     if (isShake && !race && !run) return setErr('Pick the race this shakeout is for.');
     // An open run that has already started is listed nowhere and nobody can join it.
     if (!run && f.open && !f.repeats_weekly && at.getTime() < Date.now()) return setErr('That start time has already passed. Pick a later time, or another day.');
+    // Opening a run to others needs Strava and Instagram; the database checks it too.
+    if (f.open && (!run || run.visibility !== 'open')) {
+      const { data: sc } = await supabase.from('strava_connections').select('revoked').maybeSingle();
+      if (!sc || sc.revoked || !profile?.instagram) return setErr(HOST_NEEDS);
+    }
     const row = {
       title: f.title.trim(), starts_at: at.toISOString(), duration_min: Number(f.duration_min), repeats_weekly: isShake ? false : f.repeats_weekly,
       distance_km: f.distance_km === '' ? null : Number(f.distance_km),
@@ -439,7 +447,6 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
   const helpers = r.volunteers || 0, runners = (r.joined || 0) - helpers;
   const full = r.capacity != null && runners >= r.capacity;
   const map = mapLink(r);
-  const names = (role) => people.filter((p) => !p.is_host && p.role === role).map((p) => p.name).join(', ');
 
   return (
     <div className="run-detail">
@@ -453,11 +460,12 @@ export function RunDetail({ id, known, raceNames = {}, onClose, onEdit, onChange
         {(r.hosted_by || (host && !r.hosting)) && <><dt>Host</dt><dd>{[r.hosted_by, !r.hosting && host].filter(Boolean).join(' · ')}</dd></>}
         {isOpen
           ? <>
-            <dt>{r.kind === 'ride' ? 'Riding' : 'Running'}</dt><dd>{runners} joined{r.capacity != null && <> of {r.capacity}</>}{names('runner') && <small className="who">{names('runner')}</small>}</dd>
-            {helpers > 0 && <><dt>Helping</dt><dd>{helpers} volunteer{helpers === 1 ? '' : 's'}{names('volunteer') && <small className="who">{names('volunteer')}</small>}</dd></>}
+            <dt>{r.kind === 'ride' ? 'Riding' : 'Running'}</dt><dd>{runners} joined{r.capacity != null && <> of {r.capacity}</>}</dd>
+            {helpers > 0 && <><dt>Helping</dt><dd>{helpers} volunteer{helpers === 1 ? '' : 's'}</dd></>}
           </>
           : <><dt>Seen by</dt><dd>Only you</dd></>}
       </dl>
+      {isOpen && <People list={people.map((p) => ({ ...p, tag: p.is_host ? 'Host' : p.role === 'volunteer' ? 'Helping' : '' }))} label="Who is coming" />}
       {r.notes && <p className="note">{r.notes}</p>}
       <div className="actions">
         {!r.hosting && isOpen && (mine

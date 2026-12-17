@@ -116,14 +116,15 @@ export function startOfYear(now = Date.now()): number {
   return Date.UTC(new Date(now + IST).getUTCFullYear(), 0, 1) - IST;
 }
 
-// "112 of 150 km this month", "163 km this month · goal reached", "3 of 4 runs this week".
+// "112 of 150 km this month ▰▰▰▰▰▰▰▱▱▱", "163 km this month · goal reached ✓", "3 of 4 runs this week ▰▰▰▰▰▰▰▰▱▱".
+const bar = (done: number, target: number) => { const n = Math.min(9, Math.floor((done / target) * 10)); return '▰'.repeat(n) + '▱'.repeat(10 - n); };
 export function goalStat(rows: Array<{ started_at: string; distance_m: number; moving_time_s?: number | null }>, goal: Goals | undefined, noun: string, now = Date.now()): string | null {
   if (!goal) return null;
   const since = (t: number) => rows.filter((a) => Date.parse(a.started_at) >= t && Date.parse(a.started_at) <= now);
   const km = (t: number) => since(t).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
   const say = (done: number, target: number, unit: string, when: string) => {
     const d = unit === 'km' ? Math.round(done) : done;
-    return d >= target ? `${d.toLocaleString('en-IN')} ${unit} ${when} · goal reached` : `${d.toLocaleString('en-IN')} of ${target.toLocaleString('en-IN')} ${unit} ${when}`;
+    return d >= target ? `${d.toLocaleString('en-IN')} ${unit} ${when} · goal reached ✓` : `${d.toLocaleString('en-IN')} of ${target.toLocaleString('en-IN')} ${unit} ${when} ${bar(d, target)}`;
   };
   if (goal.month_km) return say(km(startOfMonth(now)), goal.month_km, 'km', 'this month');
   if (goal.week_km) return say(km(startOfWeek(now)), goal.week_km, 'km', 'this week');
@@ -132,7 +133,7 @@ export function goalStat(rows: Array<{ started_at: string; distance_m: number; m
   if (goal.week_h) {
     const h = since(startOfWeek(now)).reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
     const d = Math.round(h * 10) / 10;
-    return d >= goal.week_h ? `${d} h this week · goal reached` : `${d} of ${goal.week_h} h this week`;
+    return d >= goal.week_h ? `${d} h this week · goal reached ✓` : `${d} of ${goal.week_h} h this week ${bar(d, goal.week_h)}`;
   }
   if (goal.week_count) return say(since(startOfWeek(now)).length, goal.week_count, `${noun}s`, 'this week');
   return null;

@@ -1,5 +1,7 @@
 'use client';
 // The live parts of a race page: countdowns, registration timeline, who is going.
+import Link from 'next/link';
+import People from '@/components/ui/People';
 import { raceCard, shareCard } from '@/lib/card';
 import { useEffect, useState } from 'react';
 import { daysBetween, inDays, medDate, regState, shortDate, todayIST } from '@/lib/dates';
@@ -168,13 +170,14 @@ export function DaysToGo({ date }) {
 const WANT_KEY = 'runcal:pending-going';
 const WANT_FOR = 30 * 60000;
 
-// Public counts only: edition_city_counts is a cached aggregate, never the rsvps rows.
+// Counts for everyone (a cached aggregate); names only for people going themselves (race_people).
 export function Going({ editionId, distances, raceName, past: pastAtBuild, date = null, where = '', url = '' }) {
   const { user, profile, city, rsvps, setRsvp, saveProfile, enabled, say } = useSession();
   // The page was built up to 8 hours ago: a race that has happened since is past too.
   const today = useToday(null);
   const past = pastAtBuild || Boolean(date && today && date < today);
   const [counts, setCounts] = useState(null);
+  const [people, setPeople] = useState([]);
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState('');
   const [name, setName] = useState('');
@@ -187,8 +190,11 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
     if (!supabase || !editionId) return;
     const { data } = await supabase.from('edition_city_counts').select('city, going').eq('edition_id', editionId).order('going', { ascending: false });
     setCounts(data || []);
+    // Names only for people going themselves; the database checks that too.
+    const p = user ? await supabase.rpc('race_people', { p_edition: editionId }) : { data: [] };
+    setPeople((p.data || []).map((x) => ({ ...x, tag: [x.city, x.distance].filter(Boolean).join(' · ') })));
   };
-  useEffect(() => { load(); }, [editionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [editionId, user, mine]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setPick(mine || distances[0] || ''); }, [mine, distances]);
   useEffect(() => { setName(profile?.display_name || ''); setHomeCity(profile?.city || city || ''); }, [profile, city]);
   // Back from signing in: pick up where the tap left off.
@@ -231,7 +237,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
     }
     const { error } = await setRsvp(editionId, pick || null);
     setBusy(false);
-    if (error) { say('Could not save. Try again.'); return; }
+    if (error) { say(/too_many_rsvps/.test(error.message) ? 'You are going to 30 upcoming races already. Remove one first.' : 'Could not save. Try again.'); return; }
     setOpen(false);
     say(`You're going to ${raceName}.`);
     celebrate();
@@ -255,6 +261,9 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
           </ul>
         </>
       )}
+      {going && people.length > 0 && <People list={people.slice(0, 20)} label="People going" />}
+      {going && people.length > 20 && <details className="people-more"><summary className="muted">and {people.length - 20} more</summary><People list={people.slice(20)} label="More people going" /></details>}
+      {going && people.length > 0 && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Only people going see this list. <Link href="/account/">Hide yourself</Link></p>}
       {!past && (
         <div className="btn-row">
           <button className={`btn ${going ? 'on' : ''}`} onClick={ask}>
@@ -270,7 +279,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
         </a>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title={user ? `Going to ${raceName}` : 'Sign in to say you are going'}>
-        {!user ? <SignInForm intro="Sign in to say you are going. Only your city is counted. Your name is never shown next to the race." /> : (
+        {!user ? <SignInForm intro="Sign in to say you are going. Others going see your name and Strava; you can hide yourself in your account." /> : (
           <form className="form" onSubmit={submit}>
             {distances.length > 0 && (
               <div className="field"><span>Distance</span>

@@ -420,11 +420,11 @@ Deno.test('a goal line counts only what he did in that stretch', () => {
     { started_at: '2026-12-30T01:00:00Z', distance_m: 42200 },  // last year
   ];
   assertEquals(new Date(startOfWeek(now) + 330 * 60000).toISOString().slice(0, 10), '2027-01-11'); // Monday
-  assertEquals(goalStat(rows, { month_km: 150 }, 'run', now), '31 of 150 km this month');
-  assertEquals(goalStat(rows, { week_km: 10 }, 'run', now), '10 km this week · goal reached');
-  assertEquals(goalStat(rows, { year_km: 1000 }, 'run', now), '31 of 1,000 km this year');
-  assertEquals(goalStat(rows, { week_count: 4 }, 'ride', now), '1 of 4 rides this week');
-  assertEquals(goalStat(rows, { week_count: 4, month_km: 20 }, 'run', now), '31 km this month · goal reached'); // month first
+  assertEquals(goalStat(rows, { month_km: 150 }, 'run', now), '31 of 150 km this month ▰▰▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { week_km: 10 }, 'run', now), '10 km this week · goal reached ✓');
+  assertEquals(goalStat(rows, { year_km: 1000 }, 'run', now), '31 of 1,000 km this year ▱▱▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { week_count: 4 }, 'ride', now), '1 of 4 rides this week ▰▰▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { week_count: 4, month_km: 20 }, 'run', now), '31 km this month · goal reached ✓'); // month first
   assertEquals(goalStat(rows, undefined, 'run', now), null);
   assertEquals(goalStat(rows, {}, 'run', now), null);
 });
@@ -454,8 +454,8 @@ Deno.test('a goal line counts up to the run itself, however late it syncs', () =
   // Sunday 17 Jan, 21:00 IST; synced Monday morning, after the week turned over.
   const run = { started_at: '2027-01-17T15:30:00Z', distance_m: 12000 };
   const rows = [{ started_at: '2027-01-12T01:00:00Z', distance_m: 10000 }, run];
-  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse('2027-01-18T01:00:00Z')), '0 of 30 km this week');
-  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse(run.started_at)), '22 of 30 km this week');
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse('2027-01-18T01:00:00Z')), '0 of 30 km this week ▱▱▱▱▱▱▱▱▱▱');
+  assertEquals(goalStat(rows, { week_km: 30 }, 'run', Date.parse(run.started_at)), '22 of 30 km this week ▰▰▰▰▰▰▰▱▱▱');
 });
 
 import { signStateWith, checkStateWith, STATE_TTL_MS, quoteKind, quotesFor } from './strava.ts';
@@ -487,7 +487,7 @@ Deno.test('quarter goals count from the first of the quarter in India, and quote
   // 2 Apr 2026, 06:00 IST: the quarter began on 1 Apr, so a 31 Mar run does not count.
   const now = Date.parse('2026-04-02T00:30:00Z');
   const rows = [{ started_at: '2026-03-31T01:00:00Z', distance_m: 20000 }, { started_at: '2026-04-01T01:00:00Z', distance_m: 12000 }];
-  assertEquals(goalStat(rows, { quarter_km: 300 }, 'run', now), '12 of 300 km this quarter');
+  assertEquals(goalStat(rows, { quarter_km: 300 }, 'run', now), '12 of 300 km this quarter ▱▱▱▱▱▱▱▱▱▱');
   assertEquals(quoteKind({ t: 'Stay hard.', c: 'goggins' }), 'grit');
   assertEquals(quoteKind({ t: 'A patient mind is the best remedy for trouble.' }), 'calm');
   const bank = [{ t: 'a', k: 'grit' as const }, { t: 'b', k: 'calm' as const }, { t: 'c', k: null }];
@@ -553,7 +553,7 @@ Deno.test('swims count like walks, firsts at the triathlon swim distances, and g
   assertEquals(gearOf({ shoes: [{ id: 'g1', name: 'Pegasus 41', distance: 712345, retired: false }], bikes: [{ id: 'b2', name: 'Roadie', distance: 1000000 }] }),
     [{ id: 'g1', name: 'Pegasus 41', kind: 'shoe', km: 712.3, retired: false }, { id: 'b2', name: 'Roadie', kind: 'bike', km: 1000, retired: false }]);
   assertEquals(gearOf({}), []);
-  assertEquals(goalOf([{ started_at: '2026-03-16T01:00:00Z', distance_m: 1500, moving_time_s: 5400 }], { week_h: 6 }, 'swim', Date.parse('2026-03-16T02:00:00Z')), '1.5 of 6 h this week');
+  assertEquals(goalOf([{ started_at: '2026-03-16T01:00:00Z', distance_m: 1500, moving_time_s: 5400 }], { week_h: 6 }, 'swim', Date.parse('2026-03-16T02:00:00Z')), '1.5 of 6 h this week ▰▰▱▱▱▱▱▱▱▱');
   assertEquals(smartTitle({ kind: 'swim', distanceM: 800, startedAt: '2026-03-15T00:10:00Z' }, 1), 'Sunday 800 m swim');
 });
 

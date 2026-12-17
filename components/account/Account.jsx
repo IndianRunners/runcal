@@ -10,6 +10,7 @@ import { ConnectStrava } from '@/components/runs/Strava';
 import Goals from '@/components/account/Goals';
 import Hello from '@/components/account/Hello';
 import Recap from '@/components/account/Recap';
+import Birthday from '@/components/account/Birthday';
 import PlansCard from '@/components/account/Plans';
 
 export default function Account({ races, buildDay }) {
@@ -19,7 +20,12 @@ export default function Account({ races, buildDay }) {
   const [city, setCity] = useState('');
   const [pub, setPub] = useState(false);
   const [handle, setHandle] = useState('');
-  useEffect(() => { setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); setHandle(profile?.handle || ''); }, [profile]);
+  const [insta, setInsta] = useState('');
+  const [showMe, setShowMe] = useState(true);
+  useEffect(() => {
+    setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); setHandle(profile?.handle || '');
+    setInsta(profile?.instagram || ''); setShowMe(profile?.show_me !== false);
+  }, [profile]);
 
   if (!enabled) return <p className="muted">Accounts are not switched on for this build.</p>;
   if (!ready) return null;
@@ -77,11 +83,14 @@ export default function Account({ races, buildDay }) {
       <Goals ahead={ahead} />
       <PlansCard />
       <Recap />
+      <Birthday />
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();
-        const { error } = await saveProfile({ display_name: name.trim(), city: city.trim(), visibility: pub ? 'public' : 'private', handle: handle || null });
-        say(!error ? 'Saved.' : error.code === '23505' ? `@${handle} is taken. Try another.` : /handle/.test(error.message) ? 'A page name is 3 to 20 letters, digits or underscores.' : 'Name and city need 2 to 40 characters.');
+        const { error } = await saveProfile({ display_name: name.trim(), city: city.trim(), visibility: pub ? 'public' : 'private', handle: handle || null, instagram: insta || null, show_me: showMe });
+        say(!error ? 'Saved.' : error.code === '23505' ? `@${handle} is taken. Try another.` : /handle/.test(error.message) ? 'A page name is 3 to 20 letters, digits or underscores.'
+          : /host_keeps_instagram/.test(error.message) ? 'You host an open run, so your Instagram stays. Make the run private or cancel it first.'
+          : /instagram/.test(error.message) ? 'An Instagram name is up to 30 letters, digits, dots or underscores.' : 'Name and city need 2 to 40 characters.');
       }}>
         <h2>Profile</h2>
         <div className="form-grid">
@@ -104,7 +113,13 @@ export default function Account({ races, buildDay }) {
             <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(`My running calendar\nhttps://runcal.link/@${profile.handle}`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
           </div>
         )}
-        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, only you can read your name and city{handle ? ', and your page is hidden' : ''}.</span></label>
+        <label className="field">
+          <span>Instagram <small>shown next to your name to people going where you go. Needed to host an open run.</small></span>
+          <span className="handle-in"><i>@</i><input maxLength={30} placeholder="yourhandle" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            value={insta} onChange={(e) => setInsta(e.target.value.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9._]/g, ''))} /></span>
+        </label>
+        <label className="check"><input type="checkbox" checked={showMe} onChange={(e) => setShowMe(e.target.checked)} /><span>Show me to others going. People going to the same race or run see your name, Strava and Instagram.</span></label>
+        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, your name and city are not public{handle ? ' and your page is hidden' : ''}. People going where you go still see you, unless you untick Show me.</span></label>
         <div className="btn-row">
           <button className="btn primary">Save</button>
           <button type="button" className="btn" onClick={signOut}>Sign out</button>

@@ -77,7 +77,17 @@ export default function Privacy() {
           </li>
           <li>
             <b>Races you are going to.</b> RunCal adds your city to a public count, so other runners can see
-            how many people are going and from where. Your name is never shown next to a race.
+            how many people are going and from where. Other people going to the same race, and only they,
+            see your name, city, distance, a link to your Strava profile and your Instagram if you added it.
+            Untick “Show me to others going” in your account to leave the list.
+          </li>
+          <li>
+            <b>Runs you join or host.</b> The host and the others who joined see the same: name, Strava and
+            Instagram. A host is always shown. Hosting an open run needs Strava connected and an Instagram name.
+          </li>
+          <li>
+            <b>Your birthday.</b> Only if you add it, and only you can read it. It is used to count down to your
+            birthday goal on your dashboard. Delete it any time by clearing the date.
           </li>
           <li>
             <b>Runs you host.</b> Public if you make them public, private if you keep them private. If you
@@ -121,11 +131,11 @@ export default function Privacy() {
         <p>
           <b>What RunCal reads.</b> Your Strava name and city, and your runs: name, date, distance, moving
           time, splits and the route line. These are stored in your own rows in the database. The database
-          enforces that only you can read them. No other runner, and no public page, can see your Strava
-          data. RunCal shows you your own recent runs and a road to this race view built from them.
+          enforces that only you can read them. Runners going to the same race or run see a link to your
+          Strava profile, unless you hide yourself; nothing else from Strava is shown to anyone. RunCal shows you your own recent runs and a road to this race view built from them.
           Older activities are read once, a page at a time, so a first half marathon or a first 100K ride can
           be told truly; for those only the name, date, sport, distance, time and climbing are kept, no
-          route and no splits. Runs, rides, walks and swims are read; other sports are not. For a new
+          route and no splits. Runs, rides, walks and swims get lines; strength and other workouts are kept only for your recaps. For a new
           activity RunCal also keeps the link to its main photo, shown only to you.
         </p>
         <p>
