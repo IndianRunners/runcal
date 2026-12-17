@@ -209,14 +209,15 @@ async function ensureProfile(userId: string, access?: string): Promise<void> {
 
 // The weather at the start of an outdoor activity, from Open-Meteo (free, no
 // key). The position goes rounded to about a kilometre. Any failure: no line.
-async function weatherAt(act: any): Promise<Weather | null> {
+// With air quality switched off it is not asked for, so no line or name mentions it.
+async function weatherAt(act: any, aqi = true): Promise<Weather | null> {
   const [lat, lng] = Array.isArray(act?.start_latlng) ? act.start_latlng : [];
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || act.trainer || /Virtual/.test(act.sport_type ?? '')) return null;
   const q = `latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&past_days=3&forecast_days=1&timezone=UTC`;
   const get = (u: string) => fetch(u, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [w, a] = await Promise.all([
     get(`https://api.open-meteo.com/v1/forecast?${q}&hourly=temperature_2m,relative_humidity_2m`),
-    get(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=us_aqi`),
+    aqi ? get(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=us_aqi`) : null,
   ]);
   const c = atHour(w?.hourly?.time, w?.hourly?.temperature_2m, act.start_date);
   if (c == null) return null;
@@ -306,7 +307,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const raceName = raceTitle(act.start_date ?? '', going, Number(act.distance || 0));
     const prefs: Prefs = conn.prefs ?? {};
     // One weather read serves the line and the name.
-    const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act) : null;
+    const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, isOn(prefs, 'aqi')) : null;
     const earlier = rows.filter((a) => Date.parse(a.started_at) < at && Date.parse(a.started_at) >= at - 28 * 86400000);
     const smart = prefs.smart_names === true ? smartTitle({
       kind: 'run', distanceM: Number(act.distance || 0), startedAt: act.start_date, elevationM: act.total_elevation_gain,
@@ -405,7 +406,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
   const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind, at) : null;
   let quote: { t: string; a: string } | null = null;
   const name = String(act.name ?? '');
-  const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act) : null;
+  const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, isOn(prefs, 'aqi')) : null;
   const smart = prefs.smart_names === true ? smartTitle({
     kind, hike: act.sport_type === 'Hike', distanceM: Number(act.distance || 0), startedAt: act.start_date,
     elevationM: act.total_elevation_gain, streakDays: daysUnbroken(dates, at), wx,
