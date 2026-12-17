@@ -252,6 +252,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // An old activity uploaded today (a watch import, a manual backfill) is counted, never rewritten.
     if (Date.now() - (Date.parse(act.start_date) || 0) > 3 * 86400000) return 'older than three days, counted only';
     const first = conn.history_complete ? await firstFor(db, conn.user_id, act, kind) : null;
+    // Under a kilometre on foot or on the bike is a blip: some stairs, a watch left running.
+    // It still counts in the stats; it gets no lines and no name.
+    if ((kind === 'walk' || kind === 'ride') && Number(act.distance || 0) < 1000) return `${kind} under 1 km: counted, no lines`;
     if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, conn.prefs ?? {}, conn.goals?.[kind], first);
 
     // The line this one activity earns, if any: race day, a run he hosted or
@@ -411,6 +414,9 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     kind, hike: act.sport_type === 'Hike', distanceM: Number(act.distance || 0), startedAt: act.start_date,
     elevationM: act.total_elevation_gain, streakDays: daysUnbroken(dates, at), wx,
   }, act.id) : null;
+  // One short quote when there is no moment to tell, the same for every sport.
+  const quoteFor = async (moment: string | null) => moment || !isOn(prefs, 'quotes') ? null
+    : row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(quotesFor(QUOTE_BANK, prefs.quote_kind), act.id, await usedQuotes(userId));
   if (kind === 'ride') {
     const ride = matchRun(act.start_date, await groupRuns(userId, true));
     const earlier = month.filter((a) => a.strava_activity_id !== act.id && Date.parse(a.started_at) < Date.parse(act.start_date)).map((a) => Number(a.distance_m || 0));
@@ -421,9 +427,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     if (call === 'write') patch.name = wanted;
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
     const titled = wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
-    if (!moment && isOn(prefs, 'quotes')) {
-      quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(quotesFor(QUOTE_BANK, prefs.quote_kind), act.id, await usedQuotes(userId));
-    }
+    quote = await quoteFor(moment);
     block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null }, quote);
   } else {
     // A walk has no moments; a swim can earn a first (1.5K, 1.9K, 3.8K).
@@ -435,7 +439,8 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     const titled = wanted !== null && wanted === moment && (call === 'write' || name === wanted);
     const monthM = month.map((a) => Number(a.distance_m || 0));
     const week = kind === 'swim' ? walkWeekStat(dates, monthM, at, 'swim', 'swum') : walkWeekStat(dates, monthM, at);
-    block = walkBlock({ week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null }, kind === 'swim' ? 'swim' : 'walk');
+    quote = await quoteFor(moment);
+    block = walkBlock({ week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null }, kind === 'swim' ? 'swim' : 'walk', quote);
   }
 
   const before = String(act.description ?? '');

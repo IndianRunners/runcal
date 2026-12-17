@@ -197,6 +197,7 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
     : f.kind === 'run' && km >= 42.0 && km < 43.5 ? 'Marathon'
     : f.kind === 'run' && km >= 21.0 && km < 22 ? 'Half'
     : km >= 9.95 && km < 10.3 ? '10K' : km >= 4.95 && km < 5.3 ? '5K'
+    : km < 1 ? `${Math.round(f.distanceM / 10) * 10} m`
     : `${km < 10 ? km.toFixed(1).replace(/\.0$/, '') : Math.round(km)}K`;
   // A hike with real climbing is a trek.
   const climb = Math.round((f.elevationM ?? 0) / 10) * 10;
@@ -208,7 +209,8 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
   const day = DAYS[local.toISOString().slice(5, 10)] ?? WEEKDAYS[local.getUTCDay()];
   // 15 m of climbing per km is a hilly run; rides need more to count.
   const perKm = (f.elevationM ?? 0) / Math.max(km, 0.1);
-  const hilly = perKm >= (f.kind === 'ride' ? 10 : 15);
+  // And 50 m at least, so a flight of stairs on a short walk is not a hill.
+  const hilly = (f.elevationM ?? 0) >= 50 && perKm >= (f.kind === 'ride' ? 10 : 15);
   // Words that are true of this one: against his own recent runs, and the air at the start.
   const w = f.wx;
   const adj = [
