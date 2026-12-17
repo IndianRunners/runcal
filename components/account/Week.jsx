@@ -8,7 +8,7 @@
 // guidance is general, is cited, and says it is not medical advice.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
+import { supabase, saveConn } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { SignInForm } from '@/components/account/SignIn';
 import { myActivities } from '@/components/account/Goals';
@@ -31,7 +31,6 @@ export default function Week({ races = [], sample = null }) {
     return (
       <>
         <Plan acts={sample.acts} conn={sample.conn} ahead={sample.ahead} now={sample.now} sample />
-        <Guidance />
       </>
     );
   }
@@ -83,7 +82,6 @@ function Live({ races }) {
   return (
     <>
       <Plan acts={data?.acts || []} conn={data?.conn} ahead={ahead} now={now} signedIn />
-      <Guidance />
     </>
   );
 }
@@ -137,11 +135,8 @@ function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
     for (const [k, v] of Object.entries(change)) if (v == null) delete next[k];
     const before = prefs;
     setPrefs(next);
-    const { data, error } = await supabase.from('strava_connections').update({ prefs: next }).eq('user_id', user.id).select('user_id');
-    if (error || !data?.length) {
-      setPrefs(before);
-      say(error ? 'Could not save that. Try again.' : 'Strava is no longer connected. Reload the page.');
-    }
+    const bad = await saveConn(user.id, { prefs: next });
+    if (bad) { setPrefs(before); say(bad); }
   };
 
   // Off until the runner turns it on: no week, no guidance, just the button.
@@ -165,6 +160,7 @@ function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
     <>
       <WeekCard {...{ week, base, wp, phase, race, goal, raceWeek, today, dayISO, ranOn, lifts, paceS, usual, chosen, pickedLong, longDay, sample, savePrefs }} />
       {week && <MileageCard {...{ wp, phase, race, goal }} />}
+      <Guidance />
     </>
   );
 }

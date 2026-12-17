@@ -72,7 +72,7 @@ export default function Goals({ ahead }) {
   const of = (sport, unit) => acts.filter((a) => sport.types.includes(a.sport_type) && Date.parse(a.started_at) >= startOf(unit));
   const km = (rows) => rows.reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
   const hours = (rows) => rows.reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
-  const active = SPORTS.filter((s) => of(s, 'year').length);
+  const active = SPORTS.filter((s) => acts.some((a) => s.types.includes(a.sport_type)));
 
   // One tap saves: the same number again clears it.
   const pick = async (sport, field, value) => {
@@ -146,7 +146,7 @@ export default function Goals({ ahead }) {
     <section className="card card-pad goals" style={{ marginBottom: 16 }} aria-labelledby="goals-title">
       <h2 id="goals-title">Goals</h2>
       <p className="muted" style={{ margin: '4px 0 10px' }}>Tap to set, tap again to clear. Counted from your Strava activities, and shown under each one with the goal switch on.</p>
-      {SPORTS.filter((s) => more || s.k === 'run' || of(s, 'year').length || Object.keys(conn.goals?.[s.k] || {}).length).map((s) => {
+      {SPORTS.filter((s) => more || s.k === 'run' || acts.some((a) => s.types.includes(a.sport_type)) || Object.keys(conn.goals?.[s.k] || {}).length).map((s) => {
         const g = conn.goals?.[s.k] || {};
         const bars = FIELDS.filter(([f]) => g[f]).map(([f]) => {
           const unit = f === 'week_count' || f === 'week_h' ? 'week' : f.split('_')[0];
@@ -188,7 +188,7 @@ export default function Goals({ ahead }) {
           ? <div key={s.k} className="goal-sport"><h3>{summary}</h3>{body}</div>
           : <details key={s.k} className="goal-sport" open={Object.keys(g).length > 0 || undefined}><summary>{summary}</summary>{body}</details>;
       })}
-      {!more && SPORTS.some((s) => s.k !== 'run' && !of(s, 'year').length && !Object.keys(conn.goals?.[s.k] || {}).length) && (
+      {!more && SPORTS.some((s) => s.k !== 'run' && !acts.some((a) => s.types.includes(a.sport_type)) && !Object.keys(conn.goals?.[s.k] || {}).length) && (
         <button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setMore(true)}>+ Another sport</button>
       )}
     </section>

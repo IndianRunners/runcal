@@ -3,7 +3,7 @@
 // account, and the runner's own recent runs. A runner's Strava data is shown to
 // that runner only, which is what Strava's API agreement allows.
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, saveConn } from '@/lib/supabase';
 import { useSession, takePage } from '@/components/account/Session';
 import { medDate, istDay } from '@/lib/dates';
 import { pace } from '@/lib/runs';
@@ -160,9 +160,8 @@ function WriteSwitches({ conn, setConn }) {
     setBusy(true);
     const change = k === 'race_title_opt_in' ? { race_title_opt_in: value } : { prefs: { ...(conn.prefs || {}), [k]: value } };
     setConn({ ...conn, ...change }); // flips at once; put back if the save fails
-    // No row changed (Strava disconnected in another tab) is a failure too.
-    const { data, error } = await supabase.from('strava_connections').update(change).eq('user_id', user.id).select('user_id');
-    if (error || !data?.length) { setConn(conn); say(error ? 'Could not change that setting.' : 'Strava is no longer connected. Reload the page.'); }
+    const bad = await saveConn(user.id, change);
+    if (bad) { setConn(conn); say(bad); }
     setBusy(false);
   };
   return (

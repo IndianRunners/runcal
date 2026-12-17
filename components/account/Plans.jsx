@@ -6,7 +6,7 @@
 // off puts the page back to the button.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
+import { supabase, saveConn } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 
 export const PLANS = 'plans';
@@ -16,11 +16,8 @@ export const PLANS = 'plans';
 export async function setPlans(user, prefs, on, say) {
   const next = { ...(prefs || {}) };
   if (on) next[PLANS] = true; else delete next[PLANS];
-  const { data, error } = await supabase.from('strava_connections').update({ prefs: next }).eq('user_id', user.id).select('user_id');
-  if (error || !data?.length) {
-    say(error ? 'Could not save that. Try again.' : 'Strava is no longer connected. Reload the page.');
-    return null;
-  }
+  const bad = await saveConn(user.id, { prefs: next });
+  if (bad) { say(bad); return null; }
   return next;
 }
 
