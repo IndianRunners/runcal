@@ -676,3 +676,4 @@ Deno.test('rides and walks get their year totals; rides Everest too', () => {
   assertEquals(b.slice(0, 3), ['◆ 1,000 km of riding in 2026', '🧭 +2 new squares · 40/300 around Pune (13%)', '🚴 4 rides · 186 km this month']);
   assertEquals(b[b.length - 2], '⠁⠂');
 });
+Deno.test('a block written with the longer credit is still ours', () => assert(hasOurBlock('x\n↳ RunCal.link · India’s race calendar')));

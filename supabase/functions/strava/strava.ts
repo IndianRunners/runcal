@@ -101,7 +101,7 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 // that replace only our own lines in place: nothing he wrote is ever moved,
 // reordered or rewritten. Plain text, because that is all Strava stores: one
 // small mark leads each line, so the block reads at a glance.
-export const CREDIT = '↳ RunCal.link · India’s race calendar';
+export const CREDIT = '↳ RunCal.link';
 // Any block of ours: this credit, the shorter one before it, or the oldest wording.
 export const hasOurBlock = (text: string) => text.includes('↳ RunCal.link') || text.includes('Powered by RunCal.link');
 const MARK = { pb: '🥇', milestone: '◆', explore: '🧭', run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;

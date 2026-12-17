@@ -134,7 +134,7 @@ export { callFn };
 // numbers; this is the same lines with example numbers, shown before connecting.
 const BLOCK_EXAMPLE = `\u{1F3C3} 24.5 km this week \u00b7 3 runs of 10K this month \u00b7 \u{1F525} 12-day streak
 \u{1F4AC} \u201cWell done is better than well said.\u201d \u2014 Benjamin Franklin
-\u21b3 RunCal.link \u00b7 India\u2019s race calendar`;
+\u21b3 RunCal.link`;
 
 // One switch per thing RunCal writes. A switch never touched is on, the same
 // rule the strava function reads them by. Each saves the moment it changes.
