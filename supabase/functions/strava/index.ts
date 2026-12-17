@@ -6,9 +6,9 @@ import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, atHour, type Weather,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
-  quoteKind, quotesFor,
+  quoteKind, quotesFor, pbLine,
 } from './strava.ts';
-import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat } from './stats.ts';
+import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat, milestoneStat, startOfYear } from './stats.ts';
 import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
@@ -310,6 +310,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // The moment is left out of the block only when it became the name.
     const titled = !raceName && wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
 
+    const yearM = rows.filter((a) => Date.parse(a.started_at) >= startOfYear(at)).reduce((s, a) => s + Number(a.distance_m || 0), 0);
     const block = roadBlock({
       days: race ? daysUntil(race.date) : null,
       raceName: race?.name ?? null,
@@ -320,6 +321,9 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       weather: isOn(prefs, 'weather') ? weatherLine(wx) : null,
       distance: distanceStat(distances),
       week: weekKmStat(rows, at),
+      pb: isOn(prefs, 'pb') ? pbLine(act.best_efforts) : null,
+      // Only with his whole history in, or the year's total would be short.
+      milestone: conn.history_complete && isOn(prefs, 'milestone') ? milestoneStat(yearM - Number(act.distance || 0), yearM, new Date(at + 330 * 60000).getUTCFullYear()) : null,
       streak: streakStat(dates, at),
     }, quote);
     // One PUT carries whatever this event is allowed to change: the block, and

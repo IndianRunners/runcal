@@ -104,7 +104,7 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 export const CREDIT = '↳ RunCal.link · India’s race calendar';
 // Any block of ours: this credit, the shorter one before it, or the oldest wording.
 export const hasOurBlock = (text: string) => text.includes('↳ RunCal.link') || text.includes('Powered by RunCal.link');
-const MARK = { run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
+const MARK = { pb: '🥇', milestone: '◆', run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -134,6 +134,8 @@ export type RoadBlockInput = {
   raceName: string | null;
   distance: string;   // "4 runs of 10K this month"
   week?: string | null; // "24.5 km this week", once there is more than one run in it
+  pb?: string | null;     // "PB · 5K 24:10", from Strava's own best efforts
+  milestone?: string | null; // "1,000 km of running in 2026", on the run that crosses it
   streak: string | null; // "12 days unbroken", or null
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
@@ -164,6 +166,8 @@ const weatherLines = (w?: string | null) => w ? [`${MARK.weather} ${w}`] : [];
 export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
+  if (input.pb) lines.push(`${MARK.pb} ${input.pb}`);
+  if (input.milestone) lines.push(`${MARK.milestone} ${input.milestone}`);
   lines.push(`${MARK.run} ${[input.week, input.distance, input.streak].filter(Boolean).join(' · ')}`);
   lines.push(...weatherLines(input.weather));
   lines.push(...goalLine(input.goal));
@@ -216,7 +220,7 @@ export const SPORTS = {
 } as const;
 export type Kind = keyof typeof SPORTS;
 // His switches. A switch he has never touched is on.
-type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi';
+type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi' | 'pb' | 'milestone';
 export type QuoteKind = 'grit' | 'calm';
 // smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
 // multisport (bricks, duathlon sessions) and gear are off until he turns them on, the same way.
@@ -261,6 +265,16 @@ export function rideBlock(input: { moment: string | null; month: string; streak:
 export function walkBlock(input: { week: string; streak: string | null; goal?: string | null; moment?: string | null; weather?: string | null }, mark: 'walk' | 'swim' = 'walk', quote: Quote | null = null): string {
   return [input.moment ? `${MARK.moment} ${input.moment}` : null, `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...weatherLines(input.weather), ...goalLine(input.goal), input.moment ? null : quoteLine(quote), CREDIT]
     .filter(Boolean).join('\n');
+}
+
+// The personal bests Strava itself marked on this run (pr_rank 1), the two longest:
+// "PB · 5K 24:10 · 10K 51:02". From 1K up; the short ones say little.
+const PB_NAMES: Record<string, string> = { '1K': '1K', '1 mile': '1 mile', '2 mile': '2 mile', '5K': '5K', '10K': '10K', '15K': '15K', '10 mile': '10 mile', '20K': '20K', 'Half-Marathon': 'Half marathon', '30K': '30K', 'Marathon': 'Marathon', '50K': '50K' };
+const clock = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(Math.round(s) % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+export function pbLine(efforts: unknown): string | null {
+  const pbs = (Array.isArray(efforts) ? efforts : []).filter((e: any) => e?.pr_rank === 1 && PB_NAMES[e?.name] && Number(e?.elapsed_time) > 0)
+    .sort((a: any, b: any) => Number(a.distance) - Number(b.distance)).slice(-2);
+  return pbs.length ? `PB · ${pbs.map((e: any) => `${PB_NAMES[e.name]} ${clock(Number(e.elapsed_time))}`).join(' · ')}` : null;
 }
 
 export function toRow(userId: string, a: Activity) {

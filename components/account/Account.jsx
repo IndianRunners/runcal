@@ -12,6 +12,12 @@ import Hello from '@/components/account/Hello';
 import Recap from '@/components/account/Recap';
 import Birthday from '@/components/account/Birthday';
 import PlansCard from '@/components/account/Plans';
+import Heatmap from '@/components/account/Heatmap';
+import RaceWeek from '@/components/account/RaceWeek';
+
+// What this page shows, kept on this device. Both on until turned off.
+const DASH_KEY = 'runcal:dash';
+const DASH = [['race_week', 'Race week card'], ['heatmap', 'Activity heatmap']];
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -22,6 +28,9 @@ export default function Account({ races, buildDay }) {
   const [handle, setHandle] = useState('');
   const [insta, setInsta] = useState('');
   const [showMe, setShowMe] = useState(true);
+  const [dash, setDash] = useState({});
+  useEffect(() => { try { setDash(JSON.parse(localStorage.getItem(DASH_KEY) || '{}') || {}); } catch {} }, []);
+  const flipDash = (k, v) => { const d = { ...dash, [k]: v }; setDash(d); try { localStorage.setItem(DASH_KEY, JSON.stringify(d)); } catch {} };
   useEffect(() => {
     setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); setHandle(profile?.handle || '');
     setInsta(profile?.instagram || ''); setShowMe(profile?.show_me !== false);
@@ -50,6 +59,7 @@ export default function Account({ races, buildDay }) {
   return (
     <>
       <Hello ahead={ahead} />
+      {dash.race_week !== false && <RaceWeek going={coming.filter(going)} today={today} buildDay={buildDay} />}
       <header className="page-head">
         <h2>Your races</h2>
         <p className="muted">{noMail ? 'Going to or following. Bell on keeps a race here.' : 'Going to or following. Bell on, and we email you before entries close.'}</p>
@@ -80,10 +90,18 @@ export default function Account({ races, buildDay }) {
         <ConnectStrava />
       </section>
 
+      {dash.heatmap !== false && <Heatmap />}
       <Goals ahead={ahead} />
       <PlansCard />
       <Recap />
       <Birthday />
+
+      <fieldset className="card card-pad switches" style={{ marginBottom: 16, maxWidth: 'none' }}>
+        <legend className="muted">On this page</legend>
+        {DASH.map(([k, label]) => (
+          <label key={k} className="check"><input type="checkbox" checked={dash[k] !== false} onChange={(e) => flipDash(k, e.target.checked)} /><span>{label}</span></label>
+        ))}
+      </fieldset>
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();

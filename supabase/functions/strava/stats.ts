@@ -144,3 +144,12 @@ export function goalStat(rows: Array<{ started_at: string; distance_m: number; m
   if (goal.week_count) return say(since(startOfWeek(now)).length, goal.week_count, `${noun}s`, 'this week');
   return null;
 }
+
+// The round total this run carried the year past, if any: "1,000 km of running in 2026".
+// 100, 250, 500, 750, 1,000, then every 500.
+export function milestoneStat(beforeM: number, afterM: number, year: number): string | null {
+  const b = beforeM / 1000, a = afterM / 1000, marks = [100, 250, 500, 750];
+  for (let k = 1000; k <= a; k += 500) marks.push(k);
+  const hit = marks.filter((m) => b < m && a >= m).pop();
+  return hit ? `${hit.toLocaleString('en-IN')} km of running in ${year}` : null;
+}
