@@ -261,7 +261,8 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
           </ul>
         </>
       )}
-      {going && people.length > 0 && <People list={people} label="People going" />}
+      {going && people.length > 0 && <People list={people.slice(0, 20)} label="People going" />}
+      {going && people.length > 20 && <details className="people-more"><summary className="muted">and {people.length - 20} more</summary><People list={people.slice(20)} label="More people going" /></details>}
       {going && people.length > 0 && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Only people going see this list. <Link href="/account/">Hide yourself</Link></p>}
       {!past && (
         <div className="btn-row">

@@ -62,6 +62,11 @@ r = await host.c.from('runs').insert({
 }).select().single();
 ok(!r.error, `a host opens a weekly group run ${r.error?.message || ''}`);
 const open = r.data;
+r = await host.c.from('profiles').update({ instagram: null }).eq('user_id', host.id).select();
+ok(/host_keeps_instagram/.test(r.error?.message || ''), `a host of an open run keeps their Instagram ${r.error?.message || ''}`);
+r = await host.c.from('profiles').update({ instagram: 'meera_runs' }).eq('user_id', host.id).select();
+ok(!r.error, 'but can change it to another name');
+await host.c.from('profiles').update({ instagram: 'meera.runs' }).eq('user_id', host.id);
 
 r = await host.c.from('runs').insert({ title: 'Open with no place', starts_at: inDays(3), visibility: 'open' });
 ok(!!r.error, 'an open run needs a meeting point');

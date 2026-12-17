@@ -903,6 +903,7 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .people { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; }
 .people li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
 .people b { font-weight: 620; overflow-wrap: anywhere; }
+.people-more summary { cursor: pointer; margin-top: 8px; font-size: 13px; }
 .people small { font-size: 12.5px; }
 .people-links { margin-left: auto; display: inline-flex; gap: 10px; font-size: 13px; }
 .people-links a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; }

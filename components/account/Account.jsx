@@ -87,6 +87,7 @@ export default function Account({ races, buildDay }) {
         e.preventDefault();
         const { error } = await saveProfile({ display_name: name.trim(), city: city.trim(), visibility: pub ? 'public' : 'private', handle: handle || null, instagram: insta || null, show_me: showMe });
         say(!error ? 'Saved.' : error.code === '23505' ? `@${handle} is taken. Try another.` : /handle/.test(error.message) ? 'A page name is 3 to 20 letters, digits or underscores.'
+          : /host_keeps_instagram/.test(error.message) ? 'You host an open run, so your Instagram stays. Make the run private or cancel it first.'
           : /instagram/.test(error.message) ? 'An Instagram name is up to 30 letters, digits, dots or underscores.' : 'Name and city need 2 to 40 characters.');
       }}>
         <h2>Profile</h2>
