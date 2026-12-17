@@ -1,0 +1,147 @@
+{
+  "Ahmedabad": {
+    "lat": 23.026,
+    "lon": 72.587,
+    "alt": 56
+  },
+  "Auroville": {
+    "lat": 12.005,
+    "lon": 79.809,
+    "alt": 55
+  },
+  "Bengaluru": {
+    "lat": 12.972,
+    "lon": 77.594,
+    "alt": 920
+  },
+  "Bhopal": {
+    "lat": 23.255,
+    "lon": 77.403,
+    "alt": 523
+  },
+  "Bhubaneswar": {
+    "lat": 20.272,
+    "lon": 85.834,
+    "alt": 62
+  },
+  "Bodh Gaya": {
+    "lat": 24.698,
+    "lon": 84.987,
+    "alt": 124
+  },
+  "Chandigarh": {
+    "lat": 30.736,
+    "lon": 76.788,
+    "alt": 351
+  },
+  "Chennai": {
+    "lat": 13.088,
+    "lon": 80.278,
+    "alt": 14
+  },
+  "Dehradun": {
+    "lat": 30.324,
+    "lon": 78.034,
+    "alt": 664
+  },
+  "Durgapur": {
+    "lat": 23.516,
+    "lon": 87.308,
+    "alt": 100
+  },
+  "Hyderabad": {
+    "lat": 17.384,
+    "lon": 78.456,
+    "alt": 515
+  },
+  "Indore": {
+    "lat": 22.718,
+    "lon": 75.833,
+    "alt": 550
+  },
+  "Jaipur": {
+    "lat": 26.92,
+    "lon": 75.788,
+    "alt": 435
+  },
+  "Kochi": {
+    "lat": 9.94,
+    "lon": 76.26,
+    "alt": 9
+  },
+  "Kolkata": {
+    "lat": 22.563,
+    "lon": 88.363,
+    "alt": 11
+  },
+  "Leh": {
+    "lat": 34.165,
+    "lon": 77.584,
+    "alt": 3502
+  },
+  "Lonavala": {
+    "lat": 18.753,
+    "lon": 73.406,
+    "alt": 631
+  },
+  "Mount Abu": {
+    "lat": 24.594,
+    "lon": 72.718,
+    "alt": 1181
+  },
+  "Mumbai": {
+    "lat": 19.073,
+    "lon": 72.883,
+    "alt": 8
+  },
+  "New Delhi": {
+    "lat": 28.621,
+    "lon": 77.215,
+    "alt": 211
+  },
+  "Panaji": {
+    "lat": 15.496,
+    "lon": 73.826,
+    "alt": 16
+  },
+  "Pune": {
+    "lat": 18.52,
+    "lon": 73.855,
+    "alt": 554
+  },
+  "Satara": {
+    "lat": 17.686,
+    "lon": 73.993,
+    "alt": 709
+  },
+  "Srinagar": {
+    "lat": 34.086,
+    "lon": 74.806,
+    "alt": 1589
+  },
+  "Tawang": {
+    "lat": 27.574,
+    "lon": 91.795,
+    "alt": 2304
+  },
+  "Thiruvananthapuram": {
+    "lat": 8.486,
+    "lon": 76.949,
+    "alt": 18
+  },
+  "Udaipur": {
+    "lat": 24.586,
+    "lon": 73.713,
+    "alt": 565
+  },
+  "Vadodara": {
+    "lat": 22.299,
+    "lon": 73.208,
+    "alt": 46
+  },
+  "Vasco da Gama": {
+    "lat": 15.396,
+    "lon": 73.816,
+    "alt": 7
+  }
+}

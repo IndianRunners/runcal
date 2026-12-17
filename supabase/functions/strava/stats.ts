@@ -147,9 +147,15 @@ export function goalStat(rows: Array<{ started_at: string; distance_m: number; m
 
 // The round total this run carried the year past, if any: "1,000 km of running in 2026".
 // 100, 250, 500, 750, 1,000, then every 500.
-export function milestoneStat(beforeM: number, afterM: number, year: number): string | null {
+export function milestoneStat(beforeM: number, afterM: number, year: number, doing = 'running'): string | null {
   const b = beforeM / 1000, a = afterM / 1000, marks = [100, 250, 500, 750];
   for (let k = 1000; k <= a; k += 500) marks.push(k);
   const hit = marks.filter((m) => b < m && a >= m).pop();
-  return hit ? `${hit.toLocaleString('en-IN')} km of running in ${year}` : null;
+  return hit ? `${hit.toLocaleString('en-IN')} km of ${doing} in ${year}` : null;
+}
+
+// Everest (8,849 m) climbed again this year, on the ride that crosses it: "Everest × 2 climbed in 2026 · 17,804 m".
+export function everestStat(beforeM: number, afterM: number, year: number): string | null {
+  const k = Math.floor(afterM / 8849);
+  return k >= 1 && k > Math.floor(beforeM / 8849) ? `Everest${k > 1 ? ` × ${k}` : ''} climbed in ${year} · ${Math.round(afterM).toLocaleString('en-IN')} m` : null;
 }

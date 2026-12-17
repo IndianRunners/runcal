@@ -157,6 +157,8 @@ r = await meera.c.from('strava_connections').update({ prefs: { swim: true, multi
 ok(!r.error && r.data?.[0]?.prefs?.plan_weeks === 20 && r.data[0].goals.swim.week_h === 3, `swim goals, hours and the new switches are kept ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ prefs: { pb: false, milestone: false } }).eq('user_id', meera.id).select('prefs');
 ok(!r.error && r.data?.[0]?.prefs?.pb === false && r.data[0].prefs.milestone === false, `PBs and milestones have their own switches ${r.error?.message || ''}`);
+r = await meera.c.from('strava_connections').update({ prefs: { explore: false, art: true } }).eq('user_id', meera.id).select('prefs');
+ok(!r.error && r.data?.[0]?.prefs?.explore === false && r.data[0].prefs.art === true, `squares and text art have their own switches ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ prefs: { aqi: false } }).eq('user_id', meera.id).select('prefs');
 ok(!r.error && r.data?.[0]?.prefs?.aqi === false, `air quality has its own switch ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ prefs: { aqi: 'off' } }).eq('user_id', meera.id);

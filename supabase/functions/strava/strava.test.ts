@@ -632,3 +632,47 @@ Deno.test('the PB and milestone lines sit under the moment, above the numbers', 
   const b = roadBlock({ days: null, raceName: null, distance: '2 runs of 10K this month', streak: null, pb: 'PB · 10K 51:02', milestone: '500 km of running in 2026' }, null).split('\n');
   assertEquals(b.slice(0, 3), ['🥇 PB · 10K 51:02', '◆ 500 km of running in 2026', '🏃 2 runs of 10K this month']);
 });
+
+import { squaresOf, cityAt, cityGrid, exploreStat, routeArt, paceBars, decodePolyline } from './art.ts';
+import { everestStat, milestoneStat as ms2 } from './stats.ts';
+import cities from './cities.json' with { type: 'json' };
+import siteCities from '../../../data/cities.json' with { type: 'json' };
+// Google's own example line: (38.5, -120.2), (40.7, -120.95), (43.252, -126.453).
+const LINE = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
+Deno.test('the function keeps the same cities as the site', () => assertEquals(cities, siteCities));
+Deno.test('squares around a city, counted only when the activity adds some', () => {
+  assertEquals(decodePolyline(LINE)[2], [43.252, -126.453]);
+  const pune = cities.Pune;
+  assertEquals(cityAt([18.53, 73.86], cities), 'Pune');
+  assertEquals(cityAt([10, 10], cities), null);
+  const grid = cityGrid(pune);
+  assert(grid.size > 200 && grid.size < 400, `grid ${grid.size}`);
+  // A short east-west line through the centre: a few squares, every one of them new.
+  const enc = (pts: number[][]) => { let o = '', pa = 0, po = 0; const e = (v: number) => { v = v < 0 ? ~(v << 1) : v << 1; let s = ''; while (v >= 0x20) { s += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return s + String.fromCharCode(v + 63); };
+    for (const [la, lo] of pts) { const a = Math.round(la * 1e5), b = Math.round(lo * 1e5); o += e(a - pa) + e(b - po); pa = a; po = b; } return o; };
+  const run = squaresOf(enc([[18.52, 73.80], [18.52, 73.90]]));
+  assert(run.size >= 4 && run.size <= 6, `squares ${run.size}`);
+  const said = exploreStat(new Set(), run, 'Pune', pune)!;
+  assert(new RegExp(`^\\+${run.size} new squares · ${run.size}/${grid.size} around Pune \\(\\d+%\\)$`).test(said), said);
+  assertEquals(exploreStat(run, run, 'Pune', pune), null);
+  // The route in braille: three lines of ten, never empty.
+  const art = routeArt(enc([[18.52, 73.80], [18.53, 73.82], [18.51, 73.84], [18.52, 73.86]]))!;
+  assertEquals(art.split('\n').map((l) => l.length), [10, 10, 10]);
+  assert(/[\u2801-\u28ff]/.test(art));
+  assertEquals(routeArt(''), null);
+});
+Deno.test('pace bars: taller is faster, three km or more', () => {
+  const km = (s: number) => ({ distance: 1000, moving_time: s });
+  assertEquals(paceBars([km(420), km(360), km(400)]), '▁█▃');
+  assertEquals(paceBars([km(420), km(420), km(420)]), '▄▄▄');
+  assertEquals(paceBars([km(420), km(360)]), null);
+});
+Deno.test('rides and walks get their year totals; rides Everest too', () => {
+  assertEquals(ms2(980000, 1020000, 2026, 'riding'), '1,000 km of riding in 2026');
+  assertEquals(everestStat(8700, 9000, 2026), 'Everest climbed in 2026 · 9,000 m');
+  assertEquals(everestStat(17000, 17800, 2026), 'Everest × 2 climbed in 2026 · 17,800 m');
+  assertEquals(everestStat(9000, 9500, 2026), null);
+  const b = rideBlockW({ moment: null, month: '4 rides · 186 km this month', streak: null, milestone: '1,000 km of riding in 2026', explore: '+2 new squares · 40/300 around Pune (13%)', art: '⠁⠂' }, null).split('\n');
+  assertEquals(b.slice(0, 3), ['◆ 1,000 km of riding in 2026', '🧭 +2 new squares · 40/300 around Pune (13%)', '🚴 4 rides · 186 km this month']);
+  assertEquals(b[b.length - 2], '⠁⠂');
+});
