@@ -39,7 +39,7 @@ const admin = () => createClient(
 const SCOPE = 'read,activity:read_all,activity:write';
 // Shoes and bikes sit on the full athlete record, which needs this one more.
 const GEAR_SCOPE = `${SCOPE},profile:read_all`;
-const canReadGear = (scope: string | null) => /(^|,)profile:read_all(,|$)/.test(scope ?? '');
+const canReadGear = (scope: string | null) => /(^|[ ,])profile:read_all([ ,]|$)/.test(scope ?? '');
 
 // A phone or tablet gets the mobile authorize endpoint so the runner approves
 // in the app. The site sends mobile=1 from its own detection (user agent, a
