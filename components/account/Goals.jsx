@@ -53,6 +53,7 @@ export default function Goals({ ahead }) {
   const [busy, setBusy] = useState(false);
   const [period, setPeriod] = useState({ run: 'month_km', ride: 'month_km', walk: 'week_km', swim: 'week_km' });
   const [unitOf, setUnitOf] = useState('km'); // the mileage table in km or hours
+  const [more, setMore] = useState(false); // sports they have not done this year, shown on ask
 
   const load = useCallback(async () => {
     if (!supabase || !user) { setConn(null); return; }
@@ -145,7 +146,7 @@ export default function Goals({ ahead }) {
     <section className="card card-pad goals" style={{ marginBottom: 16 }} aria-labelledby="goals-title">
       <h2 id="goals-title">Goals</h2>
       <p className="muted" style={{ margin: '4px 0 10px' }}>Tap to set, tap again to clear. Counted from your Strava activities, and shown under each one with the goal switch on.</p>
-      {SPORTS.map((s) => {
+      {SPORTS.filter((s) => more || s.k === 'run' || of(s, 'year').length || Object.keys(conn.goals?.[s.k] || {}).length).map((s) => {
         const g = conn.goals?.[s.k] || {};
         const bars = FIELDS.filter(([f]) => g[f]).map(([f]) => {
           const unit = f === 'week_count' || f === 'week_h' ? 'week' : f.split('_')[0];
@@ -187,6 +188,9 @@ export default function Goals({ ahead }) {
           ? <div key={s.k} className="goal-sport"><h3>{summary}</h3>{body}</div>
           : <details key={s.k} className="goal-sport" open={Object.keys(g).length > 0 || undefined}><summary>{summary}</summary>{body}</details>;
       })}
+      {!more && SPORTS.some((s) => s.k !== 'run' && !of(s, 'year').length && !Object.keys(conn.goals?.[s.k] || {}).length) && (
+        <button type="button" className="btn ghost small" style={{ marginTop: 8 }} onClick={() => setMore(true)}>+ Another sport</button>
+      )}
     </section>
     </>
   );

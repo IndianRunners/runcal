@@ -89,9 +89,15 @@ export default function Hello({ ahead }) {
         {data && (
           <div className="hello-tile">
             <span>This week</span>
-            <b>{k1(weekRunKm * 1000)}{target ? <i> / {target}</i> : ''} km</b>
-            {target ? <span className="hello-bar"><i style={{ width: `${Math.min(100, (weekRunKm / target) * 100)}%` }} /></span>
-              : <small>{weekH.toFixed(1).replace(/\.0$/, '')} h moving</small>}
+            {target || acts.some((a) => RUN_TYPES.includes(a.sport_type)) ? <>
+              <b>{k1(weekRunKm * 1000)}{target ? <i> / {target}</i> : ''} km</b>
+              {target ? <span className="hello-bar"><i style={{ width: `${Math.min(100, (weekRunKm / target) * 100)}%` }} /></span>
+                : <small>{weekH.toFixed(1).replace(/\.0$/, '')} h moving</small>}
+            </> : <>
+              {/* Not a runner this year: their week in time, not an empty 0 km. */}
+              <b>{weekH.toFixed(1).replace(/\.0$/, '')} h</b>
+              <small>moving</small>
+            </>}
           </div>
         )}
         {bg && (
