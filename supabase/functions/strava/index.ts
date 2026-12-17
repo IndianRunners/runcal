@@ -3,7 +3,7 @@
 // one Supabase injects. Vercel never sees either.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
+  splitsLine, authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, atHour, type Weather,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor,
@@ -320,6 +320,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       weather: isOn(prefs, 'weather') ? weatherLine(wx) : null,
       distance: distanceStat(distances),
       week: weekKmStat(rows, at),
+      splits: isOn(prefs, 'splits') ? splitsLine(act.splits_metric) : null,
       streak: streakStat(dates, at),
     }, quote);
     // One PUT carries whatever this event is allowed to change: the block, and

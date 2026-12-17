@@ -104,7 +104,7 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 export const CREDIT = '↳ RunCal.link · India’s race calendar';
 // Any block of ours: this credit, the shorter one before it, or the oldest wording.
 export const hasOurBlock = (text: string) => text.includes('↳ RunCal.link') || text.includes('Powered by RunCal.link');
-const MARK = { run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
+const MARK = { splits: '⚡', run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -134,6 +134,7 @@ export type RoadBlockInput = {
   raceName: string | null;
   distance: string;   // "4 runs of 10K this month"
   week?: string | null; // "24.5 km this week", once there is more than one run in it
+  splits?: string | null; // "6K @ 7:32 → 2K @ 6:05 → 350 m @ 8:40", when the run has clear parts
   streak: string | null; // "12 days unbroken", or null
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
@@ -164,6 +165,7 @@ const weatherLines = (w?: string | null) => w ? [`${MARK.weather} ${w}`] : [];
 export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
+  if (input.splits) lines.push(`${MARK.splits} ${input.splits}`);
   lines.push(`${MARK.run} ${[input.week, input.distance, input.streak].filter(Boolean).join(' · ')}`);
   lines.push(...weatherLines(input.weather));
   lines.push(...goalLine(input.goal));
@@ -216,7 +218,7 @@ export const SPORTS = {
 } as const;
 export type Kind = keyof typeof SPORTS;
 // His switches. A switch he has never touched is on.
-type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi';
+type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi' | 'splits';
 export type QuoteKind = 'grit' | 'calm';
 // smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
 // multisport (bricks, duathlon sessions) and gear are off until he turns them on, the same way.
@@ -261,6 +263,41 @@ export function rideBlock(input: { moment: string | null; month: string; streak:
 export function walkBlock(input: { week: string; streak: string | null; goal?: string | null; moment?: string | null; weather?: string | null }, mark: 'walk' | 'swim' = 'walk', quote: Quote | null = null): string {
   return [input.moment ? `${MARK.moment} ${input.moment}` : null, `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...weatherLines(input.weather), ...goalLine(input.goal), input.moment ? null : quoteLine(quote), CREDIT]
     .filter(Boolean).join('\n');
+}
+
+// The parts of a run from its own kilometre splits: "6K @ 7:32 → 2K @ 6:05 → 350 m @ 8:40".
+// Only when the shape is clear: four full kilometres or more, a gap of 20 s/km or more
+// between the two paces, two or three parts, and no part of a single kilometre in the
+// middle (one hilly or slow km is not a workout). Grade-adjusted pace sorts the parts
+// when Strava has it, so a climb is not taken for an easy stretch; the paces shown are
+// the ones the watch showed.
+type Split = { distance?: number; moving_time?: number; average_grade_adjusted_speed?: number };
+const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`.replace(/:60$/, ':59');
+export function splitsLine(raw: unknown): string | null {
+  const all = (Array.isArray(raw) ? raw as Split[] : []).filter((x) => Number(x?.distance) > 0 && Number(x?.moving_time) > 0);
+  const full = all.filter((x) => Number(x.distance) >= 950);
+  if (full.length < 4) return null;
+  const sort = (x: Split) => (Number(x.average_grade_adjusted_speed) > 0 ? 1000 / Number(x.average_grade_adjusted_speed) : Number(x.moving_time) / (Number(x.distance) / 1000));
+  const sorted = full.map(sort).sort((a, b) => a - b);
+  let cut = 0, jump = 0;
+  for (let i = 1; i < sorted.length; i++) if (sorted[i] - sorted[i - 1] > jump) { jump = sorted[i] - sorted[i - 1]; cut = (sorted[i] + sorted[i - 1]) / 2; }
+  if (jump < 20) return null;
+  const parts: Array<{ fast: boolean; d: number; t: number; n: number }> = [];
+  for (const x of full) {
+    const fast = sort(x) < cut, last = parts[parts.length - 1];
+    if (last && last.fast === fast) { last.d += Number(x.distance); last.t += Number(x.moving_time); last.n += 1; }
+    else parts.push({ fast, d: Number(x.distance), t: Number(x.moving_time), n: 1 });
+  }
+  // Two parts of 2 km each at least; with three, the middle one. A slow last km alone is not a part.
+  if (parts.length < 2 || parts.length > 3 || (parts.length === 2 ? parts.some((p) => p.n < 2) : parts[1].n < 2)) return null;
+  // The part-kilometre at the end: its own part when 30 s/km apart, else part of the last one.
+  const tail = all[all.length - 1];
+  if (tail && Number(tail.distance) < 950 && Number(tail.distance) >= 200) {
+    const last = parts[parts.length - 1], tp = Number(tail.moving_time) / (Number(tail.distance) / 1000);
+    if (Math.abs(tp - last.t / (last.d / 1000)) >= 30) parts.push({ fast: false, d: Number(tail.distance), t: Number(tail.moving_time), n: 0 });
+    else { last.d += Number(tail.distance); last.t += Number(tail.moving_time); }
+  }
+  return parts.map((p) => `${p.d < 1000 ? `${Math.round(p.d / 10) * 10} m` : `${(p.d / 1000).toFixed(1).replace(/\.0$/, '')}K`} @ ${mmss(p.t / (p.d / 1000))}`).join(' → ');
 }
 
 export function toRow(userId: string, a: Activity) {

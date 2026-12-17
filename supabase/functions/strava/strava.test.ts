@@ -610,3 +610,25 @@ Deno.test('names use only the words that are true of the run and its air', () =>
   assert(/trek/i.test(trek) && trek.endsWith('740 m up'), trek);
   assert(!/trek/i.test(smartTitle({ kind: 'walk', hike: true, distanceM: 9000, startedAt: '2026-03-15T01:30:00Z', elevationM: 120 }, 3)!));
 });
+
+import { splitsLine } from './strava.ts';
+Deno.test('the parts of a run come from its own splits, only when the shape is clear', () => {
+  const km = (sec: number, d = 1000) => ({ distance: d, moving_time: sec });
+  // 6 easy, 2 pushed, a slow last bit: the run in the screenshot.
+  const run = [...Array(6).fill(km(450)), km(362), km(368), km(182, 350)];
+  assertEquals(splitsLine(run), '6K @ 7:30 → 2K @ 6:05 → 350 m @ 8:40');
+  // Even pace, or a few seconds apart: nothing to say.
+  assertEquals(splitsLine(Array(8).fill(km(420))), null);
+  assertEquals(splitsLine([km(420), km(430), km(425), km(415), km(435)]), null);
+  // One slow hilly km in the middle is not a workout, nor is one slow last km.
+  assertEquals(splitsLine([km(420), km(420), km(470), km(420), km(420)]), null);
+  assertEquals(splitsLine([km(420), km(420), km(420), km(420), km(470)]), null);
+  // Warm-up, tempo, cool-down.
+  assertEquals(splitsLine([km(480), km(360), km(360), km(360), km(490)]), '1K @ 8:00 → 3K @ 6:00 → 1K @ 8:10');
+  // Grade-adjusted pace keeps a climb with the easy part.
+  const hill = { distance: 1000, moving_time: 520, average_grade_adjusted_speed: 1000 / 445 };
+  assertEquals(splitsLine([km(450), hill, km(450), km(450)]), null);
+  // Short runs and nonsense have no parts.
+  assertEquals(splitsLine([km(450), km(360), km(360)]), null);
+  assertEquals(splitsLine(null), null);
+});

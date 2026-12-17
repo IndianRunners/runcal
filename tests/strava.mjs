@@ -155,6 +155,8 @@ ok(!r.data?.length, 'another runner cannot touch my goals');
 // Swims, multisport, gear, race goals and plan length.
 r = await meera.c.from('strava_connections').update({ prefs: { swim: true, multisport: true, gear: false, weather: false, race_goal: 'hm:150', plan_weeks: 20 }, goals: { swim: { week_h: 3 } } }).eq('user_id', meera.id).select('prefs, goals');
 ok(!r.error && r.data?.[0]?.prefs?.plan_weeks === 20 && r.data[0].goals.swim.week_h === 3, `swim goals, hours and the new switches are kept ${r.error?.message || ''}`);
+r = await meera.c.from('strava_connections').update({ prefs: { splits: false } }).eq('user_id', meera.id).select('prefs');
+ok(!r.error && r.data?.[0]?.prefs?.splits === false, `the splits line has its own switch ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ prefs: { aqi: false } }).eq('user_id', meera.id).select('prefs');
 ok(!r.error && r.data?.[0]?.prefs?.aqi === false, `air quality has its own switch ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ prefs: { aqi: 'off' } }).eq('user_id', meera.id);
