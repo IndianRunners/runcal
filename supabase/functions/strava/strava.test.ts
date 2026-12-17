@@ -221,7 +221,7 @@ Deno.test('a block in the middle of his text is replaced where it stands', () =>
   assertEquals(withRoadBlock(once, next, block), `${his}\n\n${next}\n${tail}`);
 });
 
-import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine, longestSinceLine } from './moments.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, matchRun, groupRunLine } from './moments.ts';
 
 Deno.test('the countdown is written on milestone days only', () => {
   assertEquals(isMilestone(30), true);
@@ -254,14 +254,6 @@ Deno.test('a run he joined is named by who hosted it, with the friends made', ()
   const weekly = { ...run, repeats_weekly: true, starts_at: '2026-12-05T00:30:00Z' };
   assertEquals(matchRun('2027-01-16T00:40:00Z', [weekly]), weekly); // six Saturdays later
   assertEquals(matchRun('2027-01-15T00:40:00Z', [weekly]), null);
-});
-
-Deno.test('longest since signing up needs an earlier run to beat', () => {
-  const race = { name: 'Ladakh Marathon', date: '2027-09-12', distance: '42.2K', since: '2026-12-01T00:00:00Z' };
-  const earlier = [{ started_at: '2026-12-05T01:00:00Z', distance_m: 12000 }, { started_at: '2026-11-01T01:00:00Z', distance_m: 30000 }];
-  assertEquals(longestSinceLine(18000, '2026-12-12T01:00:00Z', race, earlier), 'Longest run since signing up for Ladakh Marathon');
-  assertEquals(longestSinceLine(10000, '2026-12-12T01:00:00Z', race, earlier), null);
-  assertEquals(longestSinceLine(18000, '2026-12-12T01:00:00Z', race, []), null);
 });
 
 // --- the composed line ------------------------------------------------------

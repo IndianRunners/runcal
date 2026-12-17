@@ -1,5 +1,5 @@
 // The one extra line an activity can earn: it was race day, it was a run he
-// hosted or joined, or it was his longest since signing up. Stated plainly,
+// hosted or joined, or a first. Stated plainly,
 // from rows that exist, and without our name on it.
 
 const IST_MS = 330 * 60000;
@@ -112,16 +112,6 @@ export function rideMoment(distanceM: number, earlierThisMonth: number[]): strin
   if (distanceM >= 100000) return 'Century ride';
   if (earlierThisMonth.length >= 2 && earlierThisMonth.every((m) => m < distanceM)) return 'Longest ride this month';
   return null;
-}
-
-// Longest run since he said he was going, and only when there is an earlier
-// run in that stretch to be longer than.
-export function longestSinceLine(distanceM: number, startedAt: string, race: Going | null, earlier: Array<{ started_at: string; distance_m: number }>): string | null {
-  if (!race?.since || !(distanceM > 0)) return null;
-  const from = Date.parse(race.since), t = Date.parse(startedAt);
-  const before = earlier.filter((a) => { const x = Date.parse(a.started_at); return x >= from && x < t; });
-  if (!before.length || before.some((a) => Number(a.distance_m || 0) >= distanceM)) return null;
-  return `Longest run since signing up for ${race.name}`;
 }
 
 // A distance reached for the first time, from his whole Strava history. Only
