@@ -245,9 +245,6 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     // An old activity uploaded today (a watch import, a manual backfill) is counted, never rewritten.
     if (Date.now() - (Date.parse(act.start_date) || 0) > 3 * 86400000) return 'older than three days, counted only';
     const first = conn.history_complete ? await firstFor(db, conn.user_id, act, kind) : null;
-    // A run, walk or ride under a kilometre is a blip: some stairs, a watch left running.
-    // It still counts in the stats; it gets no lines and no name. A short swim is a real swim.
-    if (kind !== 'swim' && Number(act.distance || 0) < 1000) return `${kind} under 1 km: counted, no lines`;
     if (kind !== 'run') return await stampOther(db, conn.user_id, act, kind, access, conn.prefs ?? {}, conn.goals?.[kind], first);
 
     // The line this one activity earns, if any: race day, a run he hosted or
