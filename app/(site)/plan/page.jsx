@@ -5,6 +5,7 @@ export const metadata = {
   title: 'Your training plan',
   description: 'Your week to race day, built from your own Strava runs: mileage, long run, strength, recovery and nutrition.',
   robots: { index: true, follow: true },
+  alternates: { canonical: '/plan/' },
 };
 
 // The same list the account page gives its cards: every race with a date, its
