@@ -51,9 +51,9 @@ export function unbrokenWeeks(dates: string[], now = Date.now()): number {
 // Never a streak of one, never zero, never "no streak".
 export function streakStat(dates: string[], now = Date.now()): string | null {
   const d = daysUnbroken(dates, now);
-  if (d >= 3) return `${d} days unbroken`;
+  if (d >= 3) return `🔥 ${d}-day streak`;
   const w = unbrokenWeeks(dates, now);
-  if (w >= 2) return `${w} weeks unbroken`;
+  if (w >= 2) return `🔥 ${w}-week streak`;
   return null;
 }
 
@@ -96,7 +96,7 @@ export function walkStreakStat(dates: string[], now = Date.now()): string | null
 // This week's km, once there is more than this one run in it: "24.5 km this week".
 export function weekKmStat(rows: Array<{ started_at: string; distance_m: number }>, now = Date.now()): string | null {
   const wk = rows.filter((a) => { const t = Date.parse(a.started_at); return t >= startOfWeek(now) && t <= now; });
-  return wk.length >= 2 ? `${(wk.reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000).toFixed(1)} km this week` : null;
+  return wk.length >= 2 ? `${(wk.reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000).toFixed(1).replace(/\.0$/, '')} km this week` : null;
 }
 
 export function distanceStat(distancesM: number[]): string {
@@ -130,7 +130,7 @@ export function goalStat(rows: Array<{ started_at: string; distance_m: number; m
   const km = (t: number) => since(t).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
   const say = (done: number, target: number, unit: string, when: string) => {
     const d = unit === 'km' ? Math.round(done) : done;
-    return d >= target ? `${d.toLocaleString('en-IN')} ${unit} ${when} · goal reached ✓` : `${d.toLocaleString('en-IN')} of ${target.toLocaleString('en-IN')} ${unit} ${when} ${bar(d, target)}`;
+    return d >= target ? `${d.toLocaleString('en-IN')} ${unit} ${when} · goal reached ✓` : `${d.toLocaleString('en-IN')}/${target.toLocaleString('en-IN')} ${unit} ${when} ${bar(d, target)}`;
   };
   if (goal.month_km) return say(km(startOfMonth(now)), goal.month_km, 'km', 'this month');
   if (goal.week_km) return say(km(startOfWeek(now)), goal.week_km, 'km', 'this week');
@@ -139,7 +139,7 @@ export function goalStat(rows: Array<{ started_at: string; distance_m: number; m
   if (goal.week_h) {
     const h = since(startOfWeek(now)).reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
     const d = Math.round(h * 10) / 10;
-    return d >= goal.week_h ? `${d} h this week · goal reached ✓` : `${d} of ${goal.week_h} h this week ${bar(d, goal.week_h)}`;
+    return d >= goal.week_h ? `${d} h this week · goal reached ✓` : `${d}/${goal.week_h} h this week ${bar(d, goal.week_h)}`;
   }
   if (goal.week_count) return say(since(startOfWeek(now)).length, goal.week_count, `${noun}s`, 'this week');
   return null;

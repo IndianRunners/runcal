@@ -101,9 +101,9 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 // that replace only our own lines in place: nothing he wrote is ever moved,
 // reordered or rewritten. Plain text, because that is all Strava stores: one
 // small mark leads each line, so the block reads at a glance.
-export const CREDIT = '↳ RunCal.link';
-// Blocks written before the marks carried this credit; they count as ours too.
-export const hasOurBlock = (text: string) => text.includes(CREDIT) || text.includes('Powered by RunCal.link');
+export const CREDIT = '↳ RunCal.link · India’s race calendar';
+// Any block of ours: this credit, the shorter one before it, or the oldest wording.
+export const hasOurBlock = (text: string) => text.includes('↳ RunCal.link') || text.includes('Powered by RunCal.link');
 const MARK = { run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
@@ -128,7 +128,6 @@ export function pickQuote(quotes: Quote[], seed: number, used: Set<string> = new
   return quotes[start] ?? null;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export type RoadBlockInput = {
   days: number | null;
@@ -170,7 +169,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   lines.push(...goalLine(input.goal));
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
-    if (input.days > 0 && input.countdown !== false) lines.push(`${MARK.countdown} ${plural(input.days, 'day', 'days')} to ${input.raceName}`);
+    if (input.days > 0 && input.countdown !== false) lines.push(`${MARK.countdown} T-${input.days} · ${input.raceName}`);
   } else {
     const q = quoteLine(quote);
     if (q) lines.push(q);
