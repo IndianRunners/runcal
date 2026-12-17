@@ -610,3 +610,25 @@ Deno.test('names use only the words that are true of the run and its air', () =>
   assert(/trek/i.test(trek) && trek.endsWith('740 m up'), trek);
   assert(!/trek/i.test(smartTitle({ kind: 'walk', hike: true, distanceM: 9000, startedAt: '2026-03-15T01:30:00Z', elevationM: 120 }, 3)!));
 });
+
+import { pbLine } from './strava.ts';
+import { milestoneStat } from './stats.ts';
+Deno.test('a PB line from the best efforts Strava marked, the two longest', () => {
+  const e = (name: string, distance: number, elapsed_time: number, pr_rank: number | null) => ({ name, distance, elapsed_time, pr_rank });
+  assertEquals(pbLine([e('400m', 400, 90, 1), e('1K', 1000, 250, 2), e('5K', 5000, 1450, 1), e('10K', 10000, 3062, 1), e('Half-Marathon', 21097, 7000, 3)]), 'PB · 5K 24:10 · 10K 51:02');
+  assertEquals(pbLine([e('Half-Marathon', 21097, 6905, 1)]), 'PB · Half marathon 1:55:05');
+  // Second best, a 400 m and nothing at all say nothing.
+  assertEquals(pbLine([e('5K', 5000, 1450, 2), e('400m', 400, 90, 1)]), null);
+  assertEquals(pbLine(undefined), null);
+});
+Deno.test('a milestone only on the run that crosses it', () => {
+  assertEquals(milestoneStat(995000, 1004000, 2026), '1,000 km of running in 2026');
+  assertEquals(milestoneStat(96000, 101000, 2026), '100 km of running in 2026');
+  assertEquals(milestoneStat(1498000, 1510000, 2026), '1,500 km of running in 2026');
+  assertEquals(milestoneStat(1004000, 1014000, 2026), null);
+  assertEquals(milestoneStat(0, 8000, 2026), null);
+});
+Deno.test('the PB and milestone lines sit under the moment, above the numbers', () => {
+  const b = roadBlock({ days: null, raceName: null, distance: '2 runs of 10K this month', streak: null, pb: 'PB · 10K 51:02', milestone: '500 km of running in 2026' }, null).split('\n');
+  assertEquals(b.slice(0, 3), ['🥇 PB · 10K 51:02', '◆ 500 km of running in 2026', '🏃 2 runs of 10K this month']);
+});
