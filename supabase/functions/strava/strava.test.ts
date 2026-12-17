@@ -374,6 +374,8 @@ Deno.test('a walk block is one plain line and the credit', () => {
   assertEquals(week, '3rd walk this week · 14.2 km walked this month');
   assertEquals(walkStreakStat(dates, now), '3 days in a row');
   assertEquals(walkBlock({ week, streak: '3 days in a row' }), `🚶 ${week} · 3 days in a row\n${CREDIT}`);
+  assertEquals(walkBlock({ week, streak: null }, 'walk', { t: 'Walk on.', a: 'A. Friend' }), `🚶 ${week}\n💬 “Walk on.” — A. Friend\n${CREDIT}`);
+  assert(!walkBlock({ week, streak: null, moment: 'First 1.5K swim' }, 'swim', { t: 'Walk on.', a: 'A. Friend' }).includes('Walk on'), 'a moment leaves the quote out');
   assertEquals(walkWeekStat(['2027-01-13T01:00:00Z'], [3000], now).split(' ')[0], '1st');
   assertEquals(walkWeekStat(Array(11).fill('2027-01-13T01:00:00Z'), [3000], now).split(' ')[0], '11th');
 });
@@ -518,6 +520,10 @@ Deno.test('a name from the day is true, steady, and varied', () => {
   assertEquals(smartTitle({ ...f, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'Race-eve 4.1K shakeout · Pune Half');
   assertStringIncludes(smartTitle({ ...f, race: { name: 'Pune Half', days: 9 } }, 7)!, '9 days to Pune Half');
   assertStringIncludes(smartTitle({ ...f, streakDays: 12 }, 7)!, 'day 12 of the streak');
+  // Office stairs: 380 m with 27 m up is not a hill, and reads in metres, not 0.4K.
+  const stairs = Array.from({ length: 30 }, (_, i) => smartTitle({ kind: 'walk', distanceM: 380, startedAt: '2026-03-19T11:38:00Z', elevationM: 27 }, i)!);
+  for (const n of stairs) assert(!/hill|0\.4K/i.test(n) && /380 m/.test(n), n);
+  assert(Array.from({ length: 30 }, (_, i) => smartTitle({ ...f, elevationM: 160 }, i)).some((n) => /hill/i.test(n!)), 'a real climb is still a hill');
   // 26 Jan is Republic Day, whatever the weekday.
   const rd = new Set(Array.from({ length: 40 }, (_, i) => smartTitle({ ...f, startedAt: '2026-01-26T01:00:00Z' }, i)));
   assert([...rd].some((n) => n!.includes('Republic Day')));
