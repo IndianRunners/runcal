@@ -28,7 +28,7 @@ const PARTS = [
   ] },
   { id: 'going', title: 'Saying you are going, and following', body: [
     'On a race page, tap I’m going and pick your distance. The race joins your list, and the count of runners going goes up by one. Tap the bell to follow a race without committing.',
-    'If you signed in with an email address, following a race brings an email when entries open and 7, 3 and 1 days before they close, with one-click unsubscribe. Strava does not share email addresses, so Strava-only accounts keep their races on the list instead.',
+    'Signing in is Strava only, and Strava does not share email addresses, so following a race keeps it on your list. Older accounts made with an email address still get an email when entries open and 7, 3 and 1 days before they close, with one-click unsubscribe.',
   ] },
   { id: 'runs', title: 'Group runs, shakeouts and birthday runs', body: [
     `Runs is where runners in ${RUN_CITIES.join(', ')} host and join group runs. Every run shows when, where to meet (with a map), the distance and who is coming.`,
