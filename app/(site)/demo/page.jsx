@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { races } from '@/lib/catalog';
 import { medDate } from '@/lib/dates';
+import Icon from '@/components/ui/Icon';
 
 // A public demo of the account dashboard, for showing what a signed-in runner
 // sees without putting anyone's real activity on a page. Every name, race
@@ -102,7 +103,7 @@ export default function DemoPage() {
                   </td>
                   <td><span className={`reg reg-${s.reg.kind}`}>{s.reg.label}</span></td>
                   <td>{date ? medDate(date) : <span className="muted">Date not announced</span>}</td>
-                  <td className="act"><span aria-hidden="true" className="muted">🔔</span></td>
+                  <td className="act"><Icon name="bell" /></td>
                 </tr>
               );
             })}
