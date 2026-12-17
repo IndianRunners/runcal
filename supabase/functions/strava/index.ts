@@ -4,7 +4,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
-  canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf,
+  canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, atHour, type Weather,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor,
 } from './strava.ts';
@@ -207,6 +207,23 @@ async function ensureProfile(userId: string, access?: string): Promise<void> {
   if (error && !/duplicate/i.test(error.message)) console.error('profile insert failed', error.message);
 }
 
+// The weather at the start of an outdoor activity, from Open-Meteo (free, no
+// key). The position goes rounded to about a kilometre. Any failure: no line.
+async function weatherAt(act: any): Promise<string | null> {
+  const [lat, lng] = Array.isArray(act?.start_latlng) ? act.start_latlng : [];
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || act.trainer || /Virtual/.test(act.sport_type ?? '')) return null;
+  const q = `latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&past_days=3&forecast_days=1&timezone=UTC`;
+  const get = (u: string) => fetch(u, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [w, a] = await Promise.all([
+    get(`https://api.open-meteo.com/v1/forecast?${q}&hourly=temperature_2m,relative_humidity_2m`),
+    get(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&hourly=us_aqi`),
+  ]);
+  const c = atHour(w?.hourly?.time, w?.hourly?.temperature_2m, act.start_date);
+  if (c == null) return null;
+  const weather: Weather = { c, rh: atHour(w.hourly.time, w.hourly.relative_humidity_2m, act.start_date), aqi: atHour(a?.hourly?.time, a?.hourly?.us_aqi, act.start_date) };
+  return weatherLine(weather);
+}
+
 // A new activity: put the countdown into its description. Only ever for the
 // athlete the event names, and only for an athlete we hold a live grant for.
 async function stampActivity(ownerId: number, activityId: number): Promise<string> {
@@ -225,11 +242,13 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     if (!got.ok) return `strava said ${got.status} on the activity read`;
     const act: any = await got.json();
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return 'activity belongs to another athlete';
-    const kind = act?.id ? kindOf(act) : null;
-    if (!kind) return 'not a run, ride or walk';
+    if (!act?.id) return 'no activity';
     // Store it before counting, so the numbers include it and the line we
-    // write has a row to be remembered on.
+    // write has a row to be remembered on. Strength and other sessions are
+    // kept for the recaps but get no lines.
     await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
+    const kind = kindOf(act);
+    if (!kind) return 'not a run, ride, walk or swim: stored, no lines';
     // An old activity uploaded today (a watch import, a manual backfill) is counted, never rewritten.
     if (Date.now() - (Date.parse(act.start_date) || 0) > 3 * 86400000) return 'older than three days, counted only';
     const first = conn.history_complete ? await firstFor(db, conn.user_id, act, kind) : null;
@@ -304,6 +323,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       countdown: race && isOn(prefs, 'countdown') ? isMilestone(daysUntil(race.date)) : false,
       // Counted up to this run, so a run synced the next morning still counts in its own week.
       goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
+      weather: isOn(prefs, 'weather') ? await weatherAt(act) : null,
       distance: distanceStat(distances),
       streak: streakStat(dates, at),
     }, quote);
@@ -399,7 +419,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     if (!moment && isOn(prefs, 'quotes')) {
       quote = row?.road_quote && row?.road_author ? { t: row.road_quote, a: row.road_author } : pickQuote(quotesFor(QUOTE_BANK, prefs.quote_kind), act.id, await usedQuotes(userId));
     }
-    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine }, quote);
+    block = rideBlock({ moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? await weatherAt(act) : null }, quote);
   } else {
     // A walk has no moments; a swim can earn a first (1.5K, 1.9K, 3.8K).
     const moment = kind === 'swim' ? first : null;
@@ -602,7 +622,7 @@ async function syncOne(userId: string): Promise<{ pulled: number; skipped?: stri
   if (!access) return { pulled: 0, skipped: 'no tokens' };
 
   const acts = await pullActivities(access);
-  const rows = acts.filter((a) => kindOf(a)).map((a) => toRow(userId, a));
+  const rows = acts.map((a) => toRow(userId, a));
   if (rows.length) await db.from('strava_activities').upsert(rows, { onConflict: 'user_id,strava_activity_id' });
   const done: Record<string, unknown> = { last_synced_at: new Date().toISOString() };
   // One older page a sync, walking back to his first activity, so a "first
@@ -612,7 +632,7 @@ async function syncOne(userId: string): Promise<{ pulled: number; skipped?: stri
   if (!conn.history_complete) {
     const from = conn.history_before ? Date.parse(conn.history_before) : Date.now();
     const page = await pullActivities(access, HISTORY_PAGE, from);
-    const old = page.filter((a) => kindOf(a)).map((a) => ({ ...toRow(userId, a), splits: null, summary_polyline: null }));
+    const old = page.map((a) => ({ ...toRow(userId, a), splits: null, summary_polyline: null }));
     if (old.length) await db.from('strava_activities').upsert(old, { onConflict: 'user_id,strava_activity_id', ignoreDuplicates: true });
     older = old.length;
     const oldest = page.reduce((m, a) => Math.min(m, Date.parse(a.start_date) || m), from);

@@ -40,6 +40,7 @@ const GROUPS = [
   ] },
   { id: 'lines', title: 'Lines on your Strava activities', items: [
     ['edit', 'A few lines under each activity', 'Your month, your streak, and a short quote or the days to your race. Your own text never changes.', 'On from the start. Switch it off in your account.'],
+    ['pin', 'Weather', 'Temperature, humidity when it is high, and air quality at your start, like “29°C · humid 78% · AQI 142”. Indoor sessions get none.', 'On from the start. Switch it off in your account.'],
     ['trophy', 'Moments', 'First half marathon, first 100K ride, first 1.9K swim, race day, a group run, your longest run in a while.', 'Nothing to do.'],
     ['cal', 'Race-day name', 'Your race-day run is named after the race and marked a race.', 'Say I’m going on the race page.'],
     ['search', 'Names from the day', 'Plain “Morning Run” becomes “Sunday dawn 10K” or “Race-eve 4K shakeout”.', 'Off until you tick it in your account.'],
@@ -59,6 +60,7 @@ const GROUPS = [
     ['route', 'Shoes and bikes', 'Kilometres on each pair and each bike, with a flag when shoes pass your limit.', 'Off until you tap “Track my shoes and bikes”.'],
     ['search', 'intervals.icu', 'Your fitness, fatigue and form, if you use intervals.icu.', 'Account, then Link intervals.icu.'],
     ['clock', 'Your running at a glance', 'A hello, today, your streak, this week and your next race up top. Then month and year, best pace and twelve weeks of bars.', 'Open your account.'],
+    ['share', 'Share your week, month or quarter', 'A picture of your kilometres, runs, time and streak, square, story or wide, or the same as text for WhatsApp and Reddit.', 'Account, under Share your week.'],
     ['route', 'Mileage', 'Kilometres or hours for each sport, this week to this year.', 'Open your account.'],
     ['x', 'Disconnect any time', 'Your Strava runs are removed from RunCal.', 'Account, then Disconnect.'],
   ] },

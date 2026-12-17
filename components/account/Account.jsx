@@ -9,6 +9,7 @@ import FollowButton from '@/components/calendar/FollowButton';
 import { ConnectStrava } from '@/components/runs/Strava';
 import Goals from '@/components/account/Goals';
 import Hello from '@/components/account/Hello';
+import Recap from '@/components/account/Recap';
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -73,6 +74,7 @@ export default function Account({ races, buildDay }) {
       </section>
 
       <Goals ahead={ahead} />
+      <Recap />
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();

@@ -141,7 +141,10 @@ export default function Privacy() {
           <li>
             A block appended to the end of a new run&rsquo;s description: a running quote, a line of your own
             numbers, and &ldquo;RunCal.link&rdquo;. Your own text is never changed or reordered.
-            An activity is never given a second copy.
+            An activity is never given a second copy. For an outdoor run or ride it can include the
+            temperature, humidity and air quality at its start: to get them, the start point, rounded to
+            about a kilometre, and the hour are sent to Open-Meteo, a free weather service. Nothing else
+            about you goes with it.
           </li>
           <li>
             On the date of a race you have said you are going to, the activity may be named after the race,
