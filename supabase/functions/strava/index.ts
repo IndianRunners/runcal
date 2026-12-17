@@ -8,8 +8,8 @@ import {
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor,
 } from './strava.ts';
-import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, type Going, type GroupRun } from './moments.ts';
+import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat } from './stats.ts';
+import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -283,6 +283,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const cutoff = startOfMonth(at);
     const distances = rows.filter((a) => Date.parse(a.started_at) >= cutoff).map((a) => Number(a.distance_m || 0));
     const dates = rows.map((a) => a.started_at);
+    // Nothing better to say: the longest run of the month, from his own runs.
+    if (!moment) moment = longestMoment('run', Number(act.distance || 0), rows.filter((a) => { const t = Date.parse(a.started_at); return t >= cutoff && t < at && Number(a.distance_m) >= 1000; }).map((a) => Number(a.distance_m || 0))); // blips are not runs to beat
 
     // The quote is chosen once per activity and stored, so a later refresh can
     // never re-roll it.
@@ -320,6 +322,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
       weather: isOn(prefs, 'weather') ? weatherLine(wx) : null,
       distance: distanceStat(distances),
+      week: weekKmStat(rows, at),
       streak: streakStat(dates, at),
     }, quote);
     // One PUT carries whatever this event is allowed to change: the block, and

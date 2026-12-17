@@ -329,7 +329,8 @@ Deno.test('race day is the India day of the real start time', () => {
 
 import { kindOf, rideBlock, walkBlock } from './strava.ts';
 import { rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat } from './stats.ts';
-import { rideMoment } from './moments.ts';
+import { rideMoment, longestMoment } from './moments.ts';
+import { weekKmStat } from './stats.ts';
 
 Deno.test('runs, rides, walks and swims are four kinds; everything else is none', () => {
   assertEquals(kindOf({ sport_type: 'TrailRun' }), 'run');
@@ -357,6 +358,13 @@ Deno.test('a ride earns a moment only from real numbers', () => {
   assertEquals(rideMoment(60000, [40000, 50000]), 'Longest ride this month');
   assertEquals(rideMoment(60000, [40000]), null);      // one earlier ride is not enough to beat
   assertEquals(rideMoment(45000, [40000, 50000]), null);
+  assertEquals(longestMoment('run', 16000, [10000, 12000]), 'Longest run this month');
+  assertEquals(longestMoment('run', 16000, [10000]), null);
+  // Wednesday 13 Jan 2027: Monday's 8K and today's 10.5K make the week; last Sunday's does not.
+  const wk = [{ started_at: '2027-01-10T01:00:00Z', distance_m: 21000 }, { started_at: '2027-01-11T01:00:00Z', distance_m: 8000 }, { started_at: '2027-01-13T01:00:00Z', distance_m: 10500 }];
+  assertEquals(weekKmStat(wk, Date.parse('2027-01-13T02:00:00Z')), '18.5 km this week');
+  assertEquals(weekKmStat(wk.slice(2), Date.parse('2027-01-13T02:00:00Z')), null); // one run is not a week to tell
+  assertEquals(roadBlock({ days: null, raceName: null, week: '18.5 km this week', distance: '2 runs this month', streak: '3 days unbroken' }, null), `🏃 18.5 km this week · 2 runs this month · 3 days unbroken\n${CREDIT}`);
 });
 
 Deno.test('a walk block is one plain line and the credit', () => {

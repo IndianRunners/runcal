@@ -109,9 +109,12 @@ export function groupRunLine(r: GroupRun, hostedByMe: boolean): string {
 // A ride's own moment: a hundred kilometres, or the longest of the month once
 // there are at least two earlier rides to beat.
 export function rideMoment(distanceM: number, earlierThisMonth: number[]): string | null {
-  if (distanceM >= 100000) return 'Century ride';
-  if (earlierThisMonth.length >= 2 && earlierThisMonth.every((m) => m < distanceM)) return 'Longest ride this month';
-  return null;
+  return distanceM >= 100000 ? 'Century ride' : longestMoment('ride', distanceM, earlierThisMonth);
+}
+
+// The longest of the month, once there are at least two earlier ones to beat.
+export function longestMoment(noun: 'run' | 'ride', distanceM: number, earlierThisMonth: number[]): string | null {
+  return earlierThisMonth.length >= 2 && earlierThisMonth.every((m) => m < distanceM) ? `Longest ${noun} this month` : null;
 }
 
 // A distance reached for the first time, from his whole Strava history. Only

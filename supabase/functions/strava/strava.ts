@@ -134,6 +134,7 @@ export type RoadBlockInput = {
   days: number | null;
   raceName: string | null;
   distance: string;   // "4 runs of 10K this month"
+  week?: string | null; // "24.5 km this week", once there is more than one run in it
   streak: string | null; // "12 days unbroken", or null
   moment?: string | null; // "Marathon day · Tata Mumbai Marathon": first, and never tagged
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
@@ -164,7 +165,7 @@ const weatherLines = (w?: string | null) => w ? [`${MARK.weather} ${w}`] : [];
 export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
-  lines.push(`${MARK.run} ${[input.distance, input.streak].filter(Boolean).join(' · ')}`);
+  lines.push(`${MARK.run} ${[input.week, input.distance, input.streak].filter(Boolean).join(' · ')}`);
   lines.push(...weatherLines(input.weather));
   lines.push(...goalLine(input.goal));
   if (input.raceName && input.days !== null && input.days >= 0) {
