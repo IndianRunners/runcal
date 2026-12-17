@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { birthdayGoal } from '../lib/birthday.js';
+import { birthdayGoal, nextBirthday } from '../lib/birthday.js';
 
 const run = (iso, km) => ({ started_at: iso, sport_type: 'Run', distance_m: km * 1000 });
 const at = (iso) => Date.parse(iso);
@@ -26,4 +26,8 @@ assert.equal(g.alive, false);
 g = birthdayGoal('2000-02-29', 'age', [run('2027-02-28T01:00:00Z', 27)], at('2027-02-28T06:00:00Z'));
 assert.deepEqual([g.isDay, g.done, g.age], [true, 27, 27]);
 assert.equal(birthdayGoal(null, 'age', [], Date.now()), null);
+// The account card's countdown, any time of year.
+assert.deepEqual(nextBirthday('1995-01-14', at('2026-12-17T04:30:00Z')), { days: 28, turns: 32 });
+assert.deepEqual(nextBirthday('1995-12-17', at('2026-12-17T04:30:00Z')), { days: 0, turns: 31 }); // on the day
+assert.deepEqual(nextBirthday('1995-12-17', at('2026-12-17T20:00:00Z')), { days: 364, turns: 32 }); // 01:30 IST on the 18th: next year
 console.log('birthday: all passed');

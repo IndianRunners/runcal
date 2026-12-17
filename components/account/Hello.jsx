@@ -8,6 +8,7 @@ import { dayStreak, weekStreak, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan'
 import { myActivities } from '@/components/account/Goals';
 import { recap } from '@/lib/recap';
 import { birthdayGoal } from '@/lib/birthday';
+import { celebrate } from '@/lib/fx';
 import { goalOf } from '@/components/account/Training';
 
 const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊', WeightTraining: '🏋️', Crossfit: '🏋️', Yoga: '🧘' };
@@ -54,6 +55,13 @@ export default function Hello({ ahead }) {
   // What stands out this week, against their own past weeks (lib/recap.js).
   const best = data ? recap(acts, 'week', false, now).said[0] : null;
   const bg = birthdayGoal(bday?.birthday, bday?.bday_goal, acts, now);
+  // One confetti burst on the birthday, the first time the dashboard opens that day.
+  useEffect(() => {
+    if (!bg?.isDay) return;
+    const key = `runcal-bday-${today}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch {}
+    setTimeout(() => celebrate(), 400);
+  }, [bg?.isDay, today]);
   const line = bg?.isDay ? `Happy birthday${first ? `, ${first}` : ''}! 🎂 ${bg.done >= bg.target ? 'Goal done.' : `Today: ${bg.what}.`}`
     : days !== null && days <= 7 ? (days === 0 ? 'Race day. Go get it.' : 'Race week. Easy does it.')
     : best ? `${best}.` : todays.length ? 'You moved today. Lovely.'
@@ -87,7 +95,7 @@ export default function Hello({ ahead }) {
           </div>
         )}
         {bg && (
-          <div className="hello-tile">
+          <div className="hello-tile bday-tile">
             <span>Birthday</span>
             <b>{bg.toGo > 0 ? `🎂 ${bg.toGo} ${bg.toGo === 1 ? 'day' : 'days'}` : bg.done >= bg.target ? '🎉 Done' : `${bg.unit === 'km' ? k1(bg.done * 1000) : bg.done}`}{bg.toGo <= 0 && bg.done < bg.target ? <i> / {bg.target} {bg.unit}</i> : ''}</b>
             {bg.toGo <= 0 && bg.done < bg.target ? <span className="hello-bar"><i style={{ width: `${Math.min(100, (bg.done / bg.target) * 100)}%` }} /></span>
