@@ -155,6 +155,7 @@ function RaceGoal({ acts, conn, setConn, ahead }) {
         </dl>
       )}
       {goal && !goal.multi && <Plan acts={acts} goal={goal} ahead={ahead} />}
+      {goal && !goal.multi && <p className="road-note"><a href="/plan/" style={{ textDecoration: 'underline' }}>Your full week: strength, recovery and food</a></p>}
       {goal?.multi && <p className="road-note">{multiRace ? <>Your build to <a href={`/race/${multiRace.slug}/`}>{multiRace.name}</a>, phase by phase, is on its race page.</> : `Tap I’m going on a ${goal.d === 'tri' ? 'triathlon' : 'duathlon'} and your build to it shows on its race page.`}</p>}
       {goal && !goal.multi && <p className="road-note muted">{paces.length ? `From your ${paces.length} ${paces.length === 1 ? 'run' : 'runs'} of ${h1(goal.km / 2)} km or more in the last six weeks.` : `No runs of ${h1(goal.km / 2)} km or more in the last six weeks yet.`}{goal.s ? ' Paces on the day differ; these are only your numbers.' : ' No clock on this one: enjoy it.'}</p>}
     </section>
