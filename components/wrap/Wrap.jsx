@@ -32,6 +32,7 @@ export default function Wrap() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
   const [conn, setConn] = useState(undefined);
+  const [own, setOwn] = useState(false); // signed in, with activities on RunCal of its own
   const [name, setName] = useState('');
   const [typed, setTyped] = useState('');
   const [year, setYear] = useState(YEAR);
@@ -57,7 +58,15 @@ export default function Wrap() {
   useEffect(() => {
     if (!supabase) { setConn(null); return; }
     if (!user) { if (known) setConn(null); return; }
-    supabase.from('strava_connections').select('revoked, history_complete').maybeSingle().then(({ data }) => setConn(data && !data.revoked ? data : null));
+    supabase.from('strava_connections').select('revoked, history_complete').maybeSingle().then(({ data }) => {
+      const live = data && !data.revoked ? data : null;
+      setConn(live);
+      // No Strava does not mean no activities: a COROS account has its own, and
+      // the wrap reads both from the same place.
+      if (live) return;
+      supabase.from('runner_activities').select('started_at', { count: 'exact', head: true })
+        .then(({ count }) => setOwn((count || 0) > 0), () => {});
+    });
   }, [user, known]);
 
   const take = (all, src) => { setActs(all); setSource(src); setYear(yearsIn(all).includes(YEAR) ? YEAR : yearsIn(all)[0]); };
@@ -93,7 +102,7 @@ export default function Wrap() {
   useEffect(() => {
     try { const all = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (Array.isArray(all) && all.length && all.every((a) => typeof a?.started_at === 'string' && typeof a?.sport_type === 'string')) take(all, 'export'); } catch {}
   }, []);
-  useEffect(() => { if (conn && !acts && !busy) fromRunCal(); }, [conn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if ((conn || own) && !acts && !busy) fromRunCal(); }, [conn, own]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const Y = acts ? wrapOf(acts, year, 'all') : null; // every sport, always: the wrap is the whole year
   const deck = Y ? cards(Y, name.trim()).map((c, i, a) => ({ ...c, pos: (i + 1) / a.length, total: a.length })) : [];
@@ -188,7 +197,7 @@ export default function Wrap() {
         <h1>Your {YEAR} in motion.</h1>
         <p className="muted">Every run, ride, walk and swim as a story of cards to share. Made in your browser; nothing is uploaded.</p>
         <div className="wrap-src">
-          {conn ? (
+          {conn || own ? (
             <button className="btn primary" type="button" onClick={fromRunCal} disabled={!!busy}>Make mine from Strava on RunCal</button>
           ) : conn === null && !user ? (
             <Link className="btn primary" href="/account/">Sign in with Strava</Link>
