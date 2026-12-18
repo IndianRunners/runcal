@@ -3,15 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { fromExport, fromZip, wrapOf, cards, yearsIn, KINDS, wrapText, crewFile, readCrew, fkm, nf, zipOf } from '@/lib/wrap';
-import { Anton, Barlow_Condensed } from 'next/font/google';
+import { fromExport, fromZip, wrapOf, cards, yearsIn, wrapText, crewFile, readCrew, fkm, nf, zipOf } from '@/lib/wrap';
+import { Anton, Barlow_Condensed, Big_Shoulders, JetBrains_Mono } from 'next/font/google';
 import { wrapCard } from '@/lib/wrapcard';
 import { shareCard } from '@/lib/card';
 
 const YEAR = 2026;
 const anton = Anton({ weight: '400', subsets: ['latin'] });
 const barlow = Barlow_Condensed({ weight: ['500', '700', '800'], subsets: ['latin'] });
-const FONTS = { anton: anton.style.fontFamily, condensed: barlow.style.fontFamily };
+const shoulders = Big_Shoulders({ subsets: ['latin'], adjustFontFallback: false });
+const mono = JetBrains_Mono({ subsets: ['latin'] });
+const FONTS = { anton: anton.style.fontFamily, condensed: barlow.style.fontFamily, shoulders: shoulders.style.fontFamily, mono: mono.style.fontFamily };
 const LOOKS = [['runcal', 'RunCal', '#000', '#ff6b3d'], ['prc', 'PuneRunners', '#7A1F2B', '#F28C28'], ['riso', 'Riso', '#f2ebdd', '#0a6fb8'], ['bold', 'Bold', '#c6ff3d', '#000'], ['receipt', 'Receipt', '#f4f1ea', '#111']];
 const STEPS = [
   ['Sign in on strava.com', 'In a browser, not the app. On a phone, use the browser too.'],
@@ -32,7 +34,6 @@ export default function Wrap() {
   const [name, setName] = useState('');
   const [typed, setTyped] = useState('');
   const [year, setYear] = useState(YEAR);
-  const [kind, setKind] = useState('all');
   const [size, setSize] = useState('story');
   const [look, setLook] = useState('runcal');
   const [imgs, setImgs] = useState([]);
@@ -79,9 +80,9 @@ export default function Wrap() {
     setBusy('');
   };
 
-  const Y = acts ? wrapOf(acts, year, kind) : null;
+  const Y = acts ? wrapOf(acts, year, 'all') : null; // every sport, always: the wrap is the whole year
   const deck = Y ? cards(Y, name.trim()).map((c, i, a) => ({ ...c, pos: (i + 1) / a.length, total: a.length })) : [];
-  const key = `${year}|${kind}|${name}|${size}|${look}|${acts?.length}`;
+  const key = `${year}|${name}|${size}|${look}|${acts?.length}`;
   useEffect(() => {
     if (!Y) { setImgs([]); return; }
     setFrom(0);
@@ -131,7 +132,6 @@ export default function Wrap() {
     const url = URL.createObjectURL(file); down(url, file.name); setTimeout(URL.revokeObjectURL, 4000, url); say('Saved to your downloads.');
   };
 
-  const kinds = acts ? [['all', 'Everything'], ...KINDS.filter(([k]) => wrapOf(acts, year, k)).map(([k, l]) => [k, l])] : [];
   const addCrew = async (files) => {
     const got = [];
     for (const f of files) { try { const c = readCrew(JSON.parse(await f.text())); if (c) got.push(c); } catch {} }
@@ -205,13 +205,9 @@ export default function Wrap() {
           {busy && <p className="muted small wrap-hint" aria-live="polite">{busy}</p>}
           <div className="wrap-ctrls">
             <label className="field"><span>Name on the cards</span><input maxLength={30} value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
-            <label className="field"><span>Year</span><select value={year} onChange={(e) => { setYear(Number(e.target.value)); setKind('all'); }}>{yearsIn(acts).map((y) => <option key={y}>{y}</option>)}</select></label>
+            <label className="field"><span>Year</span><select value={year} onChange={(e) => setYear(Number(e.target.value))}>{yearsIn(acts).map((y) => <option key={y}>{y}</option>)}</select></label>
           </div>
           <div className="wrap-pick">
-            <span>Sport</span>
-            <div className="seg" role="radiogroup" aria-label="Sport">
-              {kinds.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}
-            </div>
             <span>Size</span>
             <div className="seg" role="radiogroup" aria-label="Size">
               {[['story', 'Story'], ['square', 'Insta · WhatsApp']].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={size === v} className={size === v ? 'on' : ''} onClick={() => setSize(v)}>{l}</button>)}
