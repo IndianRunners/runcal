@@ -107,6 +107,20 @@ export function SignInForm({ intro, pendingFollow }) {
   return (
     <div className="email-form">
       {intro && <p className="muted">{intro}</p>}
+      {corosOn && (
+        <>
+          <p className="muted" style={{ margin: '14px 0 6px' }}>No Strava account?</p>
+          <button type="button" className="btn block" onClick={async () => {
+            rememberPage();
+            try {
+              const res = await fetch('/coros/?action=connect&mode=signin');
+              const body = await res.json().catch(() => ({}));
+              if (!res.ok || !body.url) throw new Error(body.error || 'COROS did not answer');
+              window.location.href = body.url;
+            } catch (e) { setErr(String(e.message || e)); }
+          }}>Continue with COROS</button>
+        </>
+      )}
       <a className="btn primary block" href={go?.url || '#'} aria-disabled={!go || undefined} onClick={async (e) => {
         rememberPage();
         // Finished by the SessionProvider once Strava brings the runner back signed in.
@@ -123,20 +137,6 @@ export function SignInForm({ intro, pendingFollow }) {
         <Icon name="route" size={16} /> Continue with Strava
       </a>
       <p className="muted" style={{ margin: '6px 0 0' }}><a href="/guide/#strava">What Strava adds to RunCal</a></p>
-      {corosOn && (
-        <>
-          <p className="muted" style={{ margin: '14px 0 6px' }}>No Strava account?</p>
-          <button type="button" className="btn block" onClick={async () => {
-            rememberPage();
-            try {
-              const res = await fetch('/coros/?action=connect&mode=signin');
-              const body = await res.json().catch(() => ({}));
-              if (!res.ok || !body.url) throw new Error(body.error || 'COROS did not answer');
-              window.location.href = body.url;
-            } catch (e) { setErr(String(e.message || e)); }
-          }}>Continue with COROS</button>
-        </>
-      )}
       {fallback && <p className="muted" style={{ margin: '6px 0 0' }}>Strava app did not open? <a href={fallback}>Continue in the browser</a>.</p>}
       {err && <p className="error">{err}</p>}
     </div>

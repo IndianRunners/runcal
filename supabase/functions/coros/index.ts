@@ -105,7 +105,7 @@ async function callTool(accessToken: string, name: string, args: Record<string, 
 // keep: the date, distance, duration and pace of each activity, plus the labelId
 // that later calls use. Anything the tool does not return stays null rather than
 // being guessed.
-export function parseRecords(result: any): Array<{ label_id: string; sport_type: string | null; started_at: string | null; distance_m: number | null; moving_time_s: number | null; avg_pace_s_per_km: number | null }> {
+export function parseRecords(result: any): Array<{ label_id: string; sport_code: number | null; sport_type: string | null; name: string | null; started_at: string | null; distance_m: number | null; moving_time_s: number | null; avg_pace_s_per_km: number | null; elevation_m: number | null; avg_heart_rate: number | null }> {
   const text = String(result?.content?.map?.((c: any) => c?.text ?? '').join('\n') ?? '');
   const out: any[] = [];
   const blocks = text.split(/\n(?=\d+\.\s)/);
@@ -118,11 +118,19 @@ export function parseRecords(result: any): Array<{ label_id: string; sport_type:
     const pace = b.match(/Pace:\s*(\d+):(\d+)\s*\/km/i);
     out.push({
       label_id: id[1],
+      // COROS sends a numeric sport code. Their public docs do not publish the
+      // code list, so the code is kept as it came and sport_type stays null
+      // rather than being guessed from it.
+      sport_code: Number(id[1]),
       sport_type: null,
+      // The documented record and summary responses carry no activity name.
+      name: null,
       started_at: date ? `${date[1]}T00:00:00Z` : null,
       distance_m: dist ? Math.round(parseFloat(dist[1]) * 1000 * 10) / 10 : null,
       moving_time_s: dur ? Number(dur[1]) * 3600 + Number(dur[2]) * 60 + Number(dur[3]) : null,
       avg_pace_s_per_km: pace ? Number(pace[1]) * 60 + Number(pace[2]) : null,
+      elevation_m: null,
+      avg_heart_rate: null,
     });
   }
   return out;
@@ -182,7 +190,25 @@ async function syncOne(userId: string) {
   const end = new Date();
   const start = new Date(Date.now() - 30 * 86400000);
   const result = await callTool(access, 'querySportRecords', { startDate: ymd(start), endDate: ymd(end), limit: 200 });
-  const rows = parseRecords(result).map((r) => ({ user_id: userId, ...r }));
+  const records = parseRecords(result);
+
+  // The list call gives distance, duration, pace and a sport code; the summary
+  // call is where elevation and heart rate live. Only the newest few are asked
+  // for in full, so a long history does not cost one request per activity on
+  // every sync.
+  const newest = records.slice(0, 20);
+  for (const r of newest) {
+    try {
+      const sum = await callTool(access, 'queryActivitySummary', { labelId: r.label_id, sportType: r.sport_code });
+      const text = String(sum?.content?.map?.((c: any) => c?.text ?? '').join('\n') ?? '');
+      const elev = text.match(/Elevation[:\s]+([\d.]+)\s*m/i);
+      const hr = text.match(/Heart Rate[:\s]+([\d.]+)\s*bpm/i);
+      if (elev) r.elevation_m = Math.round(parseFloat(elev[1]));
+      if (hr) r.avg_heart_rate = Math.round(parseFloat(hr[1]));
+    } catch { /* a summary that fails leaves the row as the list had it */ }
+  }
+
+  const rows = records.map((r) => ({ user_id: userId, ...r }));
   if (rows.length) await db.from('coros_activities').upsert(rows, { onConflict: 'user_id,label_id' });
   await db.from('coros_connections').update({ last_synced_at: new Date().toISOString() }).eq('user_id', userId);
   return { pulled: rows.length };
@@ -210,6 +236,18 @@ Deno.serve(async (req) => {
       }
       const userId = mode === 'signin' ? null : await me(req);
       if (mode !== 'signin' && !userId) return json({ error: 'sign in first' }, 401);
+      // His order: COROS alone, or COROS then Strava. Never Strava then COROS.
+      // The switch decides the one case he has not answered: a runner who came in
+      // through Strava later getting a COROS watch. Off keeps his order.
+      if (userId) {
+        const { data: after } = await db.from('feature_flags').select('enabled').eq('name', 'coros_after_strava').maybeSingle();
+        if (!after?.enabled) {
+          const { data: origin } = await db.from('account_origin').select('origin').eq('user_id', userId).maybeSingle();
+          if (origin?.origin !== 'coros') {
+            return json({ error: 'COROS comes before Strava. An account started with Strava cannot add COROS.' }, 403);
+          }
+        }
+      }
       const app = await appClient(db);
       const { verifier, challenge } = await pkce();
       const state = crypto.randomUUID();
@@ -266,6 +304,7 @@ Deno.serve(async (req) => {
             userId = found?.user?.id ?? null;
           }
           if (!userId) return json({ error: `could not start an account: ${madeErr?.message ?? 'unknown'}` }, 500);
+          await db.from('account_origin').upsert({ user_id: userId, origin: 'coros' }, { onConflict: 'user_id' });
         }
       }
       if (!userId) return json({ error: 'unknown state' }, 400);
@@ -292,6 +331,31 @@ Deno.serve(async (req) => {
         return Response.redirect(`https://runcal.link/account/?coros=signed&t=${t}`, 302);
       }
       return Response.redirect('https://runcal.link/account/?coros=connected', 302);
+    }
+
+    if (action === 'delete_account') {
+      const userId = await me(req);
+      if (!userId) return json({ error: 'sign in first' }, 401);
+      // Only an account that came in through COROS may be closed here. A Strava
+      // account has its own delete path and its own data.
+      const { data: origin } = await db.from('account_origin').select('origin').eq('user_id', userId).maybeSingle();
+      if (origin?.origin !== 'coros') return json({ error: 'this account closes from its own settings' }, 400);
+      const { data: t } = await db.from('coros_tokens').select('access_token').eq('user_id', userId).maybeSingle();
+      if (t?.access_token) {
+        const app = await appClient(db);
+        await fetch(`${AUTH}/oauth2/revoke`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ token: t.access_token, client_id: app.client_id }),
+        }).catch(() => null);
+      }
+      await db.from('coros_activities').delete().eq('user_id', userId);
+      await db.from('coros_tokens').delete().eq('user_id', userId);
+      await db.from('coros_connections').delete().eq('user_id', userId);
+      await db.from('account_origin').delete().eq('user_id', userId);
+      const { error } = await db.auth.admin.deleteUser(userId);
+      if (error) return json({ error: `data deleted, account not: ${error.message}` }, 500);
+      return json({ deleted: true });
     }
 
     if (action === 'sync') {

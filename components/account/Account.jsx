@@ -85,13 +85,13 @@ export default function Account({ races, buildDay }) {
         </table>
       </section>
 
+      <ConnectCoros />
+
       <section className="card card-pad" style={{ marginBottom: 16 }}>
         <h2>Strava</h2>
         <p className="muted" style={{ margin: '4px 0 10px' }}>Your runs, next to your races. <a href="/guide/#strava">What it adds</a></p>
         <ConnectStrava />
       </section>
-
-      <ConnectCoros />
 
       {dash.heatmap !== false && <Heatmap />}
       <Goals ahead={ahead} />

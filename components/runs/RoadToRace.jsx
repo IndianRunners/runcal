@@ -228,7 +228,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
 
     const read = async () => {
       const { data } = await supabase
-        .from('strava_activities')
+        .from('runner_activities')
         .select('strava_activity_id, name, started_at, distance_m, summary_polyline')
         .in('sport_type', RUN_TYPES)
         .gte('started_at', earliest)

@@ -303,7 +303,7 @@ export function StravaRuns() {
     // The tags are his, set one activity at a time; read them from his own rows.
     const ids = (a.data || []).map((r) => r.strava_activity_id);
     if (ids.length) {
-      const { data } = await supabase.from('strava_activities').select('strava_activity_id, tags_set, photo_url').in('strava_activity_id', ids);
+      const { data } = await supabase.from('runner_activities').select('strava_activity_id, tags_set, photo_url').in('strava_activity_id', ids);
       setTags(Object.fromEntries((data || []).map((r) => [String(r.strava_activity_id), r.tags_set || []])));
       setPhotos(Object.fromEntries((data || []).filter((r) => r.photo_url).map((r) => [String(r.strava_activity_id), r.photo_url])));
     }

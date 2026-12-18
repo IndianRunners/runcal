@@ -66,7 +66,7 @@ export default function Wrap() {
     const all = [];
     // Two years, for the year-on-year card. Paged: PostgREST returns 1,000 rows at a time.
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase.from('strava_activities').select('sport_type, name, started_at, distance_m, moving_time_s, elevation_m')
+      const { data, error } = await supabase.from('runner_activities').select('sport_type, name, started_at, distance_m, moving_time_s, elevation_m')
         .gte('started_at', `${YEAR - 1}-01-01T00:00:00+05:30`).order('started_at').range(from, from + 999);
       if (error) { setBusy(''); setErr('Could not read your activities. Try again.'); return; }
       all.push(...data.map((a) => ({ ...a, distance_m: Number(a.distance_m || 0), moving_time_s: Number(a.moving_time_s || 0), elevation_m: Number(a.elevation_m || 0), gear: '' })));

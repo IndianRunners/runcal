@@ -30,7 +30,7 @@ export default function BuildTimeline({ date }) {
       const n = conn.prefs?.plan_weeks || 20;
       const race = Date.parse(`${date}T00:00:00+05:30`);
       const start = race - n * WEEK;
-      const { data } = await supabase.from('strava_activities').select('sport_type, started_at, distance_m, moving_time_s')
+      const { data } = await supabase.from('runner_activities').select('sport_type, started_at, distance_m, moving_time_s')
         .in('sport_type', [...SPORT.run, ...SPORT.ride, ...SPORT.swim]).gte('started_at', new Date(start).toISOString()).lt('started_at', new Date(race).toISOString()).limit(3000);
       if (live) setState({ n, start, acts: data || [] });
     })().catch(() => {});
