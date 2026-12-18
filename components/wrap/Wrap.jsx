@@ -126,6 +126,7 @@ export default function Wrap() {
     }
     setFrom(from + batch.length >= imgs.length ? 0 : from + batch.length);
   };
+  const shareOne = async () => { const how = await shareCard(cur.blob, `runcal-wrap-${year}-${cur.id}`, wrapText(Y, name.trim())); if (how === 'saved') say('Saved to your downloads.'); };
   const allLabel = !ready ? 'Drawing…' : from > 0 ? `Share the other ${deck.length - from}` : cap < deck.length ? `Share 1–${cap}` : `Share all ${deck.length}`;
   const shareFile = async (file) => {
     try { if (canShare([file])) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
@@ -196,9 +197,14 @@ export default function Wrap() {
             ))}
           </div>
           <div className="btn-row wrap-acts">
-            <button className="btn primary" type="button" disabled={!cur} onClick={async () => { const how = await shareCard(cur.blob, `runcal-wrap-${year}-${cur.id}`, wrapText(Y, name.trim())); if (how === 'saved') say('Saved to your downloads.'); }}>Share this card</button>
+            <button className="btn primary" type="button" disabled={!cur} onClick={shareOne}>Share this card</button>
             {sheet && <button className="btn" type="button" disabled={!ready} onClick={shareAll}>{allLabel}</button>}
             <button className="btn" type="button" disabled={!ready} onClick={saveZip}>Download ZIP</button>
+          </div>
+          {/* On a phone the two share actions take the bottom bar, as a race page does. */}
+          <div className="mobile-bar">
+            <button className="btn primary" type="button" disabled={!cur} onClick={shareOne}>Share this card</button>
+            {sheet ? <button className="btn" type="button" disabled={!ready} onClick={shareAll}>{allLabel}</button> : <button className="btn" type="button" disabled={!ready} onClick={saveZip}>Download ZIP</button>}
           </div>
           {sheet && <p className="muted small wrap-hint">Share opens your device’s own sheet: Save Image for Photos, Save to Files for Files.</p>}
           <p className="recap-copy"><button className="linkish" type="button" disabled={!cur} onClick={() => save(cur)}>Save this card</button> · <button className="linkish" type="button" onClick={async () => { try { await navigator.clipboard.writeText(wrapText(Y, name.trim())); say('Copied.'); } catch { say('Could not copy.'); } }}>Copy text</button></p>
