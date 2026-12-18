@@ -1,6 +1,9 @@
 'use client';
 // COROS on RunCal: the connect and disconnect for a runner's own COROS account.
 // Hidden unless the coros flag is on, so nothing here shows before it is proven.
+// Also hidden where a connect would be refused: an account that came in through
+// Strava may not add COROS after the fact, unless that is switched on. A button
+// that only ever answers 403 is worse than no button.
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
@@ -19,6 +22,7 @@ async function call(action) {
 export default function ConnectCoros() {
   const { say } = useSession();
   const [on, setOn] = useState(false);
+  const [can, setCan] = useState(false);
   const [conn, setConn] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -26,13 +30,21 @@ export default function ConnectCoros() {
     const { data: flag } = await supabase.from('feature_flags').select('enabled').eq('name', 'coros').maybeSingle();
     setOn(Boolean(flag?.enabled));
     if (!flag?.enabled) return;
-    const { data } = await supabase.from('coros_connections').select('coros_name, connected_at, last_synced_at').maybeSingle();
+    const [{ data }, { data: after }, { data: origin }] = await Promise.all([
+      supabase.from('coros_connections').select('coros_name, connected_at, last_synced_at').maybeSingle(),
+      supabase.from('feature_flags').select('enabled').eq('name', 'coros_after_strava').maybeSingle(),
+      supabase.from('account_origin').select('origin').maybeSingle(),
+    ]);
     setConn(data ?? null);
+    // Already connected: disconnect always works. Otherwise the order decides.
+    // No origin row means the account came in some other way, and the order is
+    // written for Strava accounts, so it is treated as one.
+    setCan(Boolean(data) || origin?.origin === 'coros' || Boolean(after?.enabled));
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  if (!on) return null;
+  if (!on || !can) return null;
 
   return (
     <section className="card card-pad" style={{ marginBottom: 16 }}>
