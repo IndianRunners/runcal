@@ -14,6 +14,7 @@ const barlow = Barlow_Condensed({ weight: ['500', '700', '800'], subsets: ['lati
 const shoulders = Big_Shoulders({ subsets: ['latin'], adjustFontFallback: false });
 const mono = JetBrains_Mono({ subsets: ['latin'] });
 const FONTS = { anton: anton.style.fontFamily, condensed: barlow.style.fontFamily, shoulders: shoulders.style.fontFamily, mono: mono.style.fontFamily };
+const KEEP = 'runcal:wrap-export';
 const LOOKS = [['runcal', 'RunCal', '#000', '#ff6b3d'], ['prc', 'PuneRunners', '#7A1F2B', '#F28C28'], ['riso', 'Riso', '#f2ebdd', '#0a6fb8'], ['bold', 'Bold', '#c6ff3d', '#000'], ['receipt', 'Receipt', '#f4f1ea', '#111']];
 const STEPS = [
   ['Sign in on strava.com', 'In a browser, not the app. On a phone, use the browser too.'],
@@ -25,7 +26,7 @@ const STEPS = [
 ];
 
 export default function Wrap() {
-  const { user, profile } = useSession();
+  const { user, profile, ready: known } = useSession();
   const [acts, setActs] = useState(null);
   const [source, setSource] = useState('');
   const [err, setErr] = useState('');
@@ -43,17 +44,21 @@ export default function Wrap() {
   const reel = useRef(null), recap = useRef(null);
   const [from, setFrom] = useState(0);
   const [cap, setCap] = useState(99);
-  // A new wrap: bring the cards into view.
-  useEffect(() => { if (source) recap.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [source]);
+  // A new wrap: bring the cards into view, once the sign-in button above has settled and nothing will move them.
+  const settled = conn !== undefined;
+  useEffect(() => { if (source && settled) recap.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [source, settled]);
 
   useEffect(() => { const n = (profile?.display_name || '').trim().split(/\s+/)[0] || ''; setName(n); setTyped(n); }, [profile]);
   // The cards are redrawn once typing pauses, not on every key.
   useEffect(() => { const t = setTimeout(() => setName(typed), 350); return () => clearTimeout(t); }, [typed]);
+  // Nothing is offered until the saved sign-in has been read: a runner who is signed in is never asked to sign in.
   useEffect(() => {
-    if (!supabase || !user) { setConn(null); return; }
+    if (!supabase) { setConn(null); return; }
+    if (!user) { if (known) setConn(null); return; }
     supabase.from('strava_connections').select('revoked, history_complete').maybeSingle().then(({ data }) => setConn(data && !data.revoked ? data : null));
-  }, [user]);
+  }, [user, known]);
 
+  const take = (all, src) => { setActs(all); setSource(src); setYear(yearsIn(all).includes(YEAR) ? YEAR : yearsIn(all)[0]); };
   const fromRunCal = async () => {
     setBusy('Reading your activities…'); setErr('');
     const all = [];
@@ -67,7 +72,7 @@ export default function Wrap() {
     }
     setBusy('');
     if (!all.length) { setErr('No activities on RunCal yet. Drop your Strava export instead.'); return; }
-    setActs(all); setSource('runcal'); setYear(yearsIn(all).includes(YEAR) ? YEAR : yearsIn(all)[0]);
+    take(all, 'runcal');
   };
   const fromFile = async (file) => {
     if (!file) return;
@@ -75,10 +80,18 @@ export default function Wrap() {
     try {
       const text = /\.zip$/i.test(file.name) || file.type.includes('zip') ? await fromZip(file) : await file.text();
       const all = fromExport(text);
-      setActs(all); setSource('export'); setYear(yearsIn(all).includes(YEAR) ? YEAR : yearsIn(all)[0]);
+      take(all, 'export');
+      // Kept in this browser, and only here, so the file is dropped once. Too big to keep: it is just not kept.
+      try { localStorage.setItem(KEEP, JSON.stringify(all)); } catch {}
     } catch (e) { setErr(e.message || 'Could not read that file.'); }
     setBusy('');
   };
+  const forget = () => { try { localStorage.removeItem(KEEP); } catch {} setActs(null); setSource(''); };
+  // A returning runner gets their wrap without asking: the export kept here, or else their Strava on RunCal.
+  useEffect(() => {
+    try { const all = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (Array.isArray(all) && all.length && all.every((a) => typeof a?.started_at === 'string' && typeof a?.sport_type === 'string')) take(all, 'export'); } catch {}
+  }, []);
+  useEffect(() => { if (conn && !acts && !busy) fromRunCal(); }, [conn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const Y = acts ? wrapOf(acts, year, 'all') : null; // every sport, always: the wrap is the whole year
   const deck = Y ? cards(Y, name.trim()).map((c, i, a) => ({ ...c, pos: (i + 1) / a.length, total: a.length })) : [];
@@ -219,7 +232,7 @@ export default function Wrap() {
               {[['story', 'Story'], ['square', 'Insta · WhatsApp']].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={size === v} className={size === v ? 'on' : ''} onClick={() => setSize(v)}>{l}</button>)}
             </div>
           </div>
-          <p className="muted small">{source === 'export' ? 'From your Strava export.' : 'From your activities on RunCal.'} {nf(Y.n)} activities in {year}.</p>
+          <p className="muted small">{source === 'export' ? 'From your Strava export, kept in this browser only.' : 'From your activities on RunCal.'} {nf(Y.n)} activities in {year}.{source === 'export' && <> <button className="linkish" type="button" onClick={forget}>Remove it</button></>}</p>
         </section>
       )}
 

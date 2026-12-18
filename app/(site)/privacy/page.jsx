@@ -38,11 +38,12 @@ export default function Privacy() {
           Nothing about you is sent to RunCal. The pages are plain files served from a content delivery
           network, so there is no account, no cookie and no script watching what you read.
         </p>
-        <p>Three small things stay in your own browser, and only there:</p>
+        <p>Four things stay in your own browser, and only there:</p>
         <ul>
           <li>the city you last picked</li>
           <li>your pace setting on a race page</li>
           <li>a draft of a run you started typing</li>
+          <li>the activity list from a Strava export you dropped on the Wrap page, until you remove it there</li>
         </ul>
         <p>Clear your browser storage and they are gone. RunCal does not read them back on a server.</p>
         <p>Two other requests leave your browser while you browse:</p>
