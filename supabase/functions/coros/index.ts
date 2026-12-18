@@ -185,8 +185,8 @@ Deno.serve(async (req) => {
   const db = admin();
 
   // Off until proven: the flag is checked before anything else happens.
-  const { data: flag } = await db.from('feature_flags').select('on').eq('name', 'coros').maybeSingle();
-  if (!flag?.on) return json({ error: 'COROS is not switched on yet' }, 404);
+  const { data: flag } = await db.from('feature_flags').select('enabled').eq('name', 'coros').maybeSingle();
+  if (!flag?.enabled) return json({ error: 'COROS is not switched on yet' }, 404);
 
   try {
     if (action === 'connect') {

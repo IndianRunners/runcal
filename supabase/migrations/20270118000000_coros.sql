@@ -79,7 +79,7 @@ revoke all on public.coros_oauth_states from anon, authenticated;
 -- Off until it is proven. One row, read by the app and by the function.
 create table if not exists public.feature_flags (
   name text primary key,
-  on boolean not null default false,
+  enabled boolean not null default false,
   note text,
   updated_at timestamptz not null default now()
 );
@@ -88,7 +88,7 @@ revoke all on public.feature_flags from anon;
 grant select on public.feature_flags to authenticated, service_role;
 create policy feature_flags_read on public.feature_flags for select to authenticated using (true);
 
-insert into public.feature_flags (name, on, note)
+insert into public.feature_flags (name, enabled, note)
 values ('coros', false, 'COROS connect stays hidden until the round trip and a real sync are proven')
 on conflict (name) do nothing;
 
