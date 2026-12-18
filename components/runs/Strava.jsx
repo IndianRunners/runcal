@@ -2,7 +2,7 @@
 // Strava on RunCal: the round trip that signs a runner up or connects their
 // account, and the runner's own recent runs. A runner's Strava data is shown to
 // that runner only, which is what Strava's API agreement allows.
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { supabase, saveConn } from '@/lib/supabase';
 import { useSession, takePage } from '@/components/account/Session';
 import { medDate, istDay } from '@/lib/dates';
@@ -198,6 +198,7 @@ export function ConnectStrava() {
   const { user, say, profile } = useSession();
   const [conn, setConn] = useState(undefined);
   const [busy, setBusy] = useState(false);
+  const lines = useRef(null);
 
   const load = useCallback(() => {
     if (!supabase || !user) { setConn(null); return; }
@@ -217,6 +218,11 @@ export function ConnectStrava() {
     // Their switch, not ours. Off until the runner turns it on, and it stays
     // off until they say otherwise.
     const setBlock = async (on) => {
+      // All off is one step further than on: a confirm, and Cancel opens the per-line list instead.
+      if (!on && !window.confirm('Stop all of RunCal’s lines on your new activities?\n\nTo drop only some, press Cancel and untick them under Choose which lines.')) {
+        if (lines.current) lines.current.open = true;
+        return;
+      }
       setBusy(true);
       try {
         const at = on ? new Date().toISOString() : null;
@@ -253,21 +259,20 @@ export function ConnectStrava() {
         <div style={{ flexBasis: '100%', marginTop: 12 }}>
           {/* The switch itself, in the open. Off until the runner turns it on: we
               do not write into anyone's Strava activity because they connected. */}
-          <label className="check">
+          <label className="check small">
             <input type="checkbox" checked={Boolean(conn.description_opt_in)} disabled={busy}
               onChange={(e) => setBlock(e.target.checked)} />
-            <span><b>Add RunCal’s lines to my Strava activities</b></span>
+            <span>Add RunCal’s lines to my Strava activities</span>
           </label>
-          <p className="muted" style={{ margin: '6px 0 0', maxWidth: 560 }}>
+          <p className="muted small" style={{ margin: '4px 0 0', maxWidth: 560 }}>
             {conn.description_opt_in
               ? 'A few short lines at the top of each new activity: your month so far, your streak, a goal, the days to your next race. Your own words are never changed.'
               : 'Off. Nothing is added to your Strava activities until you tick this. RunCal still reads your runs.'}
           </p>
           {conn.description_opt_in && (
-            <details className="more-opts" style={{ marginTop: 8 }}>
+            <details className="more-opts" style={{ marginTop: 8 }} ref={lines}>
               <summary>Choose which lines</summary>
               <WriteSwitches conn={conn} setConn={setConn} />
-              <button type="button" className="linkish" disabled={busy} onClick={() => setBlock(false)}>Stop adding anything</button>
             </details>
           )}
         </div>

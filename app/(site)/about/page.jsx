@@ -46,7 +46,7 @@ const PARTS = [
   { id: 'lines', title: 'What RunCal adds to your Strava activities', body: [
     'RunCal can add a few short lines under each new activity: your month so far, your streak, progress on your goal, the days to your next race, and sometimes a short quote. It is off until you turn it on, with the switch on your account page. Your own words are never changed.',
     'Moments get named: first half marathon, first 100K ride, first 1.9K swim, race day, a group run, your longest run in a while. A race-day run is named after the race and marked a race on Strava. With “Names from the day” on, a plain “Morning Run” becomes something like “Sunday dawn 10K”.',
-    'The switch sits on your account page, under Strava, in the open: “Add RunCal’s lines to my Strava activities”. Once it is on, each line has its own switch under “Choose which lines”, and “Stop adding anything” turns them all off.',
+    'The switch sits on your account page, under Strava, in the open: “Add RunCal’s lines to my Strava activities”. Once it is on, each line has its own switch under “Choose which lines”. Unticking the switch itself turns them all off, after you confirm.',
   ] },
   { id: 'dashboard', title: 'Your dashboard', body: [
     'The account page opens with a hello and four tiles: what you did today, your streak in days and weeks, this week’s kilometres against your plan or goal, and the days to your next race.',
