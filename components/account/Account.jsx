@@ -7,6 +7,7 @@ import { useToday } from '@/components/calendar/RegBadge';
 import { SignInForm } from '@/components/account/SignIn';
 import FollowButton from '@/components/calendar/FollowButton';
 import { ConnectStrava } from '@/components/runs/Strava';
+import ConnectCoros from '@/components/runs/Coros';
 import Goals from '@/components/account/Goals';
 import Hello from '@/components/account/Hello';
 import Recap from '@/components/account/Recap';
@@ -89,6 +90,8 @@ export default function Account({ races, buildDay }) {
         <p className="muted" style={{ margin: '4px 0 10px' }}>Your runs, next to your races. <a href="/guide/#strava">What it adds</a></p>
         <ConnectStrava />
       </section>
+
+      <ConnectCoros />
 
       {dash.heatmap !== false && <Heatmap />}
       <Goals ahead={ahead} />
