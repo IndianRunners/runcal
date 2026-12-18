@@ -77,7 +77,7 @@ export default function Recap() {
           <button className="btn dark" type="button" onClick={() => to('x')} disabled={!img}>Post on X</button>
           <button className="btn" type="button" onClick={share} disabled={!img}>Share</button>
         </div>
-        <p className="recap-copy"><button className="linkish" type="button" onClick={() => copy('whatsapp')}>Copy text</button> · <button className="linkish" type="button" onClick={() => copy('markdown')}>Copy Markdown</button></p>
+        <p className="recap-copy"><button className="linkish" type="button" onClick={() => copy('whatsapp')}>Copy text</button> · <button className="linkish" type="button" onClick={() => copy('markdown')}>Copy Markdown</button> · <a href="/stravawrap2026/">Your 2026 wrap →</a></p>
       </> : <p className="muted" style={{ marginTop: 12 }}>Nothing on Strava for {last ? 'last' : 'this'} {unit} yet.</p>}
     </section>
   );

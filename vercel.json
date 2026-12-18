@@ -23,6 +23,26 @@
       "source": "/results/",
       "destination": "/",
       "permanent": true
+    },
+    {
+      "source": "/Stravawrap2026",
+      "destination": "/stravawrap2026/",
+      "permanent": true
+    },
+    {
+      "source": "/Stravawrap2026/",
+      "destination": "/stravawrap2026/",
+      "permanent": true
+    },
+    {
+      "source": "/StravaWrap2026",
+      "destination": "/stravawrap2026/",
+      "permanent": true
+    },
+    {
+      "source": "/StravaWrap2026/",
+      "destination": "/stravawrap2026/",
+      "permanent": true
     }
   ],
   "rewrites": [
