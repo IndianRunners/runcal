@@ -47,8 +47,10 @@ const b = await user('b');
 // Profiles
 await a.c.from('profiles').insert({ user_id: a.id, display_name: 'Runner A', city: 'Pune', visibility: 'private' });
 await b.c.from('profiles').insert({ user_id: b.id, display_name: 'Runner B', city: 'Mumbai', visibility: 'public' });
-const { data: seenByAnon } = await anon.from('profiles').select('display_name');
-ok(seenByAnon.length === 1 && seenByAnon[0].display_name === 'Runner B', 'anon sees only public profiles');
+const { data: seenByAnon, error: anonProfErr } = await anon.from('profiles').select('display_name');
+ok(anonProfErr && !seenByAnon, 'anon cannot list profiles');
+const { data: seenByA } = await a.c.from('profiles').select('display_name').neq('user_id', a.id);
+ok(seenByA.length === 1 && seenByA[0].display_name === 'Runner B', 'signed in sees only public profiles of others');
 const { data: ownA } = await a.c.from('profiles').select('display_name').eq('user_id', a.id);
 ok(ownA.length === 1, 'a private profile is readable by its owner');
 const { error: forge } = await b.c.from('profiles').update({ city: 'Delhi' }).eq('user_id', a.id).select();
