@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { fromExport, fromZip, wrapOf, cards, yearsIn, wrapText, crewFile, readCrew, fkm, nf, zipOf } from '@/lib/wrap';
 import { Anton, Barlow_Condensed, Big_Shoulders, JetBrains_Mono } from 'next/font/google';
-import { wrapCard } from '@/lib/wrapcard';
+import { wrapCard, wrapVideo } from '@/lib/wrapcard';
 import { shareCard } from '@/lib/card';
 
 const YEAR = 2026;
@@ -44,6 +44,8 @@ export default function Wrap() {
   const reel = useRef(null), recap = useRef(null);
   const [from, setFrom] = useState(0);
   const [cap, setCap] = useState(99);
+  const [clip, setClip] = useState(null);
+  const [recAt, setRecAt] = useState(0); // the card being recorded, from 1; 0 when idle
   // A new wrap: bring the cards into view, once the sign-in button above has settled and nothing will move them.
   const settled = conn !== undefined;
   useEffect(() => { if (source && settled) recap.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [source, settled]);
@@ -139,6 +141,20 @@ export default function Wrap() {
     }
     setFrom(from + batch.length >= imgs.length ? 0 : from + batch.length);
   };
+  // The cards as one quick video. Recording outlasts the tap that began it, so the share sheet waits for a second tap.
+  const canFilm = typeof window !== 'undefined' && !!window.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream;
+  const film = fresh(clip);
+  const makeVideo = async () => {
+    if (film) return shareFile(film.file);
+    setRecAt(1); setBusy('Keep this page open while it records.');
+    try {
+      const blob = await wrapVideo(imgs.map((m) => m.blob), size, (i) => setRecAt(i + 1));
+      const file = new File([blob], `runcal-wrap-${year}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: blob.type });
+      setClip({ file, key });
+      if (canShare([file])) say('Video ready. Tap Share video.'); else await shareFile(file);
+    } catch (e) { say(e.message || 'Could not make the video.'); }
+    setRecAt(0);
+  };
   const shareOne = async () => { const how = await shareCard(cur.blob, `runcal-wrap-${year}-${cur.id}`, wrapText(Y, name.trim())); if (how === 'saved') say('Saved to your downloads.'); };
   const allLabel = !ready ? 'Drawing…' : from > 0 ? `Share the other ${deck.length - from}` : cap < deck.length ? `Share 1–${cap}` : `Share all ${deck.length}`;
   const shareFile = async (file) => {
@@ -213,6 +229,7 @@ export default function Wrap() {
             <button className="btn primary" type="button" disabled={!cur} onClick={shareOne}>Share this card</button>
             {sheet && <button className="btn" type="button" disabled={!ready} onClick={shareAll}>{allLabel}</button>}
             <button className="btn" type="button" disabled={!ready} onClick={saveZip}>Download ZIP</button>
+            {canFilm && <button className="btn" type="button" disabled={!ready || recAt > 0} onClick={makeVideo}>{recAt ? `Recording ${recAt}/${deck.length}…` : film ? (canShare([film.file]) ? 'Share video' : 'Save video') : 'Make a video'}</button>}
           </div>
           {/* On a phone the two share actions sit in a bar just above the tabs. */}
           <div className="mobile-bar wrap-share">
