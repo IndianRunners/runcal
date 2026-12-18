@@ -540,6 +540,8 @@ async function recordEvent(body: any): Promise<void> {
     } else if (body?.object_type === 'activity' && body?.aspect_type === 'delete' && activityId && ownerId) {
       await forgetActivity(ownerId, activityId);
       decision = 'deleted our record of that activity';
+    } else if (body?.object_type === 'activity' && body?.aspect_type === 'update' && activityId && ownerId) {
+      decision = await refreshActivity(ownerId, activityId);
     } else if (body?.object_type === 'athlete' && String(body?.updates?.authorized) === 'false' && ownerId) {
       // The event alone is not proof. Strava is asked, and only its own refusal
       // of the runner's token clears his rows.
@@ -599,6 +601,38 @@ async function forgetActivity(athleteId: number, activityId: number): Promise<vo
     }
     await db.from('strava_activities').delete().eq('user_id', conn.user_id).eq('strava_activity_id', activityId);
   } catch { /* a webhook must never throw back at Strava */ }
+}
+
+// Strava says an activity changed. Read it again, store what it says now, and
+// re-write our block in its description. An update can also mean the runner has
+// hidden the activity from apps, which reads as a 404: that is handled the same
+// way as a delete, because nothing of theirs should stay here once it is hidden.
+async function refreshActivity(athleteId: number, activityId: number): Promise<string> {
+  try {
+    const db = admin();
+    const { data: conn } = await db.from('strava_connections')
+      .select('user_id, revoked, description_opt_in').eq('athlete_id', athleteId).maybeSingle();
+    if (!conn || conn.revoked) return 'no connection for that athlete';
+    const access = await accessFor(conn.user_id);
+    if (!access) return 'no tokens';
+    const got = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), {
+      headers: { authorization: `Bearer ${access}` },
+    });
+    if (got.status === 404 || got.status === 403) {
+      await forgetActivity(athleteId, activityId);
+      return 'not visible to apps any more: forgot it';
+    }
+    if (!got.ok) return `strava said ${got.status} on the activity read`;
+    const act: any = await got.json();
+    if (!act?.id) return 'no activity';
+    if (act?.athlete?.id && Number(act.athlete.id) !== Number(athleteId)) return 'activity belongs to another athlete';
+    // The row is refreshed whether or not the description block is on.
+    await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
+    if (!conn.description_opt_in) return 'row refreshed; description block is off';
+    return 'row refreshed; ' + (await stampActivity(athleteId, activityId));
+  } catch (err) {
+    return `threw: ${String(err).slice(0, 120)}`;
+  }
 }
 
 
