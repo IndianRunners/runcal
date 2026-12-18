@@ -47,6 +47,8 @@ export default function Wrap() {
   const [cap, setCap] = useState(99);
   const [clip, setClip] = useState(null);
   const [recAt, setRecAt] = useState(0); // the card being recorded, from 1; 0 when idle
+  const [song, setSong] = useState(null);
+  const [playing, setPlaying] = useState(false);
   // A new wrap: bring the cards into view, once the sign-in button above has settled and nothing will move them.
   const settled = conn !== undefined;
   useEffect(() => { if (source && settled) recap.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [source, settled]);
@@ -152,17 +154,30 @@ export default function Wrap() {
   };
   // The cards as one quick video. Recording outlasts the tap that began it, so the share sheet waits for a second tap.
   const canFilm = typeof window !== 'undefined' && !!window.MediaRecorder && !!HTMLCanvasElement.prototype.captureStream;
-  const film = fresh(clip);
+  const film = clip?.key === `${key}|${song?.name || ''}` ? clip : null;
   const makeVideo = async () => {
     if (film) return shareFile(film.file);
+    // Made in the tap itself: a browser lets sound start only from one.
+    const ctx = song ? new (window.AudioContext || window.webkitAudioContext)() : null;
     setRecAt(1); setBusy('Keep this page open while it records.');
     try {
-      const blob = await wrapVideo(imgs.map((m) => m.blob), size, (i) => setRecAt(i + 1));
+      const blob = await wrapVideo(imgs.map((m) => m.blob), size, (i) => setRecAt(i + 1), song && { ctx, file: song });
       const file = new File([blob], `runcal-wrap-${year}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, { type: blob.type });
-      setClip({ file, key });
+      setClip({ file, key: `${key}|${song?.name || ''}` });
       if (canShare([file])) say('Video ready. Tap Share video.'); else await shareFile(file);
     } catch (e) { say(e.message || 'Could not make the video.'); }
-    setRecAt(0);
+    ctx?.close(); setRecAt(0);
+  };
+  // Play: the story moves on by itself, card after card, and stops at the last.
+  useEffect(() => {
+    if (!playing) return;
+    if (at >= deck.length - 1) { setPlaying(false); return; }
+    const t = setTimeout(() => go(at + 1), 2200);
+    return () => clearTimeout(t);
+  }, [playing, at, deck.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const play = () => {
+    if (!playing && at >= deck.length - 1) { reel.current.scrollLeft = 0; setAt(0); }
+    setPlaying(!playing);
   };
   const shareOne = async () => { const how = await shareCard(cur.blob, `runcal-wrap-${year}-${cur.id}`, wrapText(Y, name.trim())); if (how === 'saved') say('Saved to your downloads.'); };
   const allLabel = !ready ? 'Drawing…' : from > 0 ? `Share the other ${deck.length - from}` : cap < deck.length ? `Share 1–${cap}` : `Share all ${deck.length}`;
@@ -217,7 +232,10 @@ export default function Wrap() {
 
       {Y && (
         <section className="card card-pad wrap-recap" aria-label="Your wrap" ref={recap}>
-          <div className="wrap-dots" aria-hidden="true">{deck.map((c, i) => <i key={c.id} className={i <= at ? 'on' : ''} />)}</div>
+          <div className="wrap-top">
+            <button className="wrap-play" type="button" aria-label={playing ? 'Pause the story' : 'Play the story'} aria-pressed={playing} onClick={play}>{playing ? '❚❚' : '▶'}</button>
+            <div className="wrap-dots" aria-hidden="true">{deck.map((c, i) => <i key={c.id} className={i <= at ? 'on' : ''} />)}</div>
+          </div>
           <div className={`wrap-stage wrap-stage-${size}`}>
             <button className="wrap-nav l" type="button" aria-label="Previous card" onClick={() => go(Math.max(0, at - 1))}>‹</button>
             {/* Tap the right half for the next card and the left for the one before, like a story. */}
@@ -247,6 +265,9 @@ export default function Wrap() {
           </div>
           {sheet && <p className="muted small wrap-hint">Share opens your device’s own sheet: Save Image for Photos, Save to Files for Files.</p>}
           <p className="recap-copy"><button className="linkish" type="button" disabled={!cur} onClick={() => save(cur)}>Save this card</button> · <button className="linkish" type="button" onClick={async () => { try { await navigator.clipboard.writeText(wrapText(Y, name.trim())); say('Copied.'); } catch { say('Could not copy.'); } }}>Copy text</button></p>
+          {canFilm && <p className="recap-copy">{song
+            ? <>Song in the video: {song.name} · <button className="linkish" type="button" onClick={() => setSong(null)}>Remove</button></>
+            : <label className="linkish">Add a song to the video<input type="file" accept="audio/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setSong(f); e.target.value = ''; }} /></label>}</p>}
           {busy && <p className="muted small wrap-hint" aria-live="polite">{busy}</p>}
           <div className="wrap-ctrls">
             <label className="field"><span>Name on the cards</span><input maxLength={30} value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
