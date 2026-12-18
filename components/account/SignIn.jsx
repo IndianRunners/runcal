@@ -82,6 +82,7 @@ export function Sheet({ open, onClose, title, children }) {
 export function SignInForm({ intro, pendingFollow }) {
   const { enabled } = useSession();
   const [corosOn, setCorosOn] = useState(false);
+  const [garminOn, setGarminOn] = useState(false);
   const [go, setGo] = useState(null); // { url, web, mobile, at }
   const [fallback, setFallback] = useState(null);
   const [err, setErr] = useState('');
@@ -102,6 +103,8 @@ export function SignInForm({ intro, pendingFollow }) {
     // this: one boolean from a function that answers nothing else.
     supabase.rpc('coros_signin_open')
       .then(({ data }) => { if (live) setCorosOn(data === true); }, () => {});
+    supabase.rpc('garmin_signin_open')
+      .then(({ data }) => { if (live) setGarminOn(data === true); }, () => {});
     return () => { live = false; };
   }, []);
 
@@ -121,6 +124,20 @@ export function SignInForm({ intro, pendingFollow }) {
               window.location.href = body.url;
             } catch (e) { setErr(String(e.message || e)); }
           }}>Continue with COROS</button>
+        </>
+      )}
+      {garminOn && (
+        <>
+          {!corosOn && <p className="muted" style={{ margin: '14px 0 6px' }}>No Strava account?</p>}
+          <button type="button" className="btn block" onClick={async () => {
+            rememberPage();
+            try {
+              const res = await fetch('/garmin/?action=connect&mode=signin');
+              const body = await res.json().catch(() => ({}));
+              if (!res.ok || !body.url) throw new Error(body.error || 'Garmin did not answer');
+              window.location.href = body.url;
+            } catch (e) { setErr(String(e.message || e)); }
+          }}>Continue with Garmin</button>
         </>
       )}
       <a className="btn primary block" href={go?.url || '#'} aria-disabled={!go || undefined} onClick={async (e) => {

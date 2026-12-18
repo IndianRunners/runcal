@@ -8,6 +8,7 @@ import { SignInForm } from '@/components/account/SignIn';
 import FollowButton from '@/components/calendar/FollowButton';
 import { ConnectStrava } from '@/components/runs/Strava';
 import ConnectCoros from '@/components/runs/Coros';
+import ConnectGarmin from '@/components/runs/Garmin';
 import Goals from '@/components/account/Goals';
 import Hello from '@/components/account/Hello';
 import Recap from '@/components/account/Recap';
@@ -86,6 +87,7 @@ export default function Account({ races, buildDay }) {
       </section>
 
       <ConnectCoros />
+      <ConnectGarmin />
 
       <section className="card card-pad" style={{ marginBottom: 16 }}>
         <h2>Strava</h2>

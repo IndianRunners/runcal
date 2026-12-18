@@ -79,6 +79,14 @@
       "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/coros"
     },
     {
+      "source": "/garmin/",
+      "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/garmin"
+    },
+    {
+      "source": "/garmin",
+      "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/garmin"
+    },
+    {
       "source": "/feed/:token/",
       "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/rest/v1/rpc/run_feed?token=:token&apikey=sb_publishable__vGt15hSXmIKOs54idVsIg_QIDmp8XD"
     },

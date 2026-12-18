@@ -25,6 +25,8 @@ const config = {
     // The account page and the sign-in sheet both call /coros/ on this site.
     { source: '/coros/', destination: `${SUPABASE}/functions/v1/coros` },
     { source: '/coros', destination: `${SUPABASE}/functions/v1/coros` },
+    { source: '/garmin/', destination: `${SUPABASE}/functions/v1/garmin` },
+    { source: '/garmin', destination: `${SUPABASE}/functions/v1/garmin` },
     { source: '/feed/:token/', destination: `${SUPABASE}/rest/v1/rpc/run_feed?token=:token&apikey=${ANON}` },
     { source: '/@:handle', destination: '/runner/' },
     { source: '/@:handle/', destination: '/runner/' },
