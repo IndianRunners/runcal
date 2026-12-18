@@ -3,16 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { fromExport, fromZip, wrapOf, cards, yearsIn, KINDS, wrapText, crewFile, readCrew, fkm, nf } from '@/lib/wrap';
+import { fromExport, fromZip, wrapOf, cards, yearsIn, KINDS, wrapText, crewFile, readCrew, fkm, nf, zipOf } from '@/lib/wrap';
 import { Anton, Barlow_Condensed } from 'next/font/google';
 import { wrapCard } from '@/lib/wrapcard';
-import { wrapCardPRC } from '@/lib/wrapcard-prc';
 import { shareCard } from '@/lib/card';
 
 const YEAR = 2026;
 const anton = Anton({ weight: '400', subsets: ['latin'] });
 const barlow = Barlow_Condensed({ weight: ['500', '700', '800'], subsets: ['latin'] });
-const LOOKS = [['runcal', 'RunCal'], ['prc', 'PuneRunners'], ['riso', 'Riso'], ['bold', 'Bold'], ['receipt', 'Receipt']];
+const FONTS = { anton: anton.style.fontFamily, condensed: barlow.style.fontFamily };
+const LOOKS = [['runcal', 'RunCal', '#000', '#ff6b3d'], ['prc', 'PuneRunners', '#7A1F2B', '#F28C28'], ['riso', 'Riso', '#f2ebdd', '#0a6fb8'], ['bold', 'Bold', '#c6ff3d', '#000'], ['receipt', 'Receipt', '#f4f1ea', '#111']];
 const STEPS = [
   ['Sign in on strava.com', 'In a browser, not the app. On a phone, use the browser too.'],
   ['Settings → My Account', 'Tap your profile picture, then Settings, then My Account.'],
@@ -30,6 +30,7 @@ export default function Wrap() {
   const [busy, setBusy] = useState('');
   const [conn, setConn] = useState(undefined);
   const [name, setName] = useState('');
+  const [typed, setTyped] = useState('');
   const [year, setYear] = useState(YEAR);
   const [kind, setKind] = useState('all');
   const [size, setSize] = useState('story');
@@ -38,9 +39,15 @@ export default function Wrap() {
   const [at, setAt] = useState(0);
   const [crew, setCrew] = useState([]);
   const [metric, setMetric] = useState('km');
-  const reel = useRef(null);
+  const reel = useRef(null), recap = useRef(null);
+  const [from, setFrom] = useState(0);
+  const [cap, setCap] = useState(99);
+  // A new wrap: bring the cards into view.
+  useEffect(() => { if (source) recap.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [source]);
 
-  useEffect(() => { setName((profile?.display_name || '').trim().split(/\s+/)[0] || ''); }, [profile]);
+  useEffect(() => { const n = (profile?.display_name || '').trim().split(/\s+/)[0] || ''; setName(n); setTyped(n); }, [profile]);
+  // The cards are redrawn once typing pauses, not on every key.
+  useEffect(() => { const t = setTimeout(() => setName(typed), 350); return () => clearTimeout(t); }, [typed]);
   useEffect(() => {
     if (!supabase || !user) { setConn(null); return; }
     supabase.from('strava_connections').select('revoked, history_complete').maybeSingle().then(({ data }) => setConn(data && !data.revoked ? data : null));
@@ -77,24 +84,52 @@ export default function Wrap() {
   const key = `${year}|${kind}|${name}|${size}|${look}|${acts?.length}`;
   useEffect(() => {
     if (!Y) { setImgs([]); return; }
-    let gone = false; const urls = [];
+    setFrom(0);
+    let gone = false;
     (async () => {
-      const out = [];
-      for (let i = 0; i < deck.length; i++) {
-        const blob = look === 'prc' ? await wrapCardPRC(deck[i], Y, i, size, anton.style.fontFamily) : await wrapCard(deck[i], Y, i, size, look, barlow.style.fontFamily);
+      // The card on screen first; each new picture replaces the old one in place, so nothing blanks.
+      for (const i of [...new Set([Math.min(at, deck.length - 1), ...deck.keys()])]) {
+        const blob = await wrapCard(deck[i], Y, i, size, look, FONTS);
         if (gone) return;
-        const url = URL.createObjectURL(blob); urls.push(url); out.push({ url, blob, id: deck[i].id });
-        setImgs([...out]);
+        const url = URL.createObjectURL(blob);
+        setImgs((cur) => { const n = cur.slice(0, deck.length); if (n[i]) setTimeout(URL.revokeObjectURL, 1000, n[i].url); n[i] = { url, blob, id: deck[i].id, key }; return n; });
       }
     })();
-    return () => { gone = true; urls.forEach((u) => URL.revokeObjectURL(u)); };
+    return () => { gone = true; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (i) => { const el = reel.current?.children[i]; if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); };
   const onScroll = () => { const r = reel.current; if (r?.children[0]) setAt(Math.round(r.scrollLeft / r.children[0].offsetWidth)); };
-  const save = (img) => { const a = document.createElement('a'); a.href = img.url; a.download = `runcal-wrap-${year}-${img.id}.png`; a.click(); };
-  const saveAll = async () => { for (const img of imgs) { save(img); await new Promise((r) => setTimeout(r, 350)); } };
-  const say = (t) => { setBusy(t); setTimeout(() => setBusy(''), 2200); };
+  const fresh = (m) => (m?.key === key ? m : null), cur = fresh(imgs[at]), ready = deck.length > 0 && deck.every((_, i) => fresh(imgs[i]));
+  const say = (t) => { setBusy(t); setTimeout(() => setBusy(''), 2600); };
+  const down = (href, file) => { const a = document.createElement('a'); a.href = href; a.download = file; a.click(); };
+  const save = (img) => down(img.url, `runcal-wrap-${year}-${img.id}.png`);
+  // The device's own share sheet does the saving: Save Images for Photos, Save to Files for Files.
+  const canShare = (files) => { try { return !!navigator.canShare?.({ files }); } catch { return false; } };
+  const sheet = typeof navigator !== 'undefined' && !!navigator.canShare;
+  const pngs = () => imgs.map((m, i) => new File([m.blob], `runcal-wrap-${year}-${String(i + 1).padStart(2, '0')}-${m.id}.png`, { type: 'image/png' }));
+  const saveZip = async () => {
+    const url = URL.createObjectURL(zipOf(await Promise.all(pngs().map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })))));
+    down(url, `runcal-wrap-${year}.zip`); setTimeout(URL.revokeObjectURL, 4000, url); say('Saved as one ZIP.');
+  };
+  // Some phones share ten files at a time; then the button walks through the cards in batches.
+  const shareAll = async () => {
+    const rest = pngs().slice(from);
+    let batch = rest.slice(0, cap);
+    if (!canShare(batch) && batch.length > 10) { batch = rest.slice(0, 10); setCap(10); }
+    if (!canShare(batch)) return saveZip();
+    try { await navigator.share({ files: batch }); } catch (e) {
+      if (e?.name === 'AbortError') return;
+      if (batch.length <= 10) return saveZip();
+      setCap(10); say('This phone shares 10 at a time. Tap again.'); return;
+    }
+    setFrom(from + batch.length >= imgs.length ? 0 : from + batch.length);
+  };
+  const allLabel = !ready ? 'Drawing…' : from > 0 ? `Share the other ${deck.length - from}` : cap < deck.length ? `Share 1–${cap}` : `Share all ${deck.length}`;
+  const shareFile = async (file) => {
+    try { if (canShare([file])) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+    const url = URL.createObjectURL(file); down(url, file.name); setTimeout(URL.revokeObjectURL, 4000, url); say('Saved to your downloads.');
+  };
 
   const kinds = acts ? [['all', 'Everything'], ...KINDS.filter(([k]) => wrapOf(acts, year, k)).map(([k, l]) => [k, l])] : [];
   const addCrew = async (files) => {
@@ -103,13 +138,18 @@ export default function Wrap() {
     if (!got.length) { setErr('Those are not RunCal crew files.'); return; }
     setCrew((cur) => [...cur.filter((c) => !got.some((g) => g.name === c.name && g.year === c.year)), ...got]);
   };
-  const exportCrew = () => {
-    const blob = new Blob([JSON.stringify(crewFile(Y, name.trim()))], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `runcal-crew-${(name || 'me').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${year}.json`; a.click();
-  };
+  // Plain text, so every phone's share sheet will take it; the reader goes by what is inside.
+  const exportCrew = () => shareFile(new File([JSON.stringify(crewFile(Y, name.trim()))], `runcal-crew-${(name || 'me').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${year}.txt`, { type: 'text/plain' }));
   const ranked = [...crew].sort((a, b) => b[metric] - a[metric]);
   const top = ranked[0]?.[metric] || 1;
   const show = { km: (c) => `${fkm(c.km)} km`, sec: (c) => `${nf(c.sec / 3600)} h`, n: (c) => nf(c.n), up: (c) => `${nf(c.up)} m` };
+  // The board as one more card, in the design and size picked above.
+  const shareBoard = async () => {
+    const by = { km: 'distance', sec: 'time', n: 'activities', up: 'climbing' }[metric];
+    const card = { id: 'crew', kicker: 'Crew board', title: `Ranked by ${by}`, rows: ranked.map((c, i) => [`${i + 1}. ${c.name}`, show[metric](c), '']), pos: 1, total: 1 };
+    const how = await shareCard(await wrapCard(card, Y, 0, size, look, FONTS), 'runcal-crew-board', '');
+    if (how === 'saved') say('Saved to your downloads.');
+  };
 
   return (
     <>
@@ -132,42 +172,52 @@ export default function Wrap() {
           </label>
         </div>
         {conn && !conn.history_complete && <p className="muted small">RunCal is still bringing in your older activities, so totals may be short for now. The export is always complete.</p>}
-        {busy && <p className="muted" aria-live="polite">{busy}</p>}
+        {busy && !Y && <p className="muted" aria-live="polite">{busy}</p>}
         {err && <p className="wrap-err" role="alert">{err}</p>}
       </header>
 
       {Y && (
-        <section className="card card-pad wrap-recap" aria-label="Your wrap">
+        <section className="card card-pad wrap-recap" aria-label="Your wrap" ref={recap}>
+          <div className="wrap-dots" aria-hidden="true">{deck.map((c, i) => <i key={c.id} className={i <= at ? 'on' : ''} />)}</div>
+          <div className={`wrap-stage wrap-stage-${size}`}>
+            <button className="wrap-nav l" type="button" aria-label="Previous card" onClick={() => go(Math.max(0, at - 1))}>‹</button>
+            {/* Tap the right half for the next card and the left for the one before, like a story. */}
+            <div className={`wrap-reel wrap-${size}`} ref={reel} onScroll={onScroll} tabIndex={0} aria-label="Wrap cards"
+              onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go(e.clientX > r.left + r.width / 2 ? Math.min(deck.length - 1, at + 1) : Math.max(0, at - 1)); }}>
+              {deck.map((c, i) => <figure key={c.id}>{imgs[i] ? <img src={imgs[i].url} className={fresh(imgs[i]) ? '' : 'stale'} alt={`${c.kicker}. ${c.title || c.big || ''}`} /> : <span />}</figure>)}
+            </div>
+            <button className="wrap-nav r" type="button" aria-label="Next card" onClick={() => go(Math.min(deck.length - 1, at + 1))}>›</button>
+          </div>
+          <div className="wrap-looks" role="radiogroup" aria-label="Design">
+            {LOOKS.map(([v, l, a, b]) => (
+              <button key={v} type="button" role="radio" aria-checked={look === v} className={look === v ? 'on' : ''} onClick={() => setLook(v)}>
+                <i style={{ background: `radial-gradient(circle at 70% 28%, ${b} 0 17%, transparent 18%), linear-gradient(${b}, ${b}) 22% 74% / 44% 9% no-repeat, ${a}` }} />{l}
+              </button>
+            ))}
+          </div>
+          <div className="btn-row wrap-acts">
+            <button className="btn primary" type="button" disabled={!cur} onClick={async () => { const how = await shareCard(cur.blob, `runcal-wrap-${year}-${cur.id}`, wrapText(Y, name.trim())); if (how === 'saved') say('Saved to your downloads.'); }}>Share this card</button>
+            {sheet && <button className="btn" type="button" disabled={!ready} onClick={shareAll}>{allLabel}</button>}
+            <button className="btn" type="button" disabled={!ready} onClick={saveZip}>Download ZIP</button>
+          </div>
+          {sheet && <p className="muted small wrap-hint">Share opens your device’s own sheet: Save Image for Photos, Save to Files for Files.</p>}
+          <p className="recap-copy"><button className="linkish" type="button" disabled={!cur} onClick={() => save(cur)}>Save this card</button> · <button className="linkish" type="button" onClick={async () => { try { await navigator.clipboard.writeText(wrapText(Y, name.trim())); say('Copied.'); } catch { say('Could not copy.'); } }}>Copy text</button></p>
+          {busy && <p className="muted small wrap-hint" aria-live="polite">{busy}</p>}
           <div className="wrap-ctrls">
-            <label className="field"><span>Name on the cards</span><input maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /></label>
+            <label className="field"><span>Name on the cards</span><input maxLength={30} value={typed} onChange={(e) => setTyped(e.target.value)} /></label>
             <label className="field"><span>Year</span><select value={year} onChange={(e) => { setYear(Number(e.target.value)); setKind('all'); }}>{yearsIn(acts).map((y) => <option key={y}>{y}</option>)}</select></label>
           </div>
           <div className="wrap-pick">
+            <span>Sport</span>
             <div className="seg" role="radiogroup" aria-label="Sport">
               {kinds.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}
             </div>
-            <div className="seg" role="radiogroup" aria-label="Design">
-              {LOOKS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={look === v} className={look === v ? 'on' : ''} onClick={() => setLook(v)}>{l}</button>)}
-            </div>
+            <span>Size</span>
             <div className="seg" role="radiogroup" aria-label="Size">
               {[['story', 'Story'], ['square', 'Insta · WhatsApp']].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={size === v} className={size === v ? 'on' : ''} onClick={() => setSize(v)}>{l}</button>)}
             </div>
           </div>
           <p className="muted small">{source === 'export' ? 'From your Strava export.' : 'From your activities on RunCal.'} {nf(Y.n)} activities in {year}.</p>
-          <div className="wrap-dots" aria-hidden="true">{deck.map((c, i) => <i key={c.id} className={i <= at ? 'on' : ''} />)}</div>
-          <div className="wrap-stage">
-            <button className="wrap-nav l" type="button" aria-label="Previous card" onClick={() => go(Math.max(0, at - 1))}>‹</button>
-            <div className={`wrap-reel wrap-${size}`} ref={reel} onScroll={onScroll} tabIndex={0} aria-label="Wrap cards">
-              {deck.map((c, i) => <figure key={c.id}>{imgs[i] ? <img src={imgs[i].url} alt={`${c.kicker}. ${c.title || c.big || ''}`} /> : <span />}</figure>)}
-            </div>
-            <button className="wrap-nav r" type="button" aria-label="Next card" onClick={() => go(Math.min(deck.length - 1, at + 1))}>›</button>
-          </div>
-          <div className="btn-row">
-            <button className="btn primary" type="button" disabled={!imgs[at]} onClick={async () => { const how = await shareCard(imgs[at].blob, `runcal-wrap-${year}-${imgs[at].id}`, wrapText(Y, name.trim())); if (how === 'saved') say('Saved to your downloads.'); }}>Share this card</button>
-            <button className="btn" type="button" disabled={!imgs[at]} onClick={() => save(imgs[at])}>Save this card</button>
-            <button className="btn" type="button" disabled={imgs.length < deck.length} onClick={saveAll}>Save all {deck.length}</button>
-            <button className="btn" type="button" onClick={async () => { try { await navigator.clipboard.writeText(wrapText(Y, name.trim())); say('Copied.'); } catch { say('Could not copy.'); } }}>Copy text</button>
-          </div>
         </section>
       )}
 
@@ -181,11 +231,12 @@ export default function Wrap() {
 
       <section className="card card-pad wrap-crew">
         <h2>Crew board</h2>
-        <p className="muted">Each friend makes their wrap here and saves a crew file: totals only, no routes or times. Drop everyone’s files to rank the crew.</p>
+        <p className="muted">Each friend makes their wrap here and shares a crew file: totals only, no routes or times. Drop everyone’s files to rank the crew.</p>
         <div className="btn-row">
-          {Y && <button className="btn" type="button" onClick={exportCrew}>Save my crew file</button>}
+          {Y && <button className="btn" type="button" onClick={exportCrew}>Share my crew file</button>}
           {Y && <button className="btn" type="button" onClick={() => setCrew((c) => [...c.filter((x) => x.name !== (name.trim() || 'Runner')), readCrew(crewFile(Y, name.trim()))])}>Add me</button>}
-          <label className="btn">Drop crew files<input type="file" accept=".json,application/json" multiple hidden onChange={(e) => addCrew([...(e.target.files || [])])} /></label>
+          <label className="btn">Drop crew files<input type="file" accept=".json,.txt,application/json,text/plain" multiple hidden onChange={(e) => addCrew([...(e.target.files || [])])} /></label>
+          {ranked.length > 0 && <button className="btn" type="button" onClick={shareBoard}>Share the board</button>}
         </div>
         {ranked.length > 0 && <>
           <div className="seg" role="radiogroup" aria-label="Rank by" style={{ marginTop: 12 }}>

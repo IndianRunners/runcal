@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseCSV, exportDate, fromExport, wrapOf, cards, crewFile, readCrew } from '../lib/wrap.js';
+import { parseCSV, exportDate, fromExport, wrapOf, cards, crewFile, readCrew, zipOf, fromZip } from '../lib/wrap.js';
 
 // Strava's activities.csv: "Elapsed Time" and "Distance" twice (own units, then metres).
 const csv = '\uFEFFActivity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance,Activity Gear,Elapsed Time,Moving Time,Distance,Elevation Gain\n'
@@ -41,4 +41,7 @@ assert.ok(deck.some((c) => c.id === 'yoy') && deck.some((c) => c.id === 'gear'))
 assert.ok(!JSON.stringify(deck).match(/calorie|samosa|estimated|athlete type/i));
 assert.deepEqual(readCrew(crewFile(Y, 'Tara')), { name: 'Tara', year: 2026, kind: 'all', km: 52.6, sec: 11100, n: 4, up: 570, days: 4 });
 assert.equal(readCrew({ v: 1, name: 'x', km: -1 }), null);
+// A ZIP we write is one our own reader (and so any unzip tool's central directory walk) can open.
+const zipped = zipOf([{ name: 'a.png', bytes: new Uint8Array([1, 2, 3]) }, { name: 'activities.csv', bytes: new TextEncoder().encode('Activity ID,x\n1,é') }]);
+assert.equal(await fromZip(zipped), 'Activity ID,x\n1,é');
 console.log('wrap: all passed');
