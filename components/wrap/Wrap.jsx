@@ -214,8 +214,8 @@ export default function Wrap() {
             {sheet && <button className="btn" type="button" disabled={!ready} onClick={shareAll}>{allLabel}</button>}
             <button className="btn" type="button" disabled={!ready} onClick={saveZip}>Download ZIP</button>
           </div>
-          {/* On a phone the two share actions take the bottom bar, as a race page does. */}
-          <div className="mobile-bar">
+          {/* On a phone the two share actions sit in a bar just above the tabs. */}
+          <div className="mobile-bar wrap-share">
             <button className="btn primary" type="button" disabled={!cur} onClick={shareOne}>Share this card</button>
             {sheet ? <button className="btn" type="button" disabled={!ready} onClick={shareAll}>{allLabel}</button> : <button className="btn" type="button" disabled={!ready} onClick={saveZip}>Download ZIP</button>}
           </div>
