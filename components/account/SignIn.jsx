@@ -98,8 +98,10 @@ export function SignInForm({ intro, pendingFollow }) {
   // flag is on, so the sheet is unchanged for everyone else.
   useEffect(() => {
     let live = true;
-    supabase.from('feature_flags').select('enabled').eq('name', 'coros_signin').maybeSingle()
-      .then(({ data }) => { if (live) setCorosOn(Boolean(data?.enabled)); }, () => {});
+    // A signed-out visitor cannot read the flags table, and is exactly who needs
+    // this: one boolean from a function that answers nothing else.
+    supabase.rpc('coros_signin_open')
+      .then(({ data }) => { if (live) setCorosOn(data === true); }, () => {});
     return () => { live = false; };
   }, []);
 
