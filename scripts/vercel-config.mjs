@@ -22,6 +22,9 @@ const config = {
   // The first two keep sign-in and calendar feeds on our own domain.
   rewrites: [
     { source: '/strava/', destination: `${SUPABASE}/functions/v1/strava` },
+    // The account page and the sign-in sheet both call /coros/ on this site.
+    { source: '/coros/', destination: `${SUPABASE}/functions/v1/coros` },
+    { source: '/coros', destination: `${SUPABASE}/functions/v1/coros` },
     { source: '/feed/:token/', destination: `${SUPABASE}/rest/v1/rpc/run_feed?token=:token&apikey=${ANON}` },
     { source: '/@:handle', destination: '/runner/' },
     { source: '/@:handle/', destination: '/runner/' },
