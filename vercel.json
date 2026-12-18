@@ -25,24 +25,44 @@
       "permanent": true
     },
     {
+      "source": "/wrap",
+      "destination": "/stravawrap2026/",
+      "permanent": false
+    },
+    {
+      "source": "/wrap/",
+      "destination": "/stravawrap2026/",
+      "permanent": false
+    },
+    {
+      "source": "/Wrap",
+      "destination": "/stravawrap2026/",
+      "permanent": false
+    },
+    {
+      "source": "/Wrap/",
+      "destination": "/stravawrap2026/",
+      "permanent": false
+    },
+    {
       "source": "/Stravawrap2026",
       "destination": "/stravawrap2026/",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/Stravawrap2026/",
       "destination": "/stravawrap2026/",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/StravaWrap2026",
       "destination": "/stravawrap2026/",
-      "permanent": true
+      "permanent": false
     },
     {
       "source": "/StravaWrap2026/",
       "destination": "/stravawrap2026/",
-      "permanent": true
+      "permanent": false
     }
   ],
   "rewrites": [

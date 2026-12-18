@@ -4,10 +4,14 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { fromExport, fromZip, wrapOf, cards, yearsIn, KINDS, wrapText, crewFile, readCrew, fkm, nf } from '@/lib/wrap';
+import { Anton } from 'next/font/google';
 import { wrapCard } from '@/lib/wrapcard';
+import { wrapCardPRC } from '@/lib/wrapcard-prc';
 import { shareCard } from '@/lib/card';
 
 const YEAR = 2026;
+const anton = Anton({ weight: '400', subsets: ['latin'] });
+const LOOKS = [['runcal', 'RunCal'], ['prc', 'PuneRunners'], ['bold', 'Bold'], ['receipt', 'Receipt']];
 const STEPS = [
   ['Sign in on strava.com', 'In a browser, not the app. On a phone, use the browser too.'],
   ['Settings → My Account', 'Tap your profile picture, then Settings, then My Account.'],
@@ -28,6 +32,7 @@ export default function Wrap() {
   const [year, setYear] = useState(YEAR);
   const [kind, setKind] = useState('all');
   const [size, setSize] = useState('story');
+  const [look, setLook] = useState('runcal');
   const [imgs, setImgs] = useState([]);
   const [at, setAt] = useState(0);
   const [crew, setCrew] = useState([]);
@@ -67,15 +72,15 @@ export default function Wrap() {
   };
 
   const Y = acts ? wrapOf(acts, year, kind) : null;
-  const deck = Y ? cards(Y, name.trim()).map((c, i, a) => ({ ...c, pos: (i + 1) / a.length })) : [];
-  const key = `${year}|${kind}|${name}|${size}|${acts?.length}`;
+  const deck = Y ? cards(Y, name.trim()).map((c, i, a) => ({ ...c, pos: (i + 1) / a.length, total: a.length })) : [];
+  const key = `${year}|${kind}|${name}|${size}|${look}|${acts?.length}`;
   useEffect(() => {
     if (!Y) { setImgs([]); return; }
     let gone = false; const urls = [];
     (async () => {
       const out = [];
       for (let i = 0; i < deck.length; i++) {
-        const blob = await wrapCard(deck[i], Y, i, size);
+        const blob = look === 'prc' ? await wrapCardPRC(deck[i], Y, i, size, anton.style.fontFamily) : await wrapCard(deck[i], Y, i, size, look);
         if (gone) return;
         const url = URL.createObjectURL(blob); urls.push(url); out.push({ url, blob, id: deck[i].id });
         setImgs([...out]);
@@ -139,6 +144,9 @@ export default function Wrap() {
           <div className="wrap-pick">
             <div className="seg" role="radiogroup" aria-label="Sport">
               {kinds.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{l}</button>)}
+            </div>
+            <div className="seg" role="radiogroup" aria-label="Design">
+              {LOOKS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={look === v} className={look === v ? 'on' : ''} onClick={() => setLook(v)}>{l}</button>)}
             </div>
             <div className="seg" role="radiogroup" aria-label="Size">
               {[['story', 'Story'], ['square', 'Insta · WhatsApp']].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={size === v} className={size === v ? 'on' : ''} onClick={() => setSize(v)}>{l}</button>)}

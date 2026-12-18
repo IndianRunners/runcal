@@ -15,6 +15,8 @@ const config = {
     { source: '/:path((?!blocked\\.txt).*)', has: [{ type: 'header', key: 'user-agent', value: ua }], destination: '/blocked.txt', permanent: false },
     { source: '/deadlines/', destination: '/', permanent: true },
     { source: '/results/', destination: '/', permanent: true },
+    // Short and mis-cased links to the wrap, with and without the slash.
+    ...['/wrap', '/Wrap', '/Stravawrap2026', '/StravaWrap2026'].flatMap((s) => [s, `${s}/`]).map((source) => ({ source, destination: '/stravawrap2026/', permanent: false })),
   ],
   // Runner pages: runcal.link/@handle is served by the one static /runner/ shell.
   // The first two keep sign-in and calendar feeds on our own domain.

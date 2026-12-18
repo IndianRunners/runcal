@@ -10,6 +10,7 @@ import { openSearch } from '@/components/ui/Palette';
 const NAV = [
   ['/', 'Calendar', 'cal'],
   ['/runs/', 'Runs', 'route'],
+  ['/stravawrap2026/', 'Wrap', 'trophy'],
 ];
 
 // Phones get the same destinations as a bar under the thumb.
