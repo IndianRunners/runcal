@@ -4,14 +4,15 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { fromExport, fromZip, wrapOf, cards, yearsIn, KINDS, wrapText, crewFile, readCrew, fkm, nf } from '@/lib/wrap';
-import { Anton } from 'next/font/google';
+import { Anton, Barlow_Condensed } from 'next/font/google';
 import { wrapCard } from '@/lib/wrapcard';
 import { wrapCardPRC } from '@/lib/wrapcard-prc';
 import { shareCard } from '@/lib/card';
 
 const YEAR = 2026;
 const anton = Anton({ weight: '400', subsets: ['latin'] });
-const LOOKS = [['runcal', 'RunCal'], ['prc', 'PuneRunners'], ['bold', 'Bold'], ['receipt', 'Receipt']];
+const barlow = Barlow_Condensed({ weight: ['500', '700', '800'], subsets: ['latin'] });
+const LOOKS = [['runcal', 'RunCal'], ['prc', 'PuneRunners'], ['riso', 'Riso'], ['bold', 'Bold'], ['receipt', 'Receipt']];
 const STEPS = [
   ['Sign in on strava.com', 'In a browser, not the app. On a phone, use the browser too.'],
   ['Settings → My Account', 'Tap your profile picture, then Settings, then My Account.'],
@@ -80,7 +81,7 @@ export default function Wrap() {
     (async () => {
       const out = [];
       for (let i = 0; i < deck.length; i++) {
-        const blob = look === 'prc' ? await wrapCardPRC(deck[i], Y, i, size, anton.style.fontFamily) : await wrapCard(deck[i], Y, i, size, look);
+        const blob = look === 'prc' ? await wrapCardPRC(deck[i], Y, i, size, anton.style.fontFamily) : await wrapCard(deck[i], Y, i, size, look, barlow.style.fontFamily);
         if (gone) return;
         const url = URL.createObjectURL(blob); urls.push(url); out.push({ url, blob, id: deck[i].id });
         setImgs([...out]);
