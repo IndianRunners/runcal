@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PuneRunners Club badge">
+  <circle cx="256" cy="256" r="256" fill="#F28C28"/>
+  <circle cx="256" cy="256" r="226" fill="#7A1F2B"/>
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#F28C28" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
+  <path d="M112 400c56-6 88-34 144-34s88 28 144 34" fill="none" stroke="#F28C28" stroke-width="10" stroke-linecap="round"/>
+  <g fill="none" stroke="#FBF4E6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="292" cy="120" r="30" fill="#FBF4E6" stroke="none"/>
+    <path d="M276 170 236 262" stroke-width="40"/>
+    <path d="M272 182 316 222 352 210" stroke-width="22"/>
+    <path d="M262 186 214 210 192 252" stroke-width="22"/>
+    <path d="M236 262 290 300 278 362" stroke-width="28"/>
+    <path d="M236 262 210 312 150 324" stroke-width="28"/>
+  </g>
+</svg>
