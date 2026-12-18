@@ -6,7 +6,9 @@
 -- rather than invented.
 alter table public.coros_activities add column if not exists sport_code integer;
 
-create or replace view public.runner_activities
+drop view if exists public.runner_activities;
+
+create view public.runner_activities
 with (security_invoker = true) as
   select
     user_id,
