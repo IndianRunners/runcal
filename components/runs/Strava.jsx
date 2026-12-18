@@ -250,12 +250,27 @@ export function ConnectStrava() {
         )}
       </div>
       {canWrite && (
-        <>
-        {/* On from the start: that is what connecting is for. Each line can be switched off below. */}
-        {conn.description_opt_in
-          ? <details className="more-opts"><summary>Choose what RunCal adds to your activities</summary><WriteSwitches conn={conn} setConn={setConn} /><button type="button" className="linkish" disabled={busy} onClick={() => setBlock(false)}>Stop adding anything</button></details>
-          : <button type="button" className="btn" style={{ marginTop: 10 }} disabled={busy} onClick={() => setBlock(true)}>Add RunCal lines to my activities again</button>}
-        </>
+        <div style={{ flexBasis: '100%', marginTop: 12 }}>
+          {/* The switch itself, in the open. Off until the runner turns it on: we
+              do not write into anyone's Strava activity because they connected. */}
+          <label className="check">
+            <input type="checkbox" checked={Boolean(conn.description_opt_in)} disabled={busy}
+              onChange={(e) => setBlock(e.target.checked)} />
+            <span><b>Add RunCal’s lines to my Strava activities</b></span>
+          </label>
+          <p className="muted" style={{ margin: '6px 0 0', maxWidth: 560 }}>
+            {conn.description_opt_in
+              ? 'A few short lines at the top of each new activity: your month so far, your streak, a goal, the days to your next race. Your own words are never changed.'
+              : 'Off. Nothing is added to your Strava activities until you tick this. RunCal still reads your runs.'}
+          </p>
+          {conn.description_opt_in && (
+            <details className="more-opts" style={{ marginTop: 8 }}>
+              <summary>Choose which lines</summary>
+              <WriteSwitches conn={conn} setConn={setConn} />
+              <button type="button" className="linkish" disabled={busy} onClick={() => setBlock(false)}>Stop adding anything</button>
+            </details>
+          )}
+        </div>
       )}
       </>
     );
@@ -266,10 +281,10 @@ export function ConnectStrava() {
       <StravaGo label="Connect Strava" />
       <span className="muted">Reads your runs so you can tick off the races you actually ran.</span>
       <div style={{ flexBasis: '100%', maxWidth: 560, marginTop: 6 }}>
-        <p className="muted" style={{ margin: '0 0 6px' }}>Connecting also adds these lines to the description of each new activity:</p>
+        <p className="muted" style={{ margin: '0 0 6px' }}>If you turn it on, RunCal adds lines like these to each new activity:</p>
         <pre style={{ whiteSpace: 'pre-wrap', margin: 0, font: 'inherit', opacity: 0.85 }}>{BLOCK_EXAMPLE}</pre>
         <p className="muted" style={{ margin: '6px 0 0' }}>
-          You can turn it off any time on this page. Nothing you have written changes.
+          Off unless you turn it on, on this page, after connecting. Nothing you have written changes.
         </p>
       </div>
     </div>
