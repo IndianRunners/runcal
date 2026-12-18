@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSession, rememberPage, PENDING_KEY } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
+import { supabase } from '@/lib/supabase';
 import { startStrava, readable } from '@/components/runs/Strava';
 
 export function Sheet({ open, onClose, title, children }) {
@@ -80,6 +81,7 @@ export function Sheet({ open, onClose, title, children }) {
 
 export function SignInForm({ intro, pendingFollow }) {
   const { enabled } = useSession();
+  const [corosOn, setCorosOn] = useState(false);
   const [go, setGo] = useState(null); // { url, web, mobile, at }
   const [fallback, setFallback] = useState(null);
   const [err, setErr] = useState('');
@@ -92,6 +94,14 @@ export function SignInForm({ intro, pendingFollow }) {
       .catch((e) => { setErr(readable(e)); return null; });
   }, []);
   useEffect(() => { if (enabled) prep(); }, [enabled, prep]);
+  // COROS as a way in, for a runner with no Strava account. Hidden until the
+  // flag is on, so the sheet is unchanged for everyone else.
+  useEffect(() => {
+    let live = true;
+    supabase.from('feature_flags').select('enabled').eq('name', 'coros_signin').maybeSingle()
+      .then(({ data }) => { if (live) setCorosOn(Boolean(data?.enabled)); }, () => {});
+    return () => { live = false; };
+  }, []);
 
   if (!enabled) return <p className="muted">Accounts are not switched on for this build.</p>;
   return (
@@ -113,6 +123,20 @@ export function SignInForm({ intro, pendingFollow }) {
         <Icon name="route" size={16} /> Continue with Strava
       </a>
       <p className="muted" style={{ margin: '6px 0 0' }}><a href="/guide/#strava">What Strava adds to RunCal</a></p>
+      {corosOn && (
+        <>
+          <p className="muted" style={{ margin: '14px 0 6px' }}>No Strava account?</p>
+          <button type="button" className="btn block" onClick={async () => {
+            rememberPage();
+            try {
+              const res = await fetch('/coros/?action=connect&mode=signin');
+              const body = await res.json().catch(() => ({}));
+              if (!res.ok || !body.url) throw new Error(body.error || 'COROS did not answer');
+              window.location.href = body.url;
+            } catch (e) { setErr(String(e.message || e)); }
+          }}>Continue with COROS</button>
+        </>
+      )}
       {fallback && <p className="muted" style={{ margin: '6px 0 0' }}>Strava app did not open? <a href={fallback}>Continue in the browser</a>.</p>}
       {err && <p className="error">{err}</p>}
     </div>

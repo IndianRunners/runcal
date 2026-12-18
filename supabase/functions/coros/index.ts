@@ -163,6 +163,16 @@ async function me(req: Request) {
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '');
 
+// The subject of an OIDC id token. It comes straight from the token endpoint
+// over TLS, so it is read, not verified: there is no third party in the middle.
+function subOf(idToken: string | undefined): string | null {
+  try {
+    const part = String(idToken).split('.')[1];
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof json?.sub === 'string' ? json.sub : null;
+  } catch { return null; }
+}
+
 async function syncOne(userId: string) {
   const db = admin();
   const access = await tokensFor(db, userId);
@@ -190,12 +200,20 @@ Deno.serve(async (req) => {
 
   try {
     if (action === 'connect') {
-      const userId = await me(req);
-      if (!userId) return json({ error: 'sign in first' }, 401);
+      // mode=signin is the COROS-first door: a runner with no Strava account at
+      // all. It is behind its own flag, so nothing about it shows until it is
+      // proven and switched on.
+      const mode = url.searchParams.get('mode') === 'signin' ? 'signin' : 'connect';
+      if (mode === 'signin') {
+        const { data: on } = await db.from('feature_flags').select('enabled').eq('name', 'coros_signin').maybeSingle();
+        if (!on?.enabled) return json({ error: 'COROS sign-in is not switched on yet' }, 404);
+      }
+      const userId = mode === 'signin' ? null : await me(req);
+      if (mode !== 'signin' && !userId) return json({ error: 'sign in first' }, 401);
       const app = await appClient(db);
       const { verifier, challenge } = await pkce();
       const state = crypto.randomUUID();
-      await db.from('coros_oauth_states').insert({ state, user_id: userId, code_verifier: verifier });
+      await db.from('coros_oauth_states').insert({ state, user_id: userId, code_verifier: verifier, mode });
       const u = new URL(`${AUTH}/oauth2/authorize`);
       u.searchParams.set('response_type', 'code');
       u.searchParams.set('client_id', app.client_id);
@@ -211,7 +229,7 @@ Deno.serve(async (req) => {
       const code = url.searchParams.get('code');
       const state = url.searchParams.get('state');
       if (!code || !state) return json({ error: 'missing code or state' }, 400);
-      const { data: st } = await db.from('coros_oauth_states').select('user_id, code_verifier').eq('state', state).maybeSingle();
+      const { data: st } = await db.from('coros_oauth_states').select('user_id, code_verifier, mode').eq('state', state).maybeSingle();
       if (!st) return json({ error: 'unknown state' }, 400);
       await db.from('coros_oauth_states').delete().eq('state', state);
       const app = await appClient(db);
@@ -228,14 +246,51 @@ Deno.serve(async (req) => {
       });
       if (!res.ok) return json({ error: `token exchange failed: ${res.status}` }, 400);
       const got: any = await res.json();
+
+      // Which COROS account this is. The id token carries the subject; without
+      // one, the access token itself is the identity we can key on.
+      const sub = subOf(got.id_token) ?? `token:${String(got.access_token).slice(-24)}`;
+
+      let userId = st.user_id as string | null;
+      if (st.mode === 'signin') {
+        const { data: known } = await db.from('coros_connections').select('user_id').eq('coros_user_id', sub).maybeSingle();
+        userId = known?.user_id ?? null;
+        if (!userId) {
+          // A runner with no Strava account still needs an account here. The
+          // address is derived and never mailed: sign-in stays with COROS.
+          const email = `coros-${sub.replace(/[^A-Za-z0-9]/g, '').slice(0, 40)}@users.runcal.link`;
+          const { data: made, error: madeErr } = await db.auth.admin.createUser({ email, email_confirm: true });
+          userId = made?.user?.id ?? null;
+          if (!userId) {
+            const { data: found } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+            userId = found?.user?.id ?? null;
+          }
+          if (!userId) return json({ error: `could not start an account: ${madeErr?.message ?? 'unknown'}` }, 500);
+        }
+      }
+      if (!userId) return json({ error: 'unknown state' }, 400);
+
       await db.from('coros_tokens').upsert({
-        user_id: st.user_id,
+        user_id: userId,
         access_token: got.access_token,
         refresh_token: got.refresh_token ?? null,
         expires_at: got.expires_in ? new Date(Date.now() + got.expires_in * 1000).toISOString() : null,
       });
-      await db.from('coros_connections').upsert({ user_id: st.user_id, scope: got.scope ?? SCOPES, revoked: false }, { onConflict: 'user_id' });
-      const pulled = await syncOne(st.user_id).catch(() => ({ pulled: 0 }));
+      await db.from('coros_connections').upsert(
+        { user_id: userId, coros_user_id: sub, scope: got.scope ?? SCOPES, revoked: false },
+        { onConflict: 'user_id' },
+      );
+      const pulled = await syncOne(userId).catch(() => ({ pulled: 0 }));
+
+      if (st.mode === 'signin') {
+        const { data: who } = await db.auth.admin.getUserById(userId);
+        const email = who?.user?.email;
+        if (!email) return json({ error: 'could not start the session' }, 500);
+        const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+        const t = link?.properties?.hashed_token;
+        if (!t) return json({ error: 'could not start the session' }, 500);
+        return Response.redirect(`https://runcal.link/account/?coros=signed&t=${t}`, 302);
+      }
       return Response.redirect('https://runcal.link/account/?coros=connected', 302);
     }
 
