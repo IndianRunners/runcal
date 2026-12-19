@@ -57,7 +57,7 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   updated_at = now();
 
 insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs)
-values ('freshworks-chennai-marathon', 'Freshworks Chennai Marathon', 'Chennai', 'Tamil Nadu', 'Chennai Runners', 'https://thechennaimarathon.com', null, '[{"body":"AIMS","source_url":"https://www.aims-worldrunning.org/races/20159.html"}]'::jsonb, true, 'run', null)
+values ('freshworks-chennai-marathon', 'Freshworks Chennai Marathon', 'Chennai', 'Tamil Nadu', 'Chennai Runners', 'https://thechennaimarathon.com', 'https://www.thechennaimarathon.com/results.html', '[{"body":"AIMS","source_url":"https://www.aims-worldrunning.org/races/20159.html"}]'::jsonb, true, 'run', null)
 on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
@@ -1259,7 +1259,7 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   updated_at = now();
 
 insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs)
-values ('vedanta-delhi-half-marathon', 'Vedanta Delhi Half Marathon', 'New Delhi', 'Delhi', 'Procam International', 'https://vedantadelhihalfmarathon.procam.in/', null, '[{"body":"AIMS","source_url":"https://www.aims-worldrunning.org/races/906.html"},{"body":"World Athletics","label":"Gold Label","source_url":"https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"}]'::jsonb, true, 'run', null)
+values ('vedanta-delhi-half-marathon', 'Vedanta Delhi Half Marathon', 'New Delhi', 'Delhi', 'Procam International', 'https://vedantadelhihalfmarathon.procam.in/', 'https://vedantadelhihalfmarathon.procam.in/results/race-results', '[{"body":"AIMS","source_url":"https://www.aims-worldrunning.org/races/906.html"},{"body":"World Athletics","label":"Gold Label","source_url":"https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results"}]'::jsonb, true, 'run', null)
 on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
   organiser = excluded.organiser, official_url = excluded.official_url,
   results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,

@@ -120,7 +120,7 @@
       "state": "Tamil Nadu",
       "organiser": "Chennai Runners",
       "official_url": "https://thechennaimarathon.com",
-      "results_archive_url": null,
+      "results_archive_url": "https://www.thechennaimarathon.com/results.html",
       "editions": [
         {
           "date": "2027-01-03",
@@ -1830,7 +1830,7 @@
       "state": "Delhi",
       "organiser": "Procam International",
       "official_url": "https://vedantadelhihalfmarathon.procam.in/",
-      "results_archive_url": null,
+      "results_archive_url": "https://vedantadelhihalfmarathon.procam.in/results/race-results",
       "editions": [
         {
           "date": "2027-10-17",
