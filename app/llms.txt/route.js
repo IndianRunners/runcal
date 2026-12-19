@@ -7,7 +7,7 @@ export const dynamic = 'force-static';
 export function GET() {
   const body = `# RunCal
 
-> RunCal is a calendar of running races in India: marathons, half marathons, 10Ks, 5Ks and ultras, with race dates, distances, cut-offs and registration open and close dates. Runners say they are going to a race and see how many others are, host open group runs others can join, share their season at one link, and follow a race to get an email before registration closes. Every value is read from the organiser or a named public source; unknown values are left blank, never estimated.
+> RunCal is a calendar of running races in India: marathons, half marathons, 10Ks, 5Ks and ultras, with race dates, distances, cut-offs and registration open and close dates. Runners say they are going to a race and see how many others are, host open group runs others can join, share their season at one link, and follow a race to keep it on their list. Every value is read from the organiser or a named public source; unknown values are left blank, never estimated.
 
 Updated ${BUILT_AT.slice(0, 10)}. Full facts for every race: ${SITE}/llms-full.txt
 

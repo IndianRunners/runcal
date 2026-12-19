@@ -179,9 +179,10 @@ export default function Privacy() {
           </li>
         </ul>
         <p>
-          Both the description block and the race day name have a switch on your account page. They are on
-          when you connect, they are shown to you before you connect, and turning one off stops all future
-          writes of that kind. Turning a switch off never removes what is already written.
+          Both the description block and the race day name have a switch on your account page. Nothing is
+          written to your Strava until you turn the description block on; an example of it is shown to you
+          before you connect. The race day name then follows its own switch, which starts on. Turning one off
+          stops all future writes of that kind. Turning a switch off never removes what is already written.
         </p>
         <p>
           Disconnecting Strava deletes the stored Strava tokens, the cached runs and the connection from
