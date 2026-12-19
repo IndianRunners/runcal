@@ -10,6 +10,7 @@
       "organiser": "Procam International",
       "official_url": "https://tatasteelworld25k.procam.in/",
       "results_archive_url": "https://tatasteelworld25k.procam.in/results/race-results",
+      "timing_partner": "Sports Timing Solutions",
       "editions": [
         {
           "date": "2026-12-20",
@@ -44,7 +45,8 @@
         "date": "https://tsw25k.impact360.org.in/ — \"taking place on 20th December 2026\"",
         "registration": "https://tatasteelworld25k.procam.in/race-categories/25k-run/information — \"Ends on Friday, 27th November 2026, 11:59 PM IST or as soon as running places are filled\"",
         "prices": "https://tatasteelworld25k.procam.in/race-categories/25k-run/application-fees — domestic ₹2,500 (25K), ₹1,400 (10K), ₹499 (Ananda Run), incl. GST",
-        "cutoff": "https://tatasteelworld25k.procam.in/race-categories/25k-run/start-waves — \"within 4 hr and 30 mins\""
+        "cutoff": "https://tatasteelworld25k.procam.in/race-categories/25k-run/start-waves — \"within 4 hr and 30 mins\"",
+        "timing": "https://tatasteelworld25k.procam.in/results/race-results — results link to sportstimingsolutions.in"
       },
       "certified": [
         {
@@ -66,6 +68,7 @@
       "organiser": "Procam International",
       "official_url": "https://tatamumbaimarathon.procam.in/",
       "results_archive_url": "https://tatamumbaimarathon.procam.in/results/race-results",
+      "timing_partner": "Sports Timing Solutions",
       "editions": [
         {
           "date": "2027-01-17",
@@ -99,7 +102,8 @@
         "date": "https://timesofindia.indiatimes.com/city/mumbai/tata-mumbai-marathon-to-return-on-jan-17-registrations-open/articleshow/132785718.cms",
         "registration": "https://tatamumbaimarathon.procam.in/race-categories/marathon/registration-date — \"Starts on Friday, 31st July 2026\" / \"Thursday, 5th November 2026, 11:59 PM IST or as soon as running places are filled\"",
         "prices": "…/application-fees per category — domestic ₹5,000 / ₹3,500 / ₹2,100 / ₹1,400",
-        "cutoffs": "…/half-marathon/information \"within 3 hours 30 minutes\"; …/open-10k/information \"within 1 hour 30 mins\" (timing certificate)"
+        "cutoffs": "…/half-marathon/information \"within 3 hours 30 minutes\"; …/open-10k/information \"within 1 hour 30 mins\" (timing certificate)",
+        "timing": "https://tatamumbaimarathon.procam.in/results/race-results — results link to sportstimingsolutions.in"
       },
       "certified": [
         {
@@ -121,6 +125,7 @@
       "organiser": "Chennai Runners",
       "official_url": "https://thechennaimarathon.com",
       "results_archive_url": "https://www.thechennaimarathon.com/results.html",
+      "timing_partner": "MyRace India",
       "editions": [
         {
           "date": "2027-01-03",
@@ -147,7 +152,8 @@
       "sources": {
         "date": "https://thechennaimarathon.com — \"takes place on Sunday, 3 January 2027\"",
         "distances": "https://www.dtnext.in/news/chennai/freshworks-chennai-marathon-unveils-race-t-shirt-medals",
-        "prices": "https://thechennaimarathon.com — \"the same fee of ₹1,450 + GST\""
+        "prices": "https://thechennaimarathon.com — \"the same fee of ₹1,450 + GST\"",
+        "timing": "https://www.thechennaimarathon.com/results.html — embeds myraceindia.com results"
       },
       "certified": [
         {
@@ -725,6 +731,7 @@
       "organiser": "NEB Sports",
       "official_url": "https://www.newdelhimarathon.com/",
       "results_archive_url": "https://mysamay.in/race/results/4fbe9261-c999-4868-9a1e-acd64b0b79f8",
+      "timing_partner": "MySamay",
       "editions": [
         {
           "date": "2027-02-28",
@@ -752,7 +759,8 @@
         }
       ],
       "sources": {
-        "all": "https://www.newdelhimarathon.com/content/home.json — cut-offs, venue; faqs.json — registration wording; navigation.json — 2026 results link"
+        "all": "https://www.newdelhimarathon.com/content/home.json — cut-offs, venue; faqs.json — registration wording; navigation.json — 2026 results link",
+        "timing": "https://mysamay.in/race/results/4fbe9261-c999-4868-9a1e-acd64b0b79f8 — \"Race Results Cognizant New Delhi Marathon 26 February 22, 2026\""
       },
       "certified": [
         {
@@ -901,6 +909,7 @@
       "organiser": "Procam International",
       "official_url": "https://tcsworld10k.procam.in/",
       "results_archive_url": "https://tcsworld10k.procam.in/results/race-results",
+      "timing_partner": "Sports Timing Solutions",
       "editions": [
         {
           "date": "2027-04-25",
@@ -922,7 +931,8 @@
         }
       ],
       "sources": {
-        "all": "racesindia.com — date and 1h30m timing cut-off; results tcsworld10k.procam.in"
+        "all": "racesindia.com — date and 1h30m timing cut-off; results tcsworld10k.procam.in",
+        "timing": "https://tcsworld10k.procam.in/results/race-results — results link to sportstimingsolutions.in"
       },
       "certified": [
         {
@@ -944,6 +954,7 @@
       "organiser": "Hyderabad Runners Society",
       "official_url": "https://www.nmdchyderabadmarathon.com/",
       "results_archive_url": null,
+      "timing_partner": "Sports Timing Solutions",
       "editions": [
         {
           "date": "2026-08-30",
@@ -983,7 +994,8 @@
       ],
       "sources": {
         "date": "https://aims-worldrunning.org/races/10253.html",
-        "last_edition": "https://nmdchyderabadmarathon.com/results — heldOn \"30th August 2026\""
+        "last_edition": "https://nmdchyderabadmarathon.com/results — heldOn \"30th August 2026\"",
+        "timing": "https://nmdchyderabadmarathon.com — \"2026 Results\" links to sportstimingsolutions.in"
       },
       "certified": [
         {
@@ -1180,6 +1192,7 @@
       "organiser": null,
       "official_url": "https://bajajpunemarathon.com",
       "results_archive_url": null,
+      "timing_partner": "Sports Timing Solutions",
       "editions": [
         {
           "date": "2027-12-12",
@@ -1200,7 +1213,8 @@
         }
       ],
       "sources": {
-        "all": "https://www.aims-worldrunning.org/events/7531.ics — DTSTART 20271212; https://www.aims-worldrunning.org/races/20176.html — M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"Bajaj Pune Marathon\", Pune (IND), Label"
+        "all": "https://www.aims-worldrunning.org/events/7531.ics — DTSTART 20271212; https://www.aims-worldrunning.org/races/20176.html — M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"Bajaj Pune Marathon\", Pune (IND), Label",
+        "timing": "https://sportstimingsolutions.in/ — results listed as \"Bajaj Pune Marathon 2026\""
       },
       "certified": [
         {
@@ -1683,6 +1697,7 @@
       "organiser": null,
       "official_url": "https://www.bengalurumarathon.in",
       "results_archive_url": null,
+      "timing_partner": "MySamay",
       "editions": [
         {
           "date": "2027-09-25",
@@ -1703,7 +1718,8 @@
         }
       ],
       "sources": {
-        "all": "https://www.aims-worldrunning.org/races/10155.html — next event \"Sat 25 September 2027\", Bengaluru; https://aims-worldrunning.org/calendar.html lists it as a two-day event, \"25–26\" September 2027, M,H,R, without saying which race is on which day"
+        "all": "https://www.aims-worldrunning.org/races/10155.html — next event \"Sat 25 September 2027\", Bengaluru; https://aims-worldrunning.org/calendar.html lists it as a two-day event, \"25–26\" September 2027, M,H,R, without saying which race is on which day",
+        "timing": "https://mysamay.in/e/wipro-bengaluru-marathon-26/results — \"Race Results Wipro Bengaluru Marathon 2026 September 27, 2026\""
       },
       "certified": [
         {
@@ -1831,6 +1847,7 @@
       "organiser": "Procam International",
       "official_url": "https://vedantadelhihalfmarathon.procam.in/",
       "results_archive_url": "https://vedantadelhihalfmarathon.procam.in/results/race-results",
+      "timing_partner": "Sports Timing Solutions",
       "editions": [
         {
           "date": "2027-10-17",
@@ -1850,7 +1867,8 @@
         }
       ],
       "sources": {
-        "all": "https://www.aims-worldrunning.org/events/7508.ics — DTSTART 20271017; https://www.aims-worldrunning.org/races/906.html — H, contact Procam International; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"Vedanta Delhi Half Marathon\", New Delhi (IND), Gold Label"
+        "all": "https://www.aims-worldrunning.org/events/7508.ics — DTSTART 20271017; https://www.aims-worldrunning.org/races/906.html — H, contact Procam International; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: \"Vedanta Delhi Half Marathon\", New Delhi (IND), Gold Label",
+        "timing": "https://vedantadelhihalfmarathon.procam.in/results/race-results — results link to sportstimingsolutions.in"
       },
       "certified": [
         {

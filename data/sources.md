@@ -10,6 +10,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - registration: https://tatasteelworld25k.procam.in/race-categories/25k-run/information — "Ends on Friday, 27th November 2026, 11:59 PM IST or as soon as running places are filled"
 - prices: https://tatasteelworld25k.procam.in/race-categories/25k-run/application-fees — domestic ₹2,500 (25K), ₹1,400 (10K), ₹499 (Ananda Run), incl. GST
 - cutoff: https://tatasteelworld25k.procam.in/race-categories/25k-run/start-waves — "within 4 hr and 30 mins"
+- timing: https://tatasteelworld25k.procam.in/results/race-results — results link to sportstimingsolutions.in
 
 ## Tata Mumbai Marathon
 
@@ -18,6 +19,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - registration: https://tatamumbaimarathon.procam.in/race-categories/marathon/registration-date — "Starts on Friday, 31st July 2026" / "Thursday, 5th November 2026, 11:59 PM IST or as soon as running places are filled"
 - prices: …/application-fees per category — domestic ₹5,000 / ₹3,500 / ₹2,100 / ₹1,400
 - cutoffs: …/half-marathon/information "within 3 hours 30 minutes"; …/open-10k/information "within 1 hour 30 mins" (timing certificate)
+- timing: https://tatamumbaimarathon.procam.in/results/race-results — results link to sportstimingsolutions.in
 
 ## Freshworks Chennai Marathon
 
@@ -25,6 +27,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - date: https://thechennaimarathon.com — "takes place on Sunday, 3 January 2027"
 - distances: https://www.dtnext.in/news/chennai/freshworks-chennai-marathon-unveils-race-t-shirt-medals
 - prices: https://thechennaimarathon.com — "the same fee of ₹1,450 + GST"
+- timing: https://www.thechennaimarathon.com/results.html — embeds myraceindia.com results
 
 ## Tata Steel Kapilash Half Marathon
 
@@ -112,6 +115,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-02-28 (scheduled): New Delhi Marathon https://www.newdelhimarathon.com/
 - all: https://www.newdelhimarathon.com/content/home.json — cut-offs, venue; faqs.json — registration wording; navigation.json — 2026 results link
+- timing: https://mysamay.in/race/results/4fbe9261-c999-4868-9a1e-acd64b0b79f8 — "Race Results Cognizant New Delhi Marathon 26 February 22, 2026"
 
 ## Chase Delhi Half Marathon
 
@@ -135,6 +139,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-04-25 (scheduled): RacesIndia listing https://www.racesindia.com/races/tcs-world-10k-bengaluru/2027
 - all: racesindia.com — date and 1h30m timing cut-off; results tcsworld10k.procam.in
+- timing: https://tcsworld10k.procam.in/results/race-results — results link to sportstimingsolutions.in
 
 ## NMDC Hyderabad Marathon
 
@@ -142,6 +147,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - 2027-08-28 (provisional): AIMS race listing https://aims-worldrunning.org/races/10253.html
 - date: https://aims-worldrunning.org/races/10253.html
 - last_edition: https://nmdchyderabadmarathon.com/results — heldOn "30th August 2026"
+- timing: https://nmdchyderabadmarathon.com — "2026 Results" links to sportstimingsolutions.in
 
 ## Pune International Marathon
 
@@ -169,6 +175,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-12-12 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7531.ics
 - all: https://www.aims-worldrunning.org/events/7531.ics — DTSTART 20271212; https://www.aims-worldrunning.org/races/20176.html — M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "Bajaj Pune Marathon", Pune (IND), Label
+- timing: https://sportstimingsolutions.in/ — results listed as "Bajaj Pune Marathon 2026"
 
 ## SKF Goa River Marathon
 
@@ -235,6 +242,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-09-25 (scheduled): AIMS race page https://www.aims-worldrunning.org/races/10155.html
 - all: https://www.aims-worldrunning.org/races/10155.html — next event "Sat 25 September 2027", Bengaluru; https://aims-worldrunning.org/calendar.html lists it as a two-day event, "25–26" September 2027, M,H,R, without saying which race is on which day
+- timing: https://mysamay.in/e/wipro-bengaluru-marathon-26/results — "Race Results Wipro Bengaluru Marathon 2026 September 27, 2026"
 
 ## Sohra International Half Marathon
 
@@ -255,6 +263,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-10-17 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7508.ics
 - all: https://www.aims-worldrunning.org/events/7508.ics — DTSTART 20271017; https://www.aims-worldrunning.org/races/906.html — H, contact Procam International; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "Vedanta Delhi Half Marathon", New Delhi (IND), Gold Label
+- timing: https://vedantadelhihalfmarathon.procam.in/results/race-results — results link to sportstimingsolutions.in
 
 ## Kashmir Marathon
 

@@ -14,7 +14,7 @@ const serif = Instrument_Serif({ weight: '400', style: ['normal', 'italic'], sub
 const wide = Unbounded({ weight: ['500', '800'], subsets: ['latin'] });
 const NONE = [];
 
-// races: [{ slug, name, city, date (last edition, or null), dists, results }].
+// races: [{ slug, name, city, date (last edition, or null), dists, results, timing }].
 export default function Finish({ races }) {
   const { user } = useSession();
   const [slug, setSlug] = useState(races[0]?.slug || '');
@@ -111,7 +111,7 @@ export default function Finish({ races }) {
             <input maxLength={8} value={bib} onChange={(e) => setBib(e.target.value.replace(/[^0-9A-Za-z-]/g, ''))} />
           </label>
         </div>
-        {race.results && <p className="small"><a href={race.results} target="_blank" rel="noopener">Find your time in the official results ↗</a></p>}
+        {race.results && <p className="small"><a href={race.results} target="_blank" rel="noopener">Find your time in the official results{race.timing ? ` by ${race.timing}` : ''} ↗</a></p>}
         <div className="btn-row">
           <label className="btn">{photo ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files[0], onPhoto)} /></label>
           {photo && <button type="button" className="btn ghost" onClick={() => setPhoto(null)}>No photo</button>}
