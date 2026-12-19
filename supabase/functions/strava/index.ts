@@ -323,7 +323,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, isOn(prefs, 'aqi')) : null;
     const earlier = rows.filter((a) => Date.parse(a.started_at) < at && Date.parse(a.started_at) >= at - 28 * 86400000);
     const smart = prefs.smart_names === true ? smartTitle({
-      kind: 'run', distanceM: Number(act.distance || 0), startedAt: act.start_date, elevationM: act.total_elevation_gain,
+      kind: 'run', trail: act.sport_type === 'TrailRun', splits: act.splits_metric, distanceM: Number(act.distance || 0), startedAt: act.start_date, elevationM: act.total_elevation_gain,
       streakDays: daysUnbroken(dates, at), race: race ? { name: race.name, days: daysFrom(act.start_date, race.date) } : null,
       feel: feelOf({ distance_m: Number(act.distance || 0), moving_time_s: Number(act.moving_time || 0) }, earlier), wx,
     }, activityId) : null;

@@ -142,7 +142,7 @@ const SWITCHES = [
   ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'], ['swim', 'Swims'],
   ['goal_line', '🎯 Goal progress'], ['pb', '🥇 Personal bests Strava marks on a run'], ['milestone', '◆ Round totals for the year, like 1,000 km of riding in 2026, and each Everest climbed'], ['explore', '🧭 New map squares (about 2 km) explored within 20 km of your city'], ['weather', '🌡️ Weather'], ['aqi', '🌫️ Air quality (AQI) in the weather line'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to a race you are going to'],
   ['moment_names', 'Name an activity after its moment, like First half marathon, while it still has Strava’s own name'],
-  ['smart_names', 'Otherwise, a name from its own day, like Sunday dawn 10K · day 12 of the streak'],
+  ['smart_names', 'Otherwise, a short name from what the run was, like Negative split 10K, Humid dawn 8K or Long 21K'],
   ['race_title_opt_in', 'Name race-day runs after the race, and mark them a race'],
   ['art', 'Text art: the route drawn in dots ⠙⠒⠚ and a bar per km ▃▅▇ of a run'],
   ['multisport', 'I train for triathlon or duathlon: name bricks and duathlon sessions, and show my build on race pages'],
@@ -270,7 +270,7 @@ export function ConnectStrava() {
               : 'Off. Nothing is added to your Strava activities until you tick this. RunCal still reads your runs.'}
           </p>
           {conn.description_opt_in && (
-            <details className="more-opts" style={{ marginTop: 8 }} ref={lines}>
+            <details id="lines" className="more-opts" style={{ marginTop: 8 }} ref={lines}>
               <summary>Choose which lines</summary>
               <WriteSwitches conn={conn} setConn={setConn} />
             </details>

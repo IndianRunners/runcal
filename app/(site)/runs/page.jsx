@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Runs from '@/components/runs/Runs';
+import Buddies from '@/components/runs/Buddies';
 import { StravaReturn } from '@/components/runs/Strava';
 import { upcoming, slugify } from '@/lib/catalog';
 import { RUN_CITIES } from '@/lib/runs';
@@ -21,6 +22,7 @@ export default function RunsPage() {
       </header>
       <StravaReturn />
       <Runs races={runRaces()} />
+      <Buddies />
       <nav className="browse" aria-label="Runs by city">
         <h2>Runs by city</h2>
         <p>{RUN_CITIES.map((c) => <Link key={c} href={`/runs/${slugify(c)}/`}>{c}</Link>)}<Link href="/shakeout-runs/">Shakeout runs</Link></p>

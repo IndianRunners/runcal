@@ -38,12 +38,13 @@ export default function Privacy() {
           Nothing about you is sent to RunCal. The pages are plain files served from a content delivery
           network, so there is no account, no cookie and no script watching what you read.
         </p>
-        <p>Four things stay in your own browser, and only there:</p>
+        <p>These stay in your own browser, and only there:</p>
         <ul>
           <li>the city you last picked</li>
           <li>your pace setting on a race page</li>
           <li>a draft of a run you started typing</li>
           <li>the activity list from a Strava export you dropped on the Wrap page, until you remove it there</li>
+          <li>which tiles and cards your dashboard shows, and whether you closed its New on RunCal note</li>
         </ul>
         <p>Clear your browser storage and they are gone. RunCal does not read them back on a server.</p>
         <p>Two other requests leave your browser while you browse:</p>
@@ -81,6 +82,12 @@ export default function Privacy() {
             how many people are going and from where. Other people going to the same race, and only they,
             see your name, city, distance, a link to your Strava profile and your Instagram if you added it.
             Untick “Show me to others going” in your account to leave the list.
+          </li>
+          <li>
+            <b>Run buddies.</b> Off until you tick “Find me a run buddy” on the Runs page. Then other runners
+            in your city who ticked it too, and only they, see your name, your usual pace and weekly distance
+            from your last four weeks of runs, whether you usually run mornings, daytime or evenings, a race
+            you are both going to, and your Instagram and Strava link. Untick it to leave the list.
           </li>
           <li>
             <b>Runs you join or host.</b> The host and the others who joined see the same: name, Strava and
@@ -163,7 +170,7 @@ export default function Privacy() {
             happens once. If you rename the activity afterwards, RunCal treats the name as yours and never
             changes it again. In the same way, a run or ride that still has Strava&rsquo;s own name, such as
             &ldquo;Morning Run&rdquo;, may be named after a moment, such as &ldquo;First half marathon&rdquo;,
-            or, if you turn it on, after its own day, such as &ldquo;Sunday dawn 10K&rdquo;. A name you wrote
+            or, if you turn it on, after what it was, such as &ldquo;Negative split 10K&rdquo;. A name you wrote
             yourself is never replaced.
           </li>
           <li>

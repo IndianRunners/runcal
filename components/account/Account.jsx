@@ -10,16 +10,18 @@ import { ConnectStrava } from '@/components/runs/Strava';
 import ConnectCoros from '@/components/runs/Coros';
 import ConnectGarmin from '@/components/runs/Garmin';
 import Goals from '@/components/account/Goals';
-import Hello from '@/components/account/Hello';
+import Hello, { dashOn } from '@/components/account/Hello';
 import Recap from '@/components/account/Recap';
 import Birthday from '@/components/account/Birthday';
 import PlansCard from '@/components/account/Plans';
 import Heatmap from '@/components/account/Heatmap';
 import RaceWeek from '@/components/account/RaceWeek';
+import WhatsNew from '@/components/account/WhatsNew';
 
-// What this page shows, kept on this device. Both on until turned off.
+// What this page shows, kept on this device. All on until turned off.
 const DASH_KEY = 'runcal:dash';
-const DASH = [['race_week', 'Race week card'], ['heatmap', 'Activity heatmap']];
+const TILES = [['t_today', 'Today'], ['t_streak', 'Streak'], ['t_week', 'This week'], ['t_year', 'Year so far'], ['t_race', 'Next race']];
+const DASH = [['race_week', 'Race week'], ['heatmap', 'Heatmap'], ['goals', 'Goals'], ['plans', 'Plans'], ['recap', 'Recap'], ['birthday', 'Birthday']];
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -60,8 +62,9 @@ export default function Account({ races, buildDay }) {
 
   return (
     <>
-      <Hello ahead={ahead} />
-      {dash.race_week !== false && <RaceWeek going={coming.filter(going)} today={today} buildDay={buildDay} />}
+      <Hello ahead={ahead} dash={dash} />
+      <WhatsNew />
+      {dashOn(dash, 'race_week') && <RaceWeek going={coming.filter(going)} today={today} buildDay={buildDay} />}
       <header className="page-head">
         <h2>Your races</h2>
         <p className="muted">{noMail ? 'Going to or following. Bell on keeps a race here.' : 'Going to or following. Bell on, and we email you before entries close.'}</p>
@@ -89,24 +92,29 @@ export default function Account({ races, buildDay }) {
       <ConnectCoros />
       <ConnectGarmin />
 
-      <section className="card card-pad" style={{ marginBottom: 16 }}>
+      <section id="strava" className="card card-pad" style={{ marginBottom: 16 }}>
         <h2>Strava</h2>
         <p className="muted" style={{ margin: '4px 0 10px' }}>Your runs, next to your races. <a href="/guide/#strava">What it adds</a></p>
         <ConnectStrava />
       </section>
 
-      {dash.heatmap !== false && <Heatmap />}
-      <Goals ahead={ahead} />
-      <PlansCard />
-      <Recap />
-      <Birthday />
+      {dashOn(dash, 'heatmap') && <Heatmap />}
+      {dashOn(dash, 'goals') && <Goals ahead={ahead} />}
+      {dashOn(dash, 'plans') && <PlansCard />}
+      {dashOn(dash, 'recap') && <Recap />}
+      {dashOn(dash, 'birthday') && <Birthday />}
 
-      <fieldset className="card card-pad switches" style={{ marginBottom: 16, maxWidth: 'none' }}>
-        <legend className="muted">On this page</legend>
-        {DASH.map(([k, label]) => (
-          <label key={k} className="check"><input type="checkbox" checked={dash[k] !== false} onChange={(e) => flipDash(k, e.target.checked)} /><span>{label}</span></label>
+      <details id="dash" className="more-opts dash-opts">
+        <summary>Customize this page</summary>
+        {[['Tiles', TILES], ['Cards', DASH]].map(([h, list]) => (
+          <div key={h} className="dash-row">
+            <span className="muted small">{h}</span>
+            {list.map(([k, label]) => (
+              <label key={k} className="check"><input type="checkbox" checked={dashOn(dash, k)} onChange={(e) => flipDash(k, e.target.checked)} /><span>{label}</span></label>
+            ))}
+          </div>
         ))}
-      </fieldset>
+      </details>
 
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();
