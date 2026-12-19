@@ -1580,5 +1580,135 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
   updated_at = now();
 
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs, timing_partner)
+values ('kolkata-full-marathon', 'Kolkata Full Marathon', 'Kolkata', 'West Bengal', 'NEB Sports', 'https://kolkatafullmarathon.com/', 'https://www.mysamay.in/race/results/45ccdc91-5063-4dd5-b202-9c5e3c4453d0', '[]'::jsonb, false, 'run', null, 'MySamay')
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
+  discipline = excluded.discipline, legs = excluded.legs, timing_partner = excluded.timing_partner, updated_at = now();
+
+update public.race_editions e set date = '2027-02-07', date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = 'kolkata-full-marathon' and e.date is null
+  and '2027-02-07'::date >= (now() at time zone 'Asia/Kolkata')::date
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = '2027-02-07');
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, '2027-02-07', 'confirmed', array['42.2K','21.1K','10K','5K']::text[], '{}'::jsonb, '{"42.2K":"6h","21.1K":"3h 30m","10K":"1h 30m","5K":"1h"}'::jsonb, '{}'::jsonb, null,
+  null, null, null, null,
+  'scheduled', 'https://kolkatafullmarathon.com/', 'Kolkata Full Marathon site (NEB Sports)', '2026-12-14'
+from public.races where slug = 'kolkata-full-marathon'
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = case when 'entry_price' = any (race_editions.organiser_set) then race_editions.entry_price else excluded.entry_price end,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = case when 'venue' = any (race_editions.organiser_set) then race_editions.venue else excluded.venue end,
+  registration_opens = case when 'registration_opens' = any (race_editions.organiser_set) then race_editions.registration_opens else excluded.registration_opens end, registration_closes = case when 'registration_closes' = any (race_editions.organiser_set) then race_editions.registration_closes else excluded.registration_closes end,
+  registration_note = excluded.registration_note, results_url = case when 'results_url' = any (race_editions.organiser_set) then race_editions.results_url else excluded.results_url end, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs, timing_partner)
+values ('tuffman-bengaluru-half-marathon', 'Tuffman Bengaluru Half Marathon', 'Bengaluru', 'Karnataka', 'Tuffman India', 'https://tuffmanindia.com/races/bengaluru-half-marathon.html', 'https://ifinish.in/eventresult/result-Tuffman-Bengaluru-Half-Marathon-2026', '[]'::jsonb, false, 'run', null, 'iFinish')
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
+  discipline = excluded.discipline, legs = excluded.legs, timing_partner = excluded.timing_partner, updated_at = now();
+
+update public.race_editions e set date = '2027-02-07', date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = 'tuffman-bengaluru-half-marathon' and e.date is null
+  and '2027-02-07'::date >= (now() at time zone 'Asia/Kolkata')::date
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = '2027-02-07');
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, '2027-02-07', 'confirmed', array['21.1K','10K','5K','3K']::text[], '{}'::jsonb, '{"21.1K":"3h 30m","10K":"2h"}'::jsonb, '{"21.1K":"06:00","10K":"06:30","5K":"07:00","3K":"07:00"}'::jsonb, 'NICE Road Tollgate, Hosakerehalli',
+  null, null, null, null,
+  'scheduled', 'https://tuffmanindia.com/races/bengaluru-half-marathon.html', 'Tuffman India race page (3rd edition)', '2026-12-14'
+from public.races where slug = 'tuffman-bengaluru-half-marathon'
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = case when 'entry_price' = any (race_editions.organiser_set) then race_editions.entry_price else excluded.entry_price end,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = case when 'venue' = any (race_editions.organiser_set) then race_editions.venue else excluded.venue end,
+  registration_opens = case when 'registration_opens' = any (race_editions.organiser_set) then race_editions.registration_opens else excluded.registration_opens end, registration_closes = case when 'registration_closes' = any (race_editions.organiser_set) then race_editions.registration_closes else excluded.registration_closes end,
+  registration_note = excluded.registration_note, results_url = case when 'results_url' = any (race_editions.organiser_set) then race_editions.results_url else excluded.results_url end, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs, timing_partner)
+values ('k10k-cancer-awareness-run', 'K10K Cancer Awareness Run', 'Chennai', 'Tamil Nadu', 'Kauvery Hospital', 'https://k10k.run/', null, '[]'::jsonb, false, 'run', null, null)
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
+  discipline = excluded.discipline, legs = excluded.legs, timing_partner = excluded.timing_partner, updated_at = now();
+
+update public.race_editions e set date = '2027-01-31', date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = 'k10k-cancer-awareness-run' and e.date is null
+  and '2027-01-31'::date >= (now() at time zone 'Asia/Kolkata')::date
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = '2027-01-31');
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, '2027-01-31', 'confirmed', array['10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{"10K":"05:15","5K":"06:15"}'::jsonb, 'Omandurar Medical College Ground (Near MLA Hostel), Swami Sivananda Salai',
+  null, null, null, null,
+  'scheduled', 'https://k10k.run/event-info.html', 'K10K event info (Kauvery Hospital)', '2026-12-14'
+from public.races where slug = 'k10k-cancer-awareness-run'
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = case when 'entry_price' = any (race_editions.organiser_set) then race_editions.entry_price else excluded.entry_price end,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = case when 'venue' = any (race_editions.organiser_set) then race_editions.venue else excluded.venue end,
+  registration_opens = case when 'registration_opens' = any (race_editions.organiser_set) then race_editions.registration_opens else excluded.registration_opens end, registration_closes = case when 'registration_closes' = any (race_editions.organiser_set) then race_editions.registration_closes else excluded.registration_closes end,
+  registration_note = excluded.registration_note, results_url = case when 'results_url' = any (race_editions.organiser_set) then race_editions.results_url else excluded.results_url end, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs, timing_partner)
+values ('telangana-half-marathon', 'Telangana Half Marathon', 'Hyderabad', 'Telangana', 'Global Events', 'https://ifinish.in/Running/THM27', null, '[]'::jsonb, false, 'run', null, null)
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
+  discipline = excluded.discipline, legs = excluded.legs, timing_partner = excluded.timing_partner, updated_at = now();
+
+update public.race_editions e set date = '2027-01-24', date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = 'telangana-half-marathon' and e.date is null
+  and '2027-01-24'::date >= (now() at time zone 'Asia/Kolkata')::date
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = '2027-01-24');
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, '2027-01-24', 'confirmed', array['21.1K','10K','5K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'Gachibowli Stadium',
+  null, null, null, null,
+  'scheduled', 'https://ifinish.in/Running/THM27', 'iFinish registration page (2nd edition)', '2026-12-14'
+from public.races where slug = 'telangana-half-marathon'
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = case when 'entry_price' = any (race_editions.organiser_set) then race_editions.entry_price else excluded.entry_price end,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = case when 'venue' = any (race_editions.organiser_set) then race_editions.venue else excluded.venue end,
+  registration_opens = case when 'registration_opens' = any (race_editions.organiser_set) then race_editions.registration_opens else excluded.registration_opens end, registration_closes = case when 'registration_closes' = any (race_editions.organiser_set) then race_editions.registration_closes else excluded.registration_closes end,
+  registration_note = excluded.registration_note, results_url = case when 'results_url' = any (race_editions.organiser_set) then race_editions.results_url else excluded.results_url end, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs, timing_partner)
+values ('hare-krishna-run-hyderabad', 'Hare Krishna Run', 'Hyderabad', 'Telangana', 'ISKCON Abids', 'https://ifinish.in/Running/HKR_2027', null, '[]'::jsonb, false, 'run', null, null)
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
+  discipline = excluded.discipline, legs = excluded.legs, timing_partner = excluded.timing_partner, updated_at = now();
+
+update public.race_editions e set date = '2027-02-07', date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = 'hare-krishna-run-hyderabad' and e.date is null
+  and '2027-02-07'::date >= (now() at time zone 'Asia/Kolkata')::date
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = '2027-02-07');
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, '2027-02-07', 'confirmed', array['10K','5K','3K']::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 'Sanjeevaiah Park, Necklace Road',
+  null, null, null, null,
+  'scheduled', 'https://ifinish.in/Running/HKR_2027', 'iFinish registration page (2nd edition)', '2026-12-14'
+from public.races where slug = 'hare-krishna-run-hyderabad'
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = case when 'entry_price' = any (race_editions.organiser_set) then race_editions.entry_price else excluded.entry_price end,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = case when 'venue' = any (race_editions.organiser_set) then race_editions.venue else excluded.venue end,
+  registration_opens = case when 'registration_opens' = any (race_editions.organiser_set) then race_editions.registration_opens else excluded.registration_opens end, registration_closes = case when 'registration_closes' = any (race_editions.organiser_set) then race_editions.registration_closes else excluded.registration_closes end,
+  registration_note = excluded.registration_note, results_url = case when 'results_url' = any (race_editions.organiser_set) then race_editions.results_url else excluded.results_url end, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
 commit;
 

@@ -351,3 +351,41 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - date: https://alpharacingsolution.com/e/panaji-run-2027 — "RCPMT Mathias Panaji Run 2027 - by Rotary Club of Panaji Mid-town ... Date : Sunday, 28th Feb, 2027 Time : 6:00 am City : Panaji Venue : SAG, Sports Complex, Campal, Panaji"; calendar link: "Registration closes: 20 Feb 2027"
 - distances: https://alpharacingsolution.com/e/panaji-run-2027 — "5 km Fun Run / Walk: Non-timed 10 km Power Run: Timed"
 - timing: https://alpharacingsolution.com/result/display/1433 — Alpha Racing Solution results page "Mathias Panaji Run Results | Alpha Racing Solution ... - by Rotary Club of Panaji Mid-town 01 Mar 26 - Panaji" (2025 edition also on Alpha: /result/display/1188)
+
+## Kolkata Full Marathon
+
+- 2027-02-07 (scheduled): Kolkata Full Marathon site (NEB Sports) https://kolkatafullmarathon.com/
+- date: https://kolkatafullmarathon.com/ — "Sunday, 7th February 2027"
+- distances: https://kolkatafullmarathon.com/ — "42.195 KM FULL MARATHON", "21.097 KM HALF MARATHON", 10K, 5K
+- cutoffs: https://kolkatafullmarathon.com/ — "Full Marathon: 6 hours (The first loop must be completed within 3 hours), Half Marathon: 3 hours 30 minutes, 10K Run: 1 hour 30 minutes, 5K Run: 1 hour"
+- timing: https://www.mysamay.in/race/results/45ccdc91-5063-4dd5-b202-9c5e3c4453d0 — "Race Results Kolkata Full Marathon 2026 February 8, 2026"
+
+## Tuffman Bengaluru Half Marathon
+
+- 2027-02-07 (scheduled): Tuffman India race page (3rd edition) https://tuffmanindia.com/races/bengaluru-half-marathon.html
+- date: https://tuffmanindia.com/races/bengaluru-half-marathon.html — "Event Name: Tuffman Bengaluru Half Marathon (3rd Edition) Date - 7th February, 2027 (Sunday)"
+- distances: https://tuffmanindia.com/races/bengaluru-half-marathon.html — "Race Distances – Timed 21.1K | Timed 10K | Non Timed 5K & 3K"
+- start_times_cutoffs: https://tuffmanindia.com/races/bengaluru-half-marathon.html — "Timed 21.1K NICE Tollgate Hosakerehalli 06:00 AM 3:30 Hrs"; "Timed 10K NICE Tollgate Hosakerehalli 06:30 AM 2:00 Hrs"; "Non Timed Fun Run 5K ... 07:00 AM No Cutoff"; "Non Timed Fun Run 3K ... 07:00 AM No Cutoff"
+- venue: https://tuffmanindia.com/races/bengaluru-half-marathon.html — "Race will start & finish at NICE Road, Tollgate @ Hosakerehalli, Bengaluru (Karnataka)."
+- timing: https://tuffmanindia.com/races/bengaluru-half-marathon.html — results link to ifinish.in/eventresult/result-Tuffman-Bengaluru-Half-Marathon-2026
+
+## K10K Cancer Awareness Run
+
+- 2027-01-31 (scheduled): K10K event info (Kauvery Hospital) https://k10k.run/event-info.html
+- date: https://k10k.run/event-info.html — "Date: January 31st, 2027"
+- distances: https://reg.myraceindia.com/form/k10k-2027 — "5K (Non Timed) - K10K CANCER AWARENESS RUN 2027", "10K Timed Run - K10K CANCER AWARENESS RUN 2027"
+- start_times: https://k10k.run/event-info.html — "10 KM Reporting Time - 4:15 am Flag off Time : 5:15 am"; "5 KM Reporting Time - 5:30 am Flag off Time - 6:15 am"
+- venue: https://k10k.run/event-info.html — "Venue : Omandurar Medical College Ground (Near MLA Hostel), Swami Sivananda Salai, Chennai." (the same page's FAQ still says the venue "will be announced soon")
+
+## Telangana Half Marathon
+
+- 2027-01-24 (scheduled): iFinish registration page (2nd edition) https://ifinish.in/Running/THM27
+- date: https://ifinish.in/Running/THM27 — "Date: 24th January 2027, Sunday Venue: Gachibowli Stadium, Hyderabad"
+- distances: https://ifinish.in/Running/THM27 — "Run Categories: 5K | 10K | 21.1K"
+
+## Hare Krishna Run
+
+- 2027-02-07 (scheduled): iFinish registration page (2nd edition) https://ifinish.in/Running/HKR_2027
+- date: https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — "Hare Krishna Run 2027 - 2nd Edition Sun, 7 Feb, 5:00 AM", "Sanjeevaiah Park, Hyderabad"
+- distances: https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — "10K Harinaam Run – Timed", "5K Bhakti Run – Timed & Non-Timed", "3K Sankirtan Walk"
+- organiser: https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — "ISKCON Abids proudly presents the 2nd Edition of Hare Krishna Run 2027"

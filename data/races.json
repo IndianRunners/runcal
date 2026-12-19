@@ -2396,6 +2396,198 @@
         "distances": "https://alpharacingsolution.com/e/panaji-run-2027 — \"5 km Fun Run / Walk: Non-timed 10 km Power Run: Timed\"",
         "timing": "https://alpharacingsolution.com/result/display/1433 — Alpha Racing Solution results page \"Mathias Panaji Run Results | Alpha Racing Solution ... - by Rotary Club of Panaji Mid-town 01 Mar 26 - Panaji\" (2025 edition also on Alpha: /result/display/1188)"
       }
+    },
+    {
+      "slug": "kolkata-full-marathon",
+      "name": "Kolkata Full Marathon",
+      "city": "Kolkata",
+      "state": "West Bengal",
+      "organiser": "NEB Sports",
+      "official_url": "https://kolkatafullmarathon.com/",
+      "results_archive_url": "https://www.mysamay.in/race/results/45ccdc91-5063-4dd5-b202-9c5e3c4453d0",
+      "timing_partner": "MySamay",
+      "editions": [
+        {
+          "date": "2027-02-07",
+          "status": "scheduled",
+          "distances": [
+            "42.2K",
+            "21.1K",
+            "10K",
+            "5K"
+          ],
+          "entry_price": {},
+          "cutoffs": {
+            "42.2K": "6h",
+            "21.1K": "3h 30m",
+            "10K": "1h 30m",
+            "5K": "1h"
+          },
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://kolkatafullmarathon.com/",
+          "source_label": "Kolkata Full Marathon site (NEB Sports)"
+        }
+      ],
+      "sources": {
+        "date": "https://kolkatafullmarathon.com/ — \"Sunday, 7th February 2027\"",
+        "distances": "https://kolkatafullmarathon.com/ — \"42.195 KM FULL MARATHON\", \"21.097 KM HALF MARATHON\", 10K, 5K",
+        "cutoffs": "https://kolkatafullmarathon.com/ — \"Full Marathon: 6 hours (The first loop must be completed within 3 hours), Half Marathon: 3 hours 30 minutes, 10K Run: 1 hour 30 minutes, 5K Run: 1 hour\"",
+        "timing": "https://www.mysamay.in/race/results/45ccdc91-5063-4dd5-b202-9c5e3c4453d0 — \"Race Results Kolkata Full Marathon 2026 February 8, 2026\""
+      }
+    },
+    {
+      "slug": "tuffman-bengaluru-half-marathon",
+      "name": "Tuffman Bengaluru Half Marathon",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "organiser": "Tuffman India",
+      "official_url": "https://tuffmanindia.com/races/bengaluru-half-marathon.html",
+      "results_archive_url": "https://ifinish.in/eventresult/result-Tuffman-Bengaluru-Half-Marathon-2026",
+      "timing_partner": "iFinish",
+      "editions": [
+        {
+          "date": "2027-02-07",
+          "status": "scheduled",
+          "distances": [
+            "21.1K",
+            "10K",
+            "5K",
+            "3K"
+          ],
+          "entry_price": {},
+          "cutoffs": {
+            "21.1K": "3h 30m",
+            "10K": "2h"
+          },
+          "start_times": {
+            "21.1K": "06:00",
+            "10K": "06:30",
+            "5K": "07:00",
+            "3K": "07:00"
+          },
+          "venue": "NICE Road Tollgate, Hosakerehalli",
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://tuffmanindia.com/races/bengaluru-half-marathon.html",
+          "source_label": "Tuffman India race page (3rd edition)"
+        }
+      ],
+      "sources": {
+        "date": "https://tuffmanindia.com/races/bengaluru-half-marathon.html — \"Event Name: Tuffman Bengaluru Half Marathon (3rd Edition) Date - 7th February, 2027 (Sunday)\"",
+        "distances": "https://tuffmanindia.com/races/bengaluru-half-marathon.html — \"Race Distances – Timed 21.1K | Timed 10K | Non Timed 5K & 3K\"",
+        "start_times_cutoffs": "https://tuffmanindia.com/races/bengaluru-half-marathon.html — \"Timed 21.1K NICE Tollgate Hosakerehalli 06:00 AM 3:30 Hrs\"; \"Timed 10K NICE Tollgate Hosakerehalli 06:30 AM 2:00 Hrs\"; \"Non Timed Fun Run 5K ... 07:00 AM No Cutoff\"; \"Non Timed Fun Run 3K ... 07:00 AM No Cutoff\"",
+        "venue": "https://tuffmanindia.com/races/bengaluru-half-marathon.html — \"Race will start & finish at NICE Road, Tollgate @ Hosakerehalli, Bengaluru (Karnataka).\"",
+        "timing": "https://tuffmanindia.com/races/bengaluru-half-marathon.html — results link to ifinish.in/eventresult/result-Tuffman-Bengaluru-Half-Marathon-2026"
+      }
+    },
+    {
+      "slug": "k10k-cancer-awareness-run",
+      "name": "K10K Cancer Awareness Run",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "organiser": "Kauvery Hospital",
+      "official_url": "https://k10k.run/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-31",
+          "status": "scheduled",
+          "distances": [
+            "10K",
+            "5K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {
+            "10K": "05:15",
+            "5K": "06:15"
+          },
+          "venue": "Omandurar Medical College Ground (Near MLA Hostel), Swami Sivananda Salai",
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://k10k.run/event-info.html",
+          "source_label": "K10K event info (Kauvery Hospital)"
+        }
+      ],
+      "sources": {
+        "date": "https://k10k.run/event-info.html — \"Date: January 31st, 2027\"",
+        "distances": "https://reg.myraceindia.com/form/k10k-2027 — \"5K (Non Timed) - K10K CANCER AWARENESS RUN 2027\", \"10K Timed Run - K10K CANCER AWARENESS RUN 2027\"",
+        "start_times": "https://k10k.run/event-info.html — \"10 KM Reporting Time - 4:15 am Flag off Time : 5:15 am\"; \"5 KM Reporting Time - 5:30 am Flag off Time - 6:15 am\"",
+        "venue": "https://k10k.run/event-info.html — \"Venue : Omandurar Medical College Ground (Near MLA Hostel), Swami Sivananda Salai, Chennai.\" (the same page's FAQ still says the venue \"will be announced soon\")"
+      }
+    },
+    {
+      "slug": "telangana-half-marathon",
+      "name": "Telangana Half Marathon",
+      "city": "Hyderabad",
+      "state": "Telangana",
+      "organiser": "Global Events",
+      "official_url": "https://ifinish.in/Running/THM27",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-01-24",
+          "status": "scheduled",
+          "distances": [
+            "21.1K",
+            "10K",
+            "5K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": "Gachibowli Stadium",
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://ifinish.in/Running/THM27",
+          "source_label": "iFinish registration page (2nd edition)"
+        }
+      ],
+      "sources": {
+        "date": "https://ifinish.in/Running/THM27 — \"Date: 24th January 2027, Sunday Venue: Gachibowli Stadium, Hyderabad\"",
+        "distances": "https://ifinish.in/Running/THM27 — \"Run Categories: 5K | 10K | 21.1K\""
+      }
+    },
+    {
+      "slug": "hare-krishna-run-hyderabad",
+      "name": "Hare Krishna Run",
+      "city": "Hyderabad",
+      "state": "Telangana",
+      "organiser": "ISKCON Abids",
+      "official_url": "https://ifinish.in/Running/HKR_2027",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2027-02-07",
+          "status": "scheduled",
+          "distances": [
+            "10K",
+            "5K",
+            "3K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": "Sanjeevaiah Park, Necklace Road",
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://ifinish.in/Running/HKR_2027",
+          "source_label": "iFinish registration page (2nd edition)"
+        }
+      ],
+      "sources": {
+        "date": "https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — \"Hare Krishna Run 2027 - 2nd Edition Sun, 7 Feb, 5:00 AM\", \"Sanjeevaiah Park, Hyderabad\"",
+        "distances": "https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — \"10K Harinaam Run – Timed\", \"5K Bhakti Run – Timed & Non-Timed\", \"3K Sankirtan Walk\"",
+        "organiser": "https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — \"ISKCON Abids proudly presents the 2nd Edition of Hare Krishna Run 2027\""
+      }
     }
   ]
 }
