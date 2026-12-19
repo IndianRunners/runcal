@@ -90,6 +90,10 @@ export default function Privacy() {
             you are both going to, and your Instagram and Strava link. Untick it to leave the list.
           </li>
           <li>
+            <b>Finish cards.</b> The card is drawn in your browser. Your photo, a GPX file you add and the time
+            you type never leave your device; the route from your own run is read from your account.
+          </li>
+          <li>
             <b>Runs you join or host.</b> The host and the others who joined see the same: name, Strava and
             Instagram. A host is always shown. Hosting an open run needs Strava connected and an Instagram name.
           </li>
@@ -179,9 +183,10 @@ export default function Privacy() {
           </li>
         </ul>
         <p>
-          Both the description block and the race day name have a switch on your account page. They are on
-          when you connect, they are shown to you before you connect, and turning one off stops all future
-          writes of that kind. Turning a switch off never removes what is already written.
+          Both the description block and the race day name have a switch on your account page. Nothing is
+          written to your Strava until you turn the description block on; an example of it is shown to you
+          before you connect. The race day name then follows its own switch, which starts on. Turning one off
+          stops all future writes of that kind. Turning a switch off never removes what is already written.
         </p>
         <p>
           Disconnecting Strava deletes the stored Strava tokens, the cached runs and the connection from

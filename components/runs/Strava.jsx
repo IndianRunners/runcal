@@ -266,7 +266,7 @@ export function ConnectStrava() {
           </label>
           <p className="muted small" style={{ margin: '4px 0 0', maxWidth: 560 }}>
             {conn.description_opt_in
-              ? 'A few short lines at the top of each new activity: your month so far, your streak, a goal, the days to your next race. Your own words are never changed.'
+              ? 'A few short lines at the end of each new activity: your month so far, your streak, a goal, the days to your next race. Your own words are never changed.'
               : 'Off. Nothing is added to your Strava activities until you tick this. RunCal still reads your runs.'}
           </p>
           {conn.description_opt_in && (
