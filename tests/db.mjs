@@ -38,6 +38,11 @@ const firstTba = ordered.findIndex((x) => x.date === null);
 ok(firstTba > 0 && ordered.slice(firstTba).every((x) => x.date === null && x.date_status === 'tba'), 'TBA editions sort after every dated edition');
 
 
+const { data: timed, error: timedErr } = await anon.from('races').select('slug, timing_partner').eq('slug', 'tata-mumbai-marathon').single();
+ok(!timedErr && timed.timing_partner === 'Sports Timing Solutions', `anon reads who timed a race (${timedErr?.message || timed?.timing_partner})`);
+const { error: badTimer } = await admin.from('races').update({ timing_partner: 'x' }).eq('slug', 'tata-mumbai-marathon');
+ok(badTimer, 'a one-letter timing company is refused');
+
 const { data: raceRow, error: claimedErr } = await anon.from('races').select('claimed_by').limit(1);
 ok(claimedErr || !raceRow, 'anon cannot read races.claimed_by');
 

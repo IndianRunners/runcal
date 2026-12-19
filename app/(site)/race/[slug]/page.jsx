@@ -152,11 +152,13 @@ export default async function RacePage({ params }) {
             </section>
             <section className="card card-pad">
               <h2>Results</h2>
-              {last ? (
+              {(last || r.timing_partner) && (
                 <dl className="kv" style={{ marginBottom: 12 }}>
-                  <dt>Last edition</dt><dd>{medDate(last.date)}</dd>
+                  {last && <><dt>Last edition</dt><dd>{medDate(last.date)}</dd></>}
+                  {r.timing_partner && <><dt>Timed by</dt><dd>{r.timing_partner}</dd></>}
                 </dl>
-              ) : <p className="muted" style={{ marginBottom: 12 }}>{lastResults ? 'Past editions on the organiser’s results page.' : 'No results published for a past edition yet.'}</p>}
+              )}
+              {!last && <p className="muted" style={{ marginBottom: 12 }}>{lastResults ? 'Past editions on the organiser’s results page.' : 'No results published for a past edition yet.'}</p>}
               <div className="btn-row">
                 {lastResults && (
                   <a className="btn" href={lastResults} target="_blank" rel="noopener"><Icon name="trophy" />{last?.results_url ? `${parts(last.date).year} results` : 'Results archive'}</a>
