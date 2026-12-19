@@ -63,7 +63,7 @@ const GROUPS = [
     ['search', 'intervals.icu', 'Your fitness, fatigue and form, if you use intervals.icu.', 'Account, then Link intervals.icu.'],
     ['clock', 'Your running at a glance', 'A hello, today, your streak, this week and your next race up top. Add your year so far, or hide what you don’t need. Then month and year, best pace and twelve weeks of bars.', 'Open your account.'],
     ['share', 'Share your week, month or quarter', 'A picture of your kilometres, runs, time and streak, with what stands out next to your own past weeks: your biggest week of the last twelve, up on last month, early bird. As a story, an Instagram post or WhatsApp channel, or an X post, or as text for WhatsApp and Reddit.', 'Account, under Share your week.'],
-    ['trophy', 'Finish card', 'Your official time from the race results, your route from your run or a GPX, on your own photo. Story or post, or a see-through overlay to lay on a photo.', 'A race page, under Results.'],
+    ['trophy', 'Finish card', 'Your official time from the race results, your route from your run or a GPX, on your own photo. Four looks, as a story or a post, or see-through to lay on a photo.', 'A race page, under Results.'],
     ['route', 'Mileage', 'Kilometres or hours for each sport, this week to this year.', 'Open your account.'],
     ['x', 'Disconnect any time', 'Your Strava runs are removed from RunCal.', 'Account, then Disconnect.'],
   ] },
