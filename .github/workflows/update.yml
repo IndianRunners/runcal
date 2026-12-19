@@ -1,6 +1,7 @@
-# Every 8 hours: check the race data against its sources, then rebuild the
-# site from the database so dates, entry status and counts are current, and
-# ping IndexNow. The check only reports; it never edits a race.
+# Every 8 hours: check the race data against its sources and post what it
+# finds to the "Race watch" issue, then rebuild the site from the database so
+# dates, entry status and counts are current, and ping IndexNow. The check only
+# reports; it never edits a race.
 name: Race update
 on:
   schedule:
@@ -13,6 +14,9 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write # the Race watch issue
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -24,7 +28,9 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Check race data
-        run: node scripts/check-races.mjs >> "$GITHUB_STEP_SUMMARY"
+        run: node scripts/check-races.mjs --issue >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
         continue-on-error: true
       - run: npm install --global vercel@latest
       - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}

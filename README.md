@@ -155,7 +155,7 @@ to `.env.local` and fill in the two public values from `supabase status`.
 | `npm run test:db` | Access rules, reminders, daily runs and Strava against the local database. |
 | `npm run seed:sql` | Regenerates `supabase/seed.sql` and `data/sources.md` from `data/races.json`. |
 | `deno test --allow-all supabase/functions/strava/` | The edge function's own tests. |
-| `node scripts/check-races.mjs` | Reports race data that needs a person to look at it. Writes nothing. |
+| `node scripts/check-races.mjs` | Reports race data that needs a person to look at it: dates and open entries on official pages that RunCal lacks, races Sports Timing Solutions just timed, dead sites. The 8-hourly workflow adds `--issue` to keep the "Race watch" issue current and comment each new finding. Never edits a race. |
 | `node scripts/sync-aims.mjs` | Reports AIMS races missing from the data. Writes nothing. |
 
 ### Environment variables
