@@ -157,9 +157,12 @@ export default async function RacePage({ params }) {
                   <dt>Last edition</dt><dd>{medDate(last.date)}</dd>
                 </dl>
               ) : <p className="muted" style={{ marginBottom: 12 }}>{lastResults ? 'Past editions on the organiser’s results page.' : 'No results published for a past edition yet.'}</p>}
-              {lastResults && (
-                <a className="btn" href={lastResults} target="_blank" rel="noopener"><Icon name="trophy" />{last?.results_url ? `${parts(last.date).year} results` : 'Results archive'}</a>
-              )}
+              <div className="btn-row">
+                {lastResults && (
+                  <a className="btn" href={lastResults} target="_blank" rel="noopener"><Icon name="trophy" />{last?.results_url ? `${parts(last.date).year} results` : 'Results archive'}</a>
+                )}
+                <Link className="btn" href={`/finish/?race=${r.slug}`}>Make your finish card</Link>
+              </div>
             </section>
           </div>
 

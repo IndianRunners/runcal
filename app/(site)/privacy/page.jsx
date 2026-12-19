@@ -90,6 +90,10 @@ export default function Privacy() {
             you are both going to, and your Instagram and Strava link. Untick it to leave the list.
           </li>
           <li>
+            <b>Finish cards.</b> The card is drawn in your browser. Your photo, a GPX file you add and the time
+            you type never leave your device; the route from your own run is read from your account.
+          </li>
+          <li>
             <b>Runs you join or host.</b> The host and the others who joined see the same: name, Strava and
             Instagram. A host is always shown. Hosting an open run needs Strava connected and an Instagram name.
           </li>

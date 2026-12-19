@@ -66,7 +66,7 @@ export function weekly(rows, fromIso) {
   return buckets.slice(-12);
 }
 
-function decodePolyline(str) {
+export function decodePolyline(str) {
   if (!str) return [];
   const out = [];
   let i = 0, lat = 0, lon = 0;
