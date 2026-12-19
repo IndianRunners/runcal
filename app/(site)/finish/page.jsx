@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 // Every race. The last edition's date when the data has it; the runner can set their own.
-const list = races.map((r) => ({ slug: r.slug, name: r.name, date: r.last?.date || null, dists: (r.last || r.next)?.distances || [], results: r.last?.results_url || r.results_archive_url || null }))
+const list = races.map((r) => ({ slug: r.slug, name: r.name, city: r.city, date: r.last?.date || null, dists: (r.last || r.next)?.distances || [], results: r.last?.results_url || r.results_archive_url || null }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 export default function FinishPage() {

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Barlow_Condensed } from 'next/font/google';
+import { Barlow_Condensed, Instrument_Serif, Unbounded } from 'next/font/google';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { parts } from '@/lib/dates';
@@ -9,10 +9,12 @@ import { RUN_TYPES } from '@/lib/plan';
 import { decodePolyline } from '@/components/runs/RoadToRace';
 import { FINISH_LOOKS, exactKm, finishCard, gpxPoints, parseTime } from '@/lib/finishcard';
 
-const barlow = Barlow_Condensed({ weight: ['700', '800'], subsets: ['latin'] });
+const barlow = Barlow_Condensed({ weight: ['800'], subsets: ['latin'] });
+const serif = Instrument_Serif({ weight: '400', style: ['normal', 'italic'], subsets: ['latin'] });
+const wide = Unbounded({ weight: ['500', '800'], subsets: ['latin'] });
 const NONE = [];
 
-// races: [{ slug, name, date (last edition, or null), dists, results }].
+// races: [{ slug, name, city, date (last edition, or null), dists, results }].
 export default function Finish({ races }) {
   const { user } = useSession();
   const [slug, setSlug] = useState(races[0]?.slug || '');
@@ -24,7 +26,9 @@ export default function Finish({ races }) {
   const [run, setRun] = useState(null);
   const [gpx, setGpx] = useState(null);
   const [photo, setPhoto] = useState(null);
-  const [look, setLook] = useState('clean');
+  const [look, setLook] = useState('minimal');
+  const [clear, setClear] = useState(false);
+  const [lines, setLines] = useState(true);
   const [size, setSize] = useState('story');
   const [note, setNote] = useState('');
   const shown = useRef(null);
@@ -53,17 +57,18 @@ export default function Finish({ races }) {
   }, [user, day, dist]);
 
   const secs = parseTime(time);
-  const pts = gpx || run || NONE;
+  const have = gpx || run;
+  const pts = (lines && have) || NONE;
 
   useEffect(() => {
     if (!race || !secs) { canvas.current = null; if (shown.current) shown.current.replaceChildren(); return; }
     let gone = false;
     const sans = `${getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() || 'system-ui'}, system-ui, sans-serif`;
-    const f = { body: sans, condensed: `${barlow.style.fontFamily}, ${sans}` };
-    Promise.all([document.fonts.load(`800 100px ${f.condensed}`), document.fonts.load(`700 40px ${sans}`)]).catch(() => {}).then(() => {
+    const f = { body: sans, cond: `${barlow.style.fontFamily}, ${sans}`, serif: `${serif.style.fontFamily}, Georgia, serif`, wide: `${wide.style.fontFamily}, ${sans}` };
+    Promise.all([`800 100px ${f.cond}`, `400 100px ${f.serif}`, `italic 400 100px ${f.serif}`, `800 100px ${f.wide}`, `500 30px ${f.wide}`, `600 40px ${sans}`, `700 40px ${sans}`].map((q) => document.fonts.load(q))).catch(() => {}).then(() => {
       if (gone) return;
       const p = day ? parts(day) : null;
-      const cv = finishCard({ race: race.name, dist, km: km(dist), date: p ? `${p.day} ${p.mon} ${p.year}` : '', time: secs, bib: bib.trim(), pts, photo }, look, size, f);
+      const cv = finishCard({ race: race.name, city: race.city, dist, km: km(dist), date: p ? `${p.day} ${p.mon} ${p.year}` : '', time: secs, bib: bib.trim(), pts, photo }, look, size, clear, f);
       canvas.current = cv;
       cv.className = 'finish-canvas';
       cv.setAttribute('role', 'img');
@@ -71,14 +76,14 @@ export default function Finish({ races }) {
       shown.current?.replaceChildren(cv);
     });
     return () => { gone = true; };
-  }, [race, dist, day, secs, bib, pts, photo, look, size, time]);
+  }, [race, dist, day, secs, bib, pts, photo, look, size, clear, time]);
 
   const pick = (file, then) => { if (file) then(file); };
   const onPhoto = (file) => { const img = new Image(); img.onload = () => setPhoto(img); img.src = URL.createObjectURL(file); };
   const onGpx = async (file) => { const p = gpxPoints(await file.text()); setGpx(p.length > 1 ? p : null); setNote(p.length > 1 ? '' : 'No route in that file.'); };
 
   const save = () => canvas.current?.toBlob(async (blob) => {
-    const file = new File([blob], `${race.slug}-${look}.png`, { type: 'image/png' });
+    const file = new File([blob], `${race.slug}-${look}${clear ? '-clear' : ''}.png`, { type: 'image/png' });
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   }, 'image/png');
@@ -126,9 +131,10 @@ export default function Finish({ races }) {
           {[['story', 'Story'], ['post', 'Post']].map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={size === k} className={size === k ? 'on' : ''} onClick={() => setSize(k)}>{label}</button>)}
         </div>
       </div>
-      {look === 'overlay' && <p className="muted small">See-through, to lay over a photo in Instagram or any editor.</p>}
+      {have && <label className="check small"><input type="checkbox" checked={lines} onChange={(e) => setLines(e.target.checked)} /><span>Show the route</span></label>}
+      <label className="check small"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} /><span>See-through, to lay over a photo in Instagram or any editor</span></label>
 
-      <div className={`finish-preview${look === 'overlay' ? ' see-through' : ''}`} ref={shown} />
+      <div className={`finish-preview${clear ? ' see-through' : ''}`} ref={shown} />
       {!secs && <p className="muted finish-empty">{time ? 'Type the time like 1:52:08 or 52:08.' : 'Type your official time to see your card.'}</p>}
       {secs && <div className="btn-row"><button type="button" className="btn primary" onClick={save}>Save or share</button></div>}
     </div>
