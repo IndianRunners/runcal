@@ -21,7 +21,12 @@ function greet(now) {
   return h >= 5 && h < 12 ? ['Good morning', '☀️'] : h >= 12 && h < 17 ? ['Good afternoon', '🌤️'] : h >= 17 && h < 22 ? ['Good evening', '🌇'] : ['Hello, night owl', '🌙'];
 }
 
-export default function Hello({ ahead }) {
+// Dashboard parts a runner can hide (Account's Customize). All on, except these until picked.
+const OFF = new Set(['t_year']);
+export const dashOn = (dash, k) => (OFF.has(k) ? dash[k] === true : dash[k] !== false);
+
+export default function Hello({ ahead, dash = {} }) {
+  const show = (k) => dashOn(dash, k);
   const next = ahead[0] || null;
   const { user, profile } = useSession();
   const [data, setData] = useState(undefined);
@@ -32,7 +37,12 @@ export default function Hello({ ahead }) {
       supabase.from('strava_connections').select('revoked, goals, prefs').maybeSingle(),
       myActivities(user.id),
       supabase.from('profile_private').select('birthday, bday_goal').maybeSingle(),
-    ]).then(([c, acts, b]) => { setBday(b.data || null); setData(c.data && !c.data.revoked ? { conn: c.data, acts } : null); }).catch(() => setData(null));
+    ]).then(([c, acts, b]) => {
+      setBday(b.data || null);
+      // COROS or Garmin alone fills it too: their runs are in runner_activities as well.
+      const conn = c.data && !c.data.revoked ? c.data : null;
+      setData(conn || acts.length ? { conn: conn || {}, acts } : null);
+    }).catch(() => setData(null));
   }, [user]);
 
   const now = Date.now();
@@ -47,6 +57,10 @@ export default function Hello({ ahead }) {
   const ds = dayStreak(times, now), ws = weekStreak(times, now);
   const wk = startOfIST('week', now);
   const weekRunKm = acts.filter((a) => RUN_TYPES.includes(a.sport_type) && Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
+  const yr = startOfIST('year', now);
+  const yearActs = acts.filter((a) => Date.parse(a.started_at) >= yr);
+  const yearRunKm = yearActs.filter((a) => RUN_TYPES.includes(a.sport_type)).reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;
+  const yearH = yearActs.reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
   const weekH = acts.filter((a) => Date.parse(a.started_at) >= wk).reduce((s, a) => s + Number(a.moving_time_s || 0), 0) / 3600;
   const goal = goalOf(data?.conn.prefs?.race_goal);
   const wp = data ? weekPlan(acts, goal?.km ? goal : null, raceFor(goal, ahead), now) : null;
@@ -64,29 +78,32 @@ export default function Hello({ ahead }) {
   }, [bg?.isDay, today]);
   const line = bg?.isDay ? `Happy birthday${first ? `, ${first}` : ''}! 🎂 ${bg.done >= bg.target ? 'Goal done.' : `Today: ${bg.what}.`}`
     : days !== null && days <= 7 ? (days === 0 ? 'Race day. Go get it.' : 'Race week. Easy does it.')
-    : best ? `${best}.` : todays.length ? 'You moved today. Lovely.'
-      : ds > 1 ? `Day ${ds + 1} is yours if you want it.` : 'One step is a start.';
+    : ds >= 2 && !todays.length ? `🔥 ${ds} days in a row. Today keeps it going.`
+    : best ? `${best}.`
+    : target && weekRunKm >= target ? `Week done: ${k1(weekRunKm * 1000)} of ${target} km. 💪`
+    : target && weekRunKm > 0 ? `${k1((target - weekRunKm) * 1000)} km to your ${target} km week.`
+    : todays.length ? 'You moved today. Lovely.' : 'One step is a start.';
 
   return (
     <section className="hello" aria-label="Today">
       <h1><span aria-hidden="true">{sun}</span> {hi}{first ? `, ${first}` : ''}</h1>
       <p className="hello-line">{data === undefined ? '\u00a0' : line}</p>
       <div className="hello-tiles">
-        {data && (
+        {data && show('t_today') && (
           <div className="hello-tile">
             <span>Today</span>
             <b>{todays.length ? one(todays[0]) : 'Not yet'}</b>
             <small>{todays.length > 1 ? `+ ${todays.slice(1).map(one).join(', ')}` : todays.length ? 'on Strava' : 'Rest counts too'}</small>
           </div>
         )}
-        {data && (
+        {data && show('t_streak') && (
           <div className="hello-tile">
             <span>Streak</span>
             <b>{ds ? `🔥 ${ds} ${ds === 1 ? 'day' : 'days'}` : '—'}</b>
             <small>{ws ? `${ws} ${ws === 1 ? 'week' : 'weeks'} in a row` : 'Start one today'}</small>
           </div>
         )}
-        {data && (
+        {data && show('t_week') && (
           <div className="hello-tile">
             <span>This week</span>
             {target || acts.some((a) => RUN_TYPES.includes(a.sport_type)) ? <>
@@ -100,7 +117,14 @@ export default function Hello({ ahead }) {
             </>}
           </div>
         )}
-        {bg && (
+        {data && show('t_year') && (
+          <div className="hello-tile">
+            <span>{new Date(now + 330 * 60000).getUTCFullYear()} so far</span>
+            <b>{yearRunKm > 0 ? `${Math.round(yearRunKm).toLocaleString('en-IN')} km` : `${Math.round(yearH)} h`}</b>
+            <small>{yearActs.length} {yearActs.length === 1 ? 'activity' : 'activities'}</small>
+          </div>
+        )}
+        {bg && show('birthday') && (
           <div className="hello-tile bday-tile">
             <span>Birthday</span>
             <b>{bg.toGo > 0 ? `🎂 ${bg.toGo} ${bg.toGo === 1 ? 'day' : 'days'}` : bg.done >= bg.target ? '🎉 Done' : `${bg.unit === 'km' ? k1(bg.done * 1000) : bg.done}`}{bg.toGo <= 0 && bg.done < bg.target ? <i> / {bg.target} {bg.unit}</i> : ''}</b>
@@ -108,7 +132,7 @@ export default function Hello({ ahead }) {
               : <small>{bg.goal === 'streak' && bg.toGo <= 0 && !bg.alive ? 'Streak broken. Next year!' : bg.what}</small>}
           </div>
         )}
-        <div className="hello-tile">
+        {show('t_race') && <div className="hello-tile">
           <span>Next race</span>
           {next ? <>
             <b>{days === 0 ? 'Today 🎉' : days === 1 ? 'Tomorrow' : `${days} days`}</b>
@@ -117,7 +141,7 @@ export default function Hello({ ahead }) {
             <b>None yet</b>
             <small><Link href="/">Find one</Link></small>
           </>}
-        </div>
+        </div>}
       </div>
       {data === null && <p className="hello-line muted">Connect Strava below to see today, your streak and your week here.</p>}
     </section>

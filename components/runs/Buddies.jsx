@@ -34,7 +34,7 @@ export default function Buddies() {
   };
 
   return (
-    <section className="card card-pad buddies" aria-labelledby="buddies-h">
+    <section id="buddies" className="card card-pad buddies" aria-labelledby="buddies-h">
       <h2 id="buddies-h">Find a run buddy</h2>
       {!user ? (
         <p className="muted">Runners in your city who run your pace, and want company. <Link href="/account/">Sign in</Link> to find yours.</p>

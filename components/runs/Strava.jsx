@@ -270,7 +270,7 @@ export function ConnectStrava() {
               : 'Off. Nothing is added to your Strava activities until you tick this. RunCal still reads your runs.'}
           </p>
           {conn.description_opt_in && (
-            <details className="more-opts" style={{ marginTop: 8 }} ref={lines}>
+            <details id="lines" className="more-opts" style={{ marginTop: 8 }} ref={lines}>
               <summary>Choose which lines</summary>
               <WriteSwitches conn={conn} setConn={setConn} />
             </details>
