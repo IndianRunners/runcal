@@ -23,6 +23,7 @@ const GROUPS = [
   ] },
   { id: 'together', title: 'Run together', items: [
     ['users', 'Join a run', `Group runs in ${RUN_CITIES.join(', ')}, with the time, place and who is coming.`, 'Open Runs, tap a run, then Join.', ['/runs/', 'See runs']],
+    ['users', 'Find a run buddy', 'Runners in your city who asked to be found too, nearest pace first, with a race you are both going to.', 'Runs, then tick Find me a run buddy.', ['/runs/', 'Find one']],
     ['plus', 'Host a run', 'Pick a day, a time and a meeting point. Send the invite on WhatsApp.', 'Tap Host a run.', ['/runs/?new=1', 'Host a run']],
     ['badge', 'Birthday runs', 'Run your age in kilometres with friends.', 'Host a run, then pick Birthday run.'],
     ['cal', 'Birthday goal', 'Run your age, run the date, move every day of your birthday month, or your age in km across it. Your dashboard counts down from two weeks before.', 'Account, under Birthday.'],

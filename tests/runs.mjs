@@ -404,6 +404,56 @@ ok(r.data.length === 0, 'and the joins on them');
   ok(!!q.error || q.data.length === 0, 'nor do visitors');
 }
 
+// Run buddies: off until ticked, seen only by others in the same city who ticked it too.
+{
+  const pune = [await user('bud-a', 'Asha'), await user('bud-b', 'Bilal'), await user('bud-c', 'Chitra'), await user('bud-d', 'Dev')];
+  const [asha, bilal, chitra, dev] = pune;
+  const mumbai = await user('bud-m', 'Meher');
+  await mumbai.c.from('profiles').update({ city: 'Mumbai' }).eq('user_id', mumbai.id);
+  // Bilal can be reached on Instagram; Chitra and Meher through Strava; Dev through neither.
+  for (const [u, insta] of [[asha, 'asha.runs'], [bilal, 'bilal.k']]) await u.c.from('profiles').update({ instagram: insta }).eq('user_id', u.id);
+  let n = 8800000;
+  for (const u of [chitra, mumbai]) await admin.from('strava_connections').insert({ user_id: u.id, athlete_id: n++, scope: 'read' });
+  let q = await anon.rpc('run_buddies');
+  ok(!!q.error, 'visitors cannot ask who is looking for a buddy');
+  q = await asha.c.rpc('run_buddies');
+  ok(!q.error && q.data.length === 0, `nobody is listed for someone who has not ticked it ${q.error?.message || ''}`);
+  for (const u of [asha, bilal, chitra, dev, mumbai]) {
+    const r = await u.c.from('profiles').update({ buddy: true }).eq('user_id', u.id).select('buddy').single();
+    if (r.error || !r.data.buddy) throw new Error(`could not tick buddy: ${r.error?.message}`);
+  }
+  // Bilal runs about 5:00/km, Chitra about 6:30/km, mornings; Asha about 5:10/km.
+  const ago = (d, h) => { const t = new Date(Date.now() - d * 86400000); t.setUTCHours(h, 0, 0, 0); return t.toISOString(); };
+  const runs = (u, pace, h) => [1, 4, 8, 12].map((d, i) => ({ user_id: u.id, strava_activity_id: n * 10 + i + Math.floor(Math.random() * 1e6) * 100, sport_type: 'Run', name: 'Run', started_at: ago(d, h), distance_m: 8000, moving_time_s: pace * 8 }));
+  for (const [u, p, h] of [[asha, 310, 1], [bilal, 300, 1], [chitra, 390, 1]]) {
+    const r = await admin.from('strava_activities').insert(runs(u, p, h));
+    if (r.error) throw r.error;
+  }
+  // Chitra and Asha are both going to the same race.
+  const { data: ed } = await admin.from('race_editions').select('id, races(name)').gte('date', new Date().toISOString().slice(0, 10)).order('date').limit(1).single();
+  for (const u of [asha, chitra]) await admin.from('rsvps').insert({ user_id: u.id, edition_id: ed.id, distance: '10K' });
+
+  q = await asha.c.rpc('run_buddies');
+  const names = (q.data || []).map((b) => b.name);
+  ok(!q.error && names.join() === 'Chitra,Bilal', `a shared race first, then the nearest pace; Mumbai and the unreachable left out (${names.join(', ')} ${q.error?.message || ''})`);
+  const c = q.data.find((b) => b.name === 'Chitra'), b = q.data.find((b) => b.name === 'Bilal');
+  ok(c?.same_race === ed.races.name && c.pace_s === 390 && Number(c.km_week) === 8 && c.usual === 'mornings' && c.strava_id > 0, `what a buddy sees: ${JSON.stringify(c)}`);
+  ok(b?.instagram === 'bilal.k' && b.pace_s === 300 && b.same_race === null, `and the next: ${JSON.stringify(b)}`);
+  ok(!Object.keys(q.data[0]).some((k) => /user_id|email|city/.test(k)), 'no ids, email or city in the list');
+  q = await mumbai.c.rpc('run_buddies');
+  ok(!q.error && q.data.length === 0, 'another city sees none of them');
+  await bilal.c.from('profiles').update({ buddy: false }).eq('user_id', bilal.id);
+  q = await asha.c.rpc('run_buddies');
+  ok(!q.data.some((x) => x.name === 'Bilal'), 'unticking leaves the list');
+  q = await bilal.c.rpc('run_buddies');
+  ok(q.data.length === 0, 'and sees nobody either');
+  // The placeholder city is no city.
+  await asha.c.from('profiles').update({ city: 'India' }).eq('user_id', asha.id);
+  q = await asha.c.rpc('run_buddies');
+  ok(q.data.length === 0, 'no city, no buddies');
+  for (const u of [...pune, mumbai]) await admin.auth.admin.deleteUser(u.id);
+}
+
 for (const u of [ann, bob, carl]) await admin.auth.admin.deleteUser(u.id);
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

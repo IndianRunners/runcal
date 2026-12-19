@@ -83,6 +83,12 @@ export default function Privacy() {
             Untick “Show me to others going” in your account to leave the list.
           </li>
           <li>
+            <b>Run buddies.</b> Off until you tick “Find me a run buddy” on the Runs page. Then other runners
+            in your city who ticked it too, and only they, see your name, your usual pace and weekly distance
+            from your last four weeks of runs, whether you usually run mornings, daytime or evenings, a race
+            you are both going to, and your Instagram and Strava link. Untick it to leave the list.
+          </li>
+          <li>
             <b>Runs you join or host.</b> The host and the others who joined see the same: name, Strava and
             Instagram. A host is always shown. Hosting an open run needs Strava connected and an Instagram name.
           </li>
