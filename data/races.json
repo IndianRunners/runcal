@@ -2588,6 +2588,59 @@
         "distances": "https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — \"10K Harinaam Run – Timed\", \"5K Bhakti Run – Timed & Non-Timed\", \"3K Sankirtan Walk\"",
         "organiser": "https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — \"ISKCON Abids proudly presents the 2nd Edition of Hare Krishna Run 2027\""
       }
+    },
+    {
+      "slug": "jammu-half-marathon",
+      "name": "Jammu Half Marathon",
+      "city": "Jammu",
+      "state": "Jammu and Kashmir",
+      "organiser": "Department of Tourism, Jammu",
+      "official_url": "https://jammumarathon.jk.gov.in/",
+      "results_archive_url": null,
+      "editions": [
+        {
+          "date": "2026-03-29",
+          "status": "completed",
+          "distances": [
+            "21.1K",
+            "10K",
+            "5K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://jammumarathon.jk.gov.in/raceinfo",
+          "source_label": "Jammu Marathon, race information"
+        },
+        {
+          "date": "2027-03-21",
+          "status": "scheduled",
+          "distances": [
+            "21.1K",
+            "10K",
+            "5K"
+          ],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": "2026-12-09",
+          "registration_closes": null,
+          "registration_note": "A 70-day registration window opened on 9 December 2026.",
+          "source_url": "https://jammumarathon.jk.gov.in/",
+          "source_label": "Jammu Marathon official site"
+        }
+      ],
+      "sources": {
+        "date": "https://jammumarathon.jk.gov.in/ — \"HALF MARATHON 21.0975 Km … Date: Mar 21, 2027\", \"Fitness Gauge Run 10 Km\", \"FUN RUN 05 Km\"",
+        "registration": "https://newsonair.gov.in/jammu-half-marathon-2027-cm-omar-abdullah-launches-registration-merchandise-and-teaser/ — \"opened the 70-day registration window\"; https://risingkashmir.com/top-stories/cm-launches-jammu-half-marathon-2027-12881949 — \"Jammu, Dec 09: Chief Minister Omar Abdullah on Wednesday unveiled the curtain raiser of the second edition\"",
+        "last_edition": "https://jammumarathon.jk.gov.in/raceinfo — \"29 March 2026 Half Marathon\"",
+        "organiser": "https://jammumarathon.jk.gov.in/howtoregister — \"The event is organized by the Tourism Department\"; footer \"Content owned by Department of Tourism (Jammu)\""
+      }
     }
   ]
 }

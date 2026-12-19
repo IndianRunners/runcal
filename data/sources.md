@@ -389,3 +389,12 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - date: https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — "Hare Krishna Run 2027 - 2nd Edition Sun, 7 Feb, 5:00 AM", "Sanjeevaiah Park, Hyderabad"
 - distances: https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — "10K Harinaam Run – Timed", "5K Bhakti Run – Timed & Non-Timed", "3K Sankirtan Walk"
 - organiser: https://www.district.in/events/hare-krishna-run-2027-2nd-edition-feb6-2027-buy-tickets — "ISKCON Abids proudly presents the 2nd Edition of Hare Krishna Run 2027"
+
+## Jammu Half Marathon
+
+- 2026-03-29 (completed): Jammu Marathon, race information https://jammumarathon.jk.gov.in/raceinfo
+- 2027-03-21 (scheduled): Jammu Marathon official site https://jammumarathon.jk.gov.in/
+- date: https://jammumarathon.jk.gov.in/ — "HALF MARATHON 21.0975 Km … Date: Mar 21, 2027", "Fitness Gauge Run 10 Km", "FUN RUN 05 Km"
+- registration: https://newsonair.gov.in/jammu-half-marathon-2027-cm-omar-abdullah-launches-registration-merchandise-and-teaser/ — "opened the 70-day registration window"; https://risingkashmir.com/top-stories/cm-launches-jammu-half-marathon-2027-12881949 — "Jammu, Dec 09: Chief Minister Omar Abdullah on Wednesday unveiled the curtain raiser of the second edition"
+- last_edition: https://jammumarathon.jk.gov.in/raceinfo — "29 March 2026 Half Marathon"
+- organiser: https://jammumarathon.jk.gov.in/howtoregister — "The event is organized by the Tourism Department"; footer "Content owned by Department of Tourism (Jammu)"
