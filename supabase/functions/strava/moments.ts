@@ -143,19 +143,15 @@ const DAYS: Record<string, string> = {
   '10-02': 'Gandhi Jayanti', '12-25': 'Christmas', '12-31': 'New Year’s Eve',
 };
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-// Words for the hour it started, in India. Each bucket has a few, so names do not repeat.
-const WHEN: Array<[number, string[]]> = [
-  // Clock words only: no sunrise, moon or meals we cannot see.
-  [5, ['Pre-dawn', 'Before-dawn', 'Dark-o’clock']], [7, ['Dawn', 'First-light', 'Early']],
-  [11, ['Morning', 'Mid-morning']], [15, ['Midday', 'Noon']],
-  [18, ['Afternoon', 'Late-afternoon']], [20, ['Evening', 'Dusk']],
-  [24, ['Night', 'Late-night']],
-];
+// The hours worth naming, in India: the dark, first light, the night. Daytime goes by its weekday.
+const HOURS: Array<[number, number, string[]]> = [[0, 5, ['Pre-dawn', 'Dark-o’clock']], [5, 7, ['Dawn', 'First-light']], [20, 24, ['Night', 'Late']]];
+// Streak days a name may carry; the lines under the activity count every day.
+const STREAKS = new Set([7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 1000]);
 
 export type TitleFacts = {
-  kind: 'run' | 'ride' | 'walk' | 'swim'; hike?: boolean; distanceM: number; startedAt: string; elevationM?: number | null;
+  kind: 'run' | 'ride' | 'walk' | 'swim'; hike?: boolean; trail?: boolean; distanceM: number; startedAt: string; elevationM?: number | null;
   streakDays?: number | null; race?: { name: string; days: number } | null;
-  feel?: Feel; wx?: { c: number; rh: number | null; aqi: number | null } | null;
+  feel?: Feel; wx?: { c: number; rh: number | null; aqi: number | null } | null; splits?: unknown;
 };
 
 // How a run compares with his own last four weeks: long next to his usual
@@ -173,9 +169,26 @@ export function feelOf(run: { distance_m: number; moving_time_s: number }, earli
   return null;
 }
 
-// A name for an activity that still has Strava's own, made only of what is
-// true of it: the day, the hour, the distance, the climbing, a streak, the
-// next race. Picked from the activity id, so a refresh gives the same name.
+// How a run was paced, from its own km splits: faster each third, faster over
+// the second half, or near the same every km. Needs five whole km to say.
+export type Shape = 'progression' | 'negative' | 'even' | null;
+export function shapeOf(splits: unknown): Shape {
+  const v = (Array.isArray(splits) ? splits : []).filter((x: any) => Number(x?.distance) >= 950 && Number(x?.moving_time) > 0)
+    .map((x: any) => Number(x.distance) / Number(x.moving_time)); // speed, so faster is bigger
+  if (v.length < 5) return null;
+  const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
+  const t = Math.floor(v.length / 3), [a, b, c] = [v.slice(0, t), v.slice(t, v.length - t), v.slice(v.length - t)].map(mean);
+  if (b >= a * 1.015 && c >= b * 1.015) return 'progression';
+  const h = Math.floor(v.length / 2);
+  if (mean(v.slice(v.length - h)) >= mean(v.slice(0, h)) * 1.02) return 'negative';
+  const m = mean(v);
+  return Math.sqrt(mean(v.map((x) => (x - m) ** 2))) / m < 0.02 ? 'even' : null;
+}
+
+// A name for an activity that still has Strava's own: the one thing most worth
+// saying about it, in a word or two, then the distance. Only what is true of it:
+// its pacing, his own recent runs, the climbing, the air at the start, the hour,
+// the day. Picked from the activity id, so a refresh gives the same name.
 export function smartTitle(f: TitleFacts, seed: number): string | null {
   if (!(f.distanceM > 0) || !f.startedAt) return null;
   const local = new Date(Date.parse(f.startedAt) + IST_MS);
@@ -186,52 +199,50 @@ export function smartTitle(f: TitleFacts, seed: number): string | null {
     for (const ch of `${seed}:${salt}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return (h >>> 0) % n;
   };
+  const pick = (xs: string[], salt = 1) => xs[roll(xs.length, salt)];
   const km = f.distanceM / 1000;
   const dist = f.kind === 'ride' ? `${Math.round(km)}K`
-    : f.kind === 'run' && km >= 42.0 && km < 43.5 ? 'Marathon'
-    : f.kind === 'run' && km >= 21.0 && km < 22 ? 'Half'
+    : f.kind === 'run' && km >= 42.0 && km < 43.5 ? 'marathon'
+    : f.kind === 'run' && km >= 21.0 && km < 22 ? 'half marathon'
     : km >= 9.95 && km < 10.3 ? '10K' : km >= 4.95 && km < 5.3 ? '5K'
-    : km < 1 ? `${Math.round(f.distanceM / 10) * 10} m`
+    // Under a kilometre reads in metres: a swim to the nearest 50, the rest to 10.
+    : km < 1 ? `${f.kind === 'swim' ? Math.round(f.distanceM / 50) * 50 : Math.round(f.distanceM / 10) * 10} m`
     : `${km < 10 ? km.toFixed(1).replace(/\.0$/, '') : Math.round(km)}K`;
-  // A hike with real climbing is a trek.
+  // A hike with real climbing is a trek. A run needs no noun, unless it was on trail.
   const climb = Math.round((f.elevationM ?? 0) / 10) * 10;
-  const noun = f.kind === 'walk' ? (f.hike ? (climb >= 300 ? 'trek' : 'hike') : 'walk') : f.kind;
-  // A swim reads in metres up to a kilometre: "800 m swim", then "1.5K swim".
-  if (f.kind === 'swim' && km < 1) return `${WEEKDAYS[local.getUTCDay()]} ${Math.round(f.distanceM / 50) * 50} m swim`;
-  const whenSet = WHEN.find(([h]) => hour < h)![1];
-  const when = whenSet[roll(whenSet.length, 1)];
-  const day = DAYS[local.toISOString().slice(5, 10)] ?? WEEKDAYS[local.getUTCDay()];
-  // 15 m of climbing per km is a hilly run; rides need more to count.
+  const noun = f.kind === 'walk' ? (f.hike ? (climb >= 300 ? 'trek' : 'hike') : 'walk') : f.kind === 'run' ? (f.trail ? 'trail' : '') : f.kind;
+  // 15 m of climbing per km is a hilly run; rides need less per km. And 50 m at
+  // least, so a flight of stairs on a short walk is not a hill.
   const perKm = (f.elevationM ?? 0) / Math.max(km, 0.1);
-  // And 50 m at least, so a flight of stairs on a short walk is not a hill.
   const hilly = (f.elevationM ?? 0) >= 50 && perKm >= (f.kind === 'ride' ? 10 : 15);
-  // Words that are true of this one: against his own recent runs, and the air at the start.
-  const w = f.wx;
-  const adj = [
-    ...(f.feel === 'long' ? ['long', 'big'] : f.feel === 'quick' ? ['quick', 'brisk'] : f.feel === 'easy' ? ['easy', 'gentle'] : []),
-    ...(w && w.c >= 35 ? ['scorching', 'sweltering'] : w && w.c >= 30 ? ['hot', 'warm'] : w && w.c <= 12 ? ['chilly', 'cold'] : []),
-    ...(w?.rh != null && w.rh >= 85 ? ['humid', 'muggy'] : []),
-    ...(w?.aqi != null && w.aqi >= 150 ? ['smoggy', 'hazy'] : []),
-  ];
-  const mood = adj.length && roll(3, 4) ? `${adj[roll(adj.length, 5)]} ` : '';
-  const what = `${mood}${hilly ? (roll(2, 2) ? 'hilly ' : 'hill ') : ''}${dist}`;
-  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const w = f.wx, shape = f.kind === 'run' ? shapeOf(f.splits) : null;
+  const hours = HOURS.find(([a, b]) => hour >= a && hour < b)?.[2] ?? null;
+  const holiday = DAYS[local.toISOString().slice(5, 10)];
 
-  const forms = [
-    `${day} ${what} ${noun}`,
-    `${when} ${what} ${noun}`,
-    `${day} ${when.toLowerCase()} ${what}`,
-    `${cap(what)} ${noun}, ${day} ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}`,
-    `${when} ${what} on ${DAYS[local.toISOString().slice(5, 10)] ? '' : 'a '}${day}`,
-  ];
-  let name = forms[roll(forms.length, 3)];
+  // The one thing most worth saying, first to last. Adjectives may take the hour after them.
+  const [word, adj] = holiday ? [holiday, false]
+    : shape === 'progression' ? ['Progression', false]
+    : shape === 'negative' ? ['Negative split', false]
+    : f.feel === 'long' && !dist.includes('marathon') ? [pick(['Long', 'Big']), true] // a marathon is long already
+    : hilly ? [pick(['Hilly', 'Hill']), true]
+    : w && w.c >= 35 ? [pick(['Scorching', 'Sweltering']), true]
+    : w?.aqi != null && w.aqi >= 150 ? [pick(['Smoggy', 'Hazy']), true]
+    : w?.rh != null && w.rh >= 85 && w.c >= 24 ? [pick(['Humid', 'Muggy']), true]
+    : w && w.c >= 31 ? [pick(['Hot', 'Warm']), true]
+    : w && w.c <= 12 ? [pick(['Cold', 'Chilly']), true]
+    : shape === 'even' ? [pick(['Even', 'Metronome']), false]
+    : f.feel === 'quick' ? [pick(['Quick', 'Brisk']), true]
+    : f.feel === 'easy' ? [pick(['Easy', 'Gentle']), true]
+    : hours ? [pick(hours), false]
+    : [WEEKDAYS[local.getUTCDay()], false];
+  // Half the time an adjective also takes the hour, when the hour is worth naming: "Humid dawn 10K".
+  const when = adj && hours && roll(2, 2) ? ` ${pick(hours, 3).toLowerCase()}` : '';
+  let name = `${word}${when} ${dist}${noun ? ` ${noun}` : ''}`;
 
-  // One tail at most, and the one that matters most: the race, then the streak.
+  // One more fact at most, and the one that matters most: the race ahead, a round streak, the climb.
   const r = f.race;
-  // Race countdown as T-minus days: a fact from the date, nothing more.
-  if (r && r.days === 1 && f.kind === 'run') name = `T-1 · ${dist} · ${r.name}`;
-  else if (r && r.days >= 1 && r.days <= 14) name += ` · T-${r.days} ${r.name}`;
-  else if (f.streakDays && f.streakDays >= 3) name += ` · day ${f.streakDays} of the streak`;
+  if (r && r.days >= 1 && r.days <= 14) name = `T-${r.days} · ${name}`;
+  else if (f.streakDays && STREAKS.has(f.streakDays)) name += ` · day ${f.streakDays}`;
   else if (f.hike && climb >= 150) name += ` · ${climb.toLocaleString('en-IN')} m up`;
   return name.length > 80 ? name.slice(0, 80).replace(/\s+\S*$/, '') : name;
 }

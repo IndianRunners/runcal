@@ -44,7 +44,7 @@ const GROUPS = [
     ['pin', 'Weather', 'Temperature, humidity when it is high, and air quality at your start, like “29°C · humid 78% · AQI 142”. Indoor sessions get none.', 'On from the start. Switch it off in your account.'],
     ['trophy', 'Moments', 'First half marathon, first 100K ride, first 1.9K swim, race day, a group run, your longest run in a while.', 'Nothing to do.'],
     ['cal', 'Race-day name', 'Your race-day run is named after the race and marked a race.', 'Say I’m going on the race page.'],
-    ['search', 'Names from the day', 'Plain “Morning Run” becomes “Sunday dawn easy 10K”, “Humid hill 8K run” or “Sunday trek · 740 m up”. Easy, quick and long are next to your own last four weeks; hot and humid come from the weather at your start.', 'Off until you tick it in your account.'],
+    ['search', 'Names from the day', 'Plain “Morning Run” becomes the one thing worth saying about it: “Negative split 10K”, “Humid dawn 8K”, “Long 21K” or “Hilly 9K trek · 740 m up”. Pacing comes from your own km splits; easy, quick and long are next to your last four weeks; hot and humid come from the weather at your start.', 'Off until you tick it in your account.'],
     ['bellOn', 'Pick what goes in', 'A switch for each line, and the kind of quote: grit, calm or any.', 'Account, under Strava.'],
     ['badge', 'Tag a run', 'Competition shows on Strava as a race.', 'Account, tick the box next to the run.'],
   ] },

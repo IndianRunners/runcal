@@ -163,7 +163,7 @@ export default function Privacy() {
             happens once. If you rename the activity afterwards, RunCal treats the name as yours and never
             changes it again. In the same way, a run or ride that still has Strava&rsquo;s own name, such as
             &ldquo;Morning Run&rdquo;, may be named after a moment, such as &ldquo;First half marathon&rdquo;,
-            or, if you turn it on, after its own day, such as &ldquo;Sunday dawn 10K&rdquo;. A name you wrote
+            or, if you turn it on, after what it was, such as &ldquo;Negative split 10K&rdquo;. A name you wrote
             yourself is never replaced.
           </li>
           <li>

@@ -499,7 +499,7 @@ Deno.test('quarter goals count from the first of the quarter in India, and quote
   assertEquals(quotesFor([{ t: 'c', k: null }], 'grit').length, 1);
 });
 
-import { firstMoment, smartTitle, feelOf } from './moments.ts';
+import { firstMoment, smartTitle, feelOf, shapeOf } from './moments.ts';
 Deno.test('firsts are said once, at the biggest distance reached', () => {
   assertEquals(firstMoment('run', 21150, [12000, 18000]), 'First half marathon');
   assertEquals(firstMoment('run', 21150, [21100]), null);
@@ -509,26 +509,47 @@ Deno.test('firsts are said once, at the biggest distance reached', () => {
   assertEquals(firstMoment('walk', 30000, []), null);
 });
 
-Deno.test('a name from the day is true, steady, and varied', () => {
+Deno.test('a name from the day says the one thing most worth saying, in a word or two', () => {
   // Sunday 15 Mar 2026, 05:40 IST.
   const f = { kind: 'run' as const, distanceM: 10050, startedAt: '2026-03-15T00:10:00Z', elevationM: 20 };
   const a = smartTitle(f, 123456)!;
-  assertEquals(smartTitle(f, 123456), a);
-  assert(/10K/.test(a) && !isDefaultName(a), a);
-  const names = new Set(Array.from({ length: 60 }, (_, i) => smartTitle(f, 1000 + i)));
-  assert(names.size >= 6, `only ${names.size} names`);
-  for (const n of names) assert(/Sunday|Dawn|First-light|Early|morning/i.test(n!), n!);
-  assertEquals(smartTitle({ ...f, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'T-1 · 4.1K · Pune Half');
-  assertStringIncludes(smartTitle({ ...f, race: { name: 'Pune Half', days: 9 } }, 7)!, 'T-9 Pune Half');
-  assertStringIncludes(smartTitle({ ...f, streakDays: 12 }, 7)!, 'day 12 of the streak');
+  assertEquals(smartTitle(f, 123456), a, 'the same activity always gets the same name');
+  assert(/^(Dawn|First-light) 10K$/.test(a) && !isDefaultName(a), a);
+  // Daytime goes by its weekday; a run needs no noun, other sports have one.
+  const noon = { ...f, startedAt: '2026-03-15T06:30:00Z' };
+  assertEquals(smartTitle(noon, 1), 'Sunday 10K');
+  assertEquals(smartTitle({ ...noon, kind: 'ride', distanceM: 41600 }, 1), 'Sunday 42K ride');
+  assertEquals(smartTitle({ ...noon, trail: true }, 1), 'Sunday 10K trail');
+  assertEquals(smartTitle({ ...noon, distanceM: 21150 }, 1), 'Sunday half marathon');
+  assertEquals(smartTitle({ ...noon, kind: 'swim', distanceM: 820 }, 1), 'Sunday 800 m swim');
+  // What it was beats when it was: pacing, then his own recent runs, then hills and air.
+  const km = (secs: number[]) => secs.map((t) => ({ distance: 1000, moving_time: t }));
+  assertEquals(smartTitle({ ...noon, splits: km([330, 325, 315, 310, 300, 292]) }, 1), 'Progression 10K');
+  assertEquals(smartTitle({ ...noon, splits: km([300, 320, 320, 320, 295, 290]) }, 1), 'Negative split 10K');
+  assert(/^(Even|Metronome) 10K$/.test(smartTitle({ ...noon, splits: km([300, 301, 299, 300, 302, 300]) }, 1)!));
+  assert(/^(Long|Big) 18K$/.test(smartTitle({ ...noon, distanceM: 18000, feel: 'long' }, 1)!));
+  assertEquals(smartTitle({ ...noon, distanceM: 21150, feel: 'long' }, 1), 'Sunday half marathon', 'a half marathon is not also called long');
+  assert(/^(Hilly|Hill) 10K$/.test(smartTitle({ ...noon, elevationM: 160 }, 1)!));
+  assert(/^(Humid|Muggy) 10K$/.test(smartTitle({ ...noon, wx: { c: 27, rh: 90, aqi: null } }, 1)!));
+  assert(/^(Easy|Gentle) 10K$/.test(smartTitle({ ...noon, feel: 'easy' }, 1)!));
+  // Pacing needs five whole km; a shorter run says something else.
+  assertEquals(smartTitle({ ...noon, distanceM: 4100, splits: km([330, 320, 300, 290]) }, 1), 'Sunday 4.1K');
+  // An adjective can carry the hour, when the hour is worth naming.
+  const dawnHumid = new Set(Array.from({ length: 40 }, (_, i) => smartTitle({ ...f, wx: { c: 26, rh: 92, aqi: null } }, i)));
+  assert([...dawnHumid].some((n) => /^(Humid|Muggy) (dawn|first-light) 10K$/.test(n!)), [...dawnHumid].join(', '));
+  assert([...dawnHumid].every((n) => n!.split(' ').length <= 3), 'never more than three words');
+  // One more fact at most: the race ahead, else a round streak.
+  assertEquals(smartTitle({ ...noon, distanceM: 4100, race: { name: 'Pune Half', days: 1 } }, 7), 'T-1 · Sunday 4.1K');
+  assertEquals(smartTitle({ ...noon, race: { name: 'Pune Half', days: 9 }, streakDays: 30 }, 7), 'T-9 · Sunday 10K');
+  assertEquals(smartTitle({ ...noon, streakDays: 30 }, 7), 'Sunday 10K · day 30');
+  assertEquals(smartTitle({ ...noon, streakDays: 12 }, 7), 'Sunday 10K', 'only round streaks go in the name');
   // Office stairs: 380 m with 27 m up is not a hill, and reads in metres, not 0.4K.
   const stairs = Array.from({ length: 30 }, (_, i) => smartTitle({ kind: 'walk', distanceM: 380, startedAt: '2026-03-19T11:38:00Z', elevationM: 27 }, i)!);
-  for (const n of stairs) assert(!/hill|0\.4K/i.test(n) && /380 m/.test(n), n);
-  assert(Array.from({ length: 30 }, (_, i) => smartTitle({ ...f, elevationM: 160 }, i)).some((n) => /hill/i.test(n!)), 'a real climb is still a hill');
+  for (const n of stairs) assert(!/hill|0\.4K/i.test(n) && /380 m walk/.test(n), n);
+  assertEquals(smartTitle({ kind: 'walk', hike: true, distanceM: 9200, startedAt: '2026-03-15T06:30:00Z', elevationM: 740 }, 3)?.replace(/^Hill /, 'Hilly '), 'Hilly 9.2K trek · 740 m up');
   // 26 Jan is Republic Day, whatever the weekday.
   const rd = new Set(Array.from({ length: 40 }, (_, i) => smartTitle({ ...f, startedAt: '2026-01-26T01:00:00Z' }, i)));
-  assert([...rd].some((n) => n!.includes('Republic Day')));
-  assert(![...rd].some((n) => n!.includes('Monday')));
+  assertEquals([...rd], ['Republic Day 10K']);
 });
 
 Deno.test('a name from the day only replaces Strava\u2019s own, and never a moment', () => {
@@ -561,7 +582,7 @@ Deno.test('swims count like walks, firsts at the triathlon swim distances, and g
     [{ id: 'g1', name: 'Pegasus 41', kind: 'shoe', km: 712.3, retired: false }, { id: 'b2', name: 'Roadie', kind: 'bike', km: 1000, retired: false }]);
   assertEquals(gearOf({}), []);
   assertEquals(goalOf([{ started_at: '2026-03-16T01:00:00Z', distance_m: 1500, moving_time_s: 5400 }], { week_h: 6 }, 'swim', Date.parse('2026-03-16T02:00:00Z')), '1.5/6 h this week ▰▰▱▱▱▱▱▱▱▱');
-  assertEquals(smartTitle({ kind: 'swim', distanceM: 800, startedAt: '2026-03-15T00:10:00Z' }, 1), 'Sunday 800 m swim');
+  assert(/^(Dawn|First-light) 800 m swim$/.test(smartTitle({ kind: 'swim', distanceM: 800, startedAt: '2026-03-15T00:10:00Z' }, 1)!));
 });
 
 import { weatherLine, atHour, roadBlock as roadBlockW, rideBlock as rideBlockW } from './strava.ts';
@@ -601,9 +622,12 @@ Deno.test('names use only the words that are true of the run and its air', () =>
   const all = (x: object) => Array.from({ length: 80 }, (_, i) => smartTitle({ ...f, ...x }, i)!.toLowerCase()).join(' | ');
   const plain = all({});
   for (const w of ['easy', 'quick', 'hot', 'humid', 'smoggy', 'long ']) assert(!plain.includes(w), w);
-  const hot = all({ feel: 'easy', wx: { c: 33, rh: 88, aqi: 40 } });
-  assert(/easy|gentle/.test(hot) && /hot|warm/.test(hot) && /humid|muggy/.test(hot), hot);
-  assert(!/smoggy|hazy|quick|chilly/.test(hot), hot);
+  // One word, the one that matters most: sticky air over heat, heat over how it felt.
+  const humid = all({ feel: 'easy', wx: { c: 33, rh: 88, aqi: 40 } });
+  assert(/humid|muggy/.test(humid) && !/easy|gentle|hot|warm|smoggy|hazy|quick|chilly/.test(humid), humid);
+  const hot = all({ feel: 'easy', wx: { c: 33, rh: 50, aqi: 40 } });
+  assert(/hot|warm/.test(hot) && !/easy|gentle|humid/.test(hot), hot);
+  assert(/easy|gentle/.test(all({ feel: 'easy' })));
   assert(/smoggy|hazy/.test(all({ wx: { c: 25, rh: 40, aqi: 180 } })));
   // A hike that climbs is a trek, with the climb when nothing else is said.
   const trek = smartTitle({ kind: 'walk', hike: true, distanceM: 9000, startedAt: '2026-03-15T01:30:00Z', elevationM: 744 }, 3)!;
