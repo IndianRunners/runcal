@@ -59,11 +59,13 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - date: https://alpharacingsolution.com/e/punekar-half-marathon-2027 — "Sunday, 7th February 2027. Venue: Kharadi, Pune"
 - registration_prices: https://alpharacingsolution.com/buy/punekar-half-marathon-2027 — "Closes 31 Jan 2027", INR 1,500 / 1,250 / 850
 - last_edition: https://alpharacingsolution.com/result/display/1407 — "Punekar HM 2026 … 01 Feb 26"
+- timing: https://alpharacingsolution.com/result/display/1407 — "Punekar HM 2026 Results"
 
 ## MG Vadodara International Marathon
 
 - 2027-02-07 (scheduled): Vadodara Marathon https://vadodaramarathon.com
 - all: https://vadodaramarathon.com — "On 7th February … 14th Edition"
+- timing: https://vadodaramarathon.com — "Provisional Results 2026" goes to sportstimingsolutions.in
 
 ## SBI Green Marathon Ahmedabad
 
@@ -79,6 +81,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-02-14 (scheduled): OneIndia launch report https://www.oneindia.com/in-the-news/federal-bank-kochi-marathon-2027-launched-vidarsha-vinod-honoured-012-8238107.html
 - all: OneIndia — "Scheduled to take place on February 14, 2027"; organiser per kochimarathon.in
+- timing: https://www.kochimarathon.in — 2026 results link to sportstimingsolutions.in
 
 ## Auroville Marathon
 
@@ -89,6 +92,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-02-14 (scheduled): District ticket page https://www.district.in/events/au-jaipur-marathon-2027-buy-tickets
 - all: district.in — "taking place on 14th February 2027", "₹1,180 onwards"; distances per finishers.com
+- timing: https://marathonjaipur.com/race-day-info.asp — 2026 results link to sportstimingsolutions.in
 
 ## SBI Green Marathon Delhi
 
@@ -129,6 +133,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - date: https://www.racesindia.com/races/global-women-s-half-marathon/2027
 - registration_prices: https://alpharacingsolution.com/buy/pwhm-2027 — "Closes 14 Mar 2027"
 - last_edition: https://alpharacingsolution.com/result/display/1447 — "GWHM 2026 … 15 Mar 26"
+- timing: https://alpharacingsolution.com/result/display/1447 — "GWHM 2026 Results"
 
 ## White Sand Ultra
 
@@ -160,6 +165,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - 2026-09-06 (completed): Satara Hill Half Marathon editions https://runsatara.com/editions
 - Next edition, date to be announced (scheduled): Satara Hill Half Marathon editions https://runsatara.com/editions
 - all: https://runsatara.com/editions — "6 September, 2026"; results link from runsatara.com "Results 2026"
+- timing: https://runsatara.com/editions — 2026 results link to sportstimingsolutions.in
 
 ## Bharat Midnight Marathon
 
@@ -170,6 +176,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-12-05 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/6898.ics
 - all: https://www.aims-worldrunning.org/events/6898.ics — DTSTART 20271205; https://www.aims-worldrunning.org/races/10486.html — full member of AIMS, H,R. City taken from the race name.
+- timing: https://www.runbhopalrun.com/race_result/rbr — 2026 results link to ifinish.in
 
 ## Bajaj Pune Marathon
 
@@ -197,6 +204,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-01-17 (scheduled): JBG Durgapur Marathon https://www.jbgdurgapurmarathon.com/
 - all: https://www.jbgdurgapurmarathon.com/ — "set to take place on Sunday, 17th January 2027 at the iconic Gandhi Maidan, Durgapur"; https://www.aims-worldrunning.org/events/7305.ics — AIMS has DTSTART 20270110 (conflict, organiser date used); https://www.aims-worldrunning.org/races/10402.html — M,H,R
+- timing: https://www.jbgdurgapurmarathon.com — 2026 results link to timekeeper.co.in
 
 ## Bodhgaya Marathon – Run For Global Peace
 
@@ -212,6 +220,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-02-21 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7348.ics
 - all: https://www.aims-worldrunning.org/events/7348.ics — DTSTART 20270221; https://www.aims-worldrunning.org/races/10498.html — M,H,R; https://iemuemkolkatamarathon.org/ — "21st Feb 2027", "42.195 Km | 21.098 Km | 10 Km | 5 Km", "An official AIMS Member Race"
+- timing: https://iemuemkolkatamarathon.org/ — 2026 results link to timingmiles.com
 
 ## Dadi Prakashmani Abu Half Marathon
 
@@ -222,6 +231,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-08-29 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7448.ics
 - all: https://www.aims-worldrunning.org/events/7448.ics — DTSTART 20270829, Mumbai; https://www.aims-worldrunning.org/races/10209.html — H,R, contact NEB Sports
+- timing: https://www.mumbaihalfmarathon.com/results — 2026 results link to mysamay.in
 
 ## Surya Spiti Marathon
 
@@ -253,11 +263,13 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-10-03 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7258.ics
 - all: https://www.aims-worldrunning.org/events/7258.ics — DTSTART 20271003; https://www.aims-worldrunning.org/races/10508.html — M,H,R, contact Air Force Sports Control Board, New Delhi; https://sekhoniafmarathon.in/ — 2026 edition "at Jawaharlal Nehru Stadium, New Delhi"
+- timing: https://sekhoniafmarathon.in — 2026 results link to sportstimingsolutions.in
 
 ## Sarmang Dehradun Marathon
 
 - 2027-10-03 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7541.ics
 - all: https://www.aims-worldrunning.org/events/7541.ics — DTSTART 20271003; https://www.aims-worldrunning.org/races/10348.html — M,H,R, contact Dehradun, Uttarakhand
+- timing: https://sarmangdehradunmarathon.sarmang.com — 2026 results link to thecheckr.com
 
 ## Vedanta Delhi Half Marathon
 
@@ -279,6 +291,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - 2027-11-14 (scheduled): AIMS calendar https://www.aims-worldrunning.org/events/7288.ics
 - all: https://www.aims-worldrunning.org/events/7288.ics — DTSTART 20271114; https://www.aims-worldrunning.org/races/10514.html — M,H,R, contact NEB Sports Entertainment Pvt. Ltd.; https://www.trivandrummarathon.com/ — "UST Trivandrum Marathon", "Run for Kerala"
+- timing: https://www.trivandrummarathon.com — 2026 results link to mysamay.in
 
 ## Adani Ahmedabad Marathon
 
@@ -289,6 +302,7 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - Next edition, date to be announced (scheduled): AIMS calendar https://aims-worldrunning.org/calendar.html
 - all: https://www.aims-worldrunning.org/races/10404.html — contact Kolkata, West Bengal; last edition 29 November 2026; https://aims-worldrunning.org/calendar.html lists November 2027 as "tbc", M,H,R; https://www.worldathletics.org/en/competitions/world-athletics-label-road-races/calendar-results — 2026 season: "JBG Kolkata Marathon", Kolkata (IND), Label
+- timing: https://jbgkolkatamarathon.com/ — results link to timekeeper.co.in, which lists "JBG KOLKATA MARATHON 2026"
 
 ## Vedanta Pink City Half Marathon
 
@@ -309,3 +323,31 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 
 - Next edition, date to be announced (scheduled): News On AIR, 2026 edition https://www.newsonair.gov.in/indian-navy-organizes-half-marathon-in-delhi-over-13500-participate/
 - all: https://www.newsonair.gov.in/indian-navy-organizes-half-marathon-in-delhi-over-13500-participate/ — second edition held 1 February 2026 in New Delhi; no 2027 date published
+
+## EKAL RUN Pune Marathon
+
+- 2027-01-03 (scheduled): Alpha Racing Solution event page (Edition 4) https://alpharacingsolution.com/e/Ekal-Run-Pune-Marathon-Edition4
+- date: https://alpharacingsolution.com/e/Ekal-Run-Pune-Marathon-Edition4 — "EKAL RUN PUNE MARATHON EDITION 4 ... Sunday, 03 January 2027"; calendar link: "Registration closes: 03 Jan 2027"
+- distances: https://alpharacingsolution.com/e/Ekal-Run-Pune-Marathon-Edition4 — "Competitive with timing chip - 42.2 KM | 21.1 KM | 10 KM | 5 KM", "Fun Run (non-timed) - 3 KM"; "42.2 KM Timed Run (Full Marathon): Cut off time - 6 hrs", "21.1 KM ... Cut off time - 3 hrs 30 min", "10 KM Timed Run: Cut off time - 2 hrs"
+- timing: https://alpharacingsolution.com/result/display/1371 — Alpha Racing Solution results page "ANP Ekal Run 2026 Results | Alpha Racing Solution ... 04 Jan 26 - Pune" (earlier editions also on Alpha: /result/display/1102 "EKAL Run HM 2024 ... 22 Dec 24 - Pune", /result/display/846 "EKAL Run Pune"); 2027 page: "After three successful editions, EKAL RUN, Pune is now back with its 4th edition"
+
+## Nitrrothon Pune
+
+- 2027-02-21 (scheduled): IndiaRunning registration page https://www.indiarunning.com/events/nitrrothon_pune_2027_43442
+- date: https://www.indiarunning.com/events/nitrrothon_pune_2027_43442 — "Race Day Date: Sunday, 21st February 2027 Reporting Time: 5:30 AM Venue: Nitrro Wellness & Fitness Hub, Kalyani Nagar, Pune"
+- distances: https://www.indiarunning.com/events/nitrrothon_pune_2027_43442 — "3 KM – Fun Run 5 KM – Challenge Run 10 KM – Timed Run"
+- timing: https://alpharacingsolution.com/result/display/1454 — Alpha Racing Solution results page "Nitrrothon Results | Alpha Racing Solution ... Nitrrothon - by Nitrro Wellness and Fitness hub 15 Mar 26 - Pune" (2025 edition also on Alpha: /result/display/1203 "Nitrothon 2025 ... 23 Mar 25 - Pune")
+
+## Runs and Miles Half Marathon
+
+- 2027-03-21 (scheduled): IndiaRunning registration page (Edition 2) https://www.indiarunning.com/events/runsmileshalfmarathon2ndedition-53420
+- date: https://www.indiarunning.com/events/runsmileshalfmarathon2ndedition-53420 — "Runs and Miles Half Marathon 2027 – Edition 2 ... Date: 21st March 2027 Start Time: 5:00 AM (IST) Venue: Magarpatta (TBD) Organised by: Runs and Miles Organization"
+- distances: https://www.indiarunning.com/events/runsmileshalfmarathon2ndedition-53420 — "21 KM – Half Marathon", "10 KM – Timed Run", "5 KM – Challenge Run", "3 KM – Fun Run"
+- timing: https://alpharacingsolution.com/result/display/1501 — Alpha Racing Solution results page "Runs & Miles Half Marathon Results | Alpha Racing Solution ... - by Runs and Miles Organization 17 May 26 - Pune" (the 1st edition)
+
+## RCPMT Mathias Panaji Run
+
+- 2027-02-28 (scheduled): Alpha Racing Solution event page https://alpharacingsolution.com/e/panaji-run-2027
+- date: https://alpharacingsolution.com/e/panaji-run-2027 — "RCPMT Mathias Panaji Run 2027 - by Rotary Club of Panaji Mid-town ... Date : Sunday, 28th Feb, 2027 Time : 6:00 am City : Panaji Venue : SAG, Sports Complex, Campal, Panaji"; calendar link: "Registration closes: 20 Feb 2027"
+- distances: https://alpharacingsolution.com/e/panaji-run-2027 — "5 km Fun Run / Walk: Non-timed 10 km Power Run: Timed"
+- timing: https://alpharacingsolution.com/result/display/1433 — Alpha Racing Solution results page "Mathias Panaji Run Results | Alpha Racing Solution ... - by Rotary Club of Panaji Mid-town 01 Mar 26 - Panaji" (2025 edition also on Alpha: /result/display/1188)
