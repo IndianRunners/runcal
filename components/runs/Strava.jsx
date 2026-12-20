@@ -148,7 +148,7 @@ const SWITCHES = [
   ['multisport', 'I train for triathlon or duathlon: name bricks and duathlon sessions, and show my build on race pages'],
 ];
 // Off until turned on: they rename a lot, or are only for some athletes.
-const OPT_IN = new Set(['smart_names', 'multisport', 'art']);
+const OPT_IN = new Set(['smart_names', 'multisport', 'art', 'aqi']);
 const GAP = new Set(['goal_line', 'moment_names', 'art', 'multisport']);
 const PLAN_WEEKS = [12, 16, 20, 24];
 const QUOTE_KINDS = [['any', 'Any'], ['grit', 'Grit'], ['calm', 'Calm']];

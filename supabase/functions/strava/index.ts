@@ -320,7 +320,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const raceName = raceTitle(act.start_date ?? '', going, Number(act.distance || 0));
     const prefs: Prefs = conn.prefs ?? {};
     // One weather read serves the line and the name.
-    const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, isOn(prefs, 'aqi')) : null;
+    const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, prefs.aqi === true) : null;
     const earlier = rows.filter((a) => Date.parse(a.started_at) < at && Date.parse(a.started_at) >= at - 28 * 86400000);
     const smart = prefs.smart_names === true ? smartTitle({
       kind: 'run', trail: act.sport_type === 'TrailRun', splits: act.splits_metric, distanceM: Number(act.distance || 0), startedAt: act.start_date, elevationM: act.total_elevation_gain,
@@ -433,7 +433,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
   const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind, at) : null;
   let quote: { t: string; a: string } | null = null;
   const name = String(act.name ?? '');
-  const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, isOn(prefs, 'aqi')) : null;
+  const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, prefs.aqi === true) : null;
   const smart = prefs.smart_names === true ? smartTitle({
     kind, hike: act.sport_type === 'Hike', distanceM: Number(act.distance || 0), startedAt: act.start_date,
     elevationM: act.total_elevation_gain, streakDays: daysUnbroken(dates, at), wx,

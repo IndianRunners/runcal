@@ -263,7 +263,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
       )}
       {going && people.length > 0 && <People list={people.slice(0, 20)} label="People going" />}
       {going && people.length > 20 && <details className="people-more"><summary className="muted">and {people.length - 20} more</summary><People list={people.slice(20)} label="More people going" /></details>}
-      {going && people.length > 0 && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Only people going see this list. <Link href="/account/">Hide yourself</Link></p>}
+      {going && people.length > 0 && <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>Only people going see this list, and only those who chose to show. <Link href="/account/">Your choice</Link></p>}
       {!past && (
         <div className="btn-row">
           <button className={`btn ${going ? 'on' : ''}`} onClick={ask}>
@@ -279,7 +279,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
         </a>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title={user ? `Going to ${raceName}` : 'Sign in to say you are going'}>
-        {!user ? <SignInForm intro="Sign in to say you are going. Others going see your name and Strava; you can hide yourself in your account." /> : (
+        {!user ? <SignInForm intro="Sign in to say you are going. Others going see you only if you choose to, in your account." /> : (
           <form className="form" onSubmit={submit}>
             {distances.length > 0 && (
               <div className="field"><span>Distance</span>

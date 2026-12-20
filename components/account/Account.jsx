@@ -31,13 +31,13 @@ export default function Account({ races, buildDay }) {
   const [pub, setPub] = useState(false);
   const [handle, setHandle] = useState('');
   const [insta, setInsta] = useState('');
-  const [showMe, setShowMe] = useState(true);
+  const [showMe, setShowMe] = useState(false);
   const [dash, setDash] = useState({});
   useEffect(() => { try { setDash(JSON.parse(localStorage.getItem(DASH_KEY) || '{}') || {}); } catch {} }, []);
   const flipDash = (k, v) => { const d = { ...dash, [k]: v }; setDash(d); try { localStorage.setItem(DASH_KEY, JSON.stringify(d)); } catch {} };
   useEffect(() => {
     setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); setHandle(profile?.handle || '');
-    setInsta(profile?.instagram || ''); setShowMe(profile?.show_me !== false);
+    setInsta(profile?.instagram || ''); setShowMe(profile?.show_me === true);
   }, [profile]);
 
   if (!enabled) return <p className="muted">Accounts are not switched on for this build.</p>;
@@ -149,8 +149,8 @@ export default function Account({ races, buildDay }) {
           <span className="handle-in"><i>@</i><input maxLength={30} placeholder="yourhandle" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             value={insta} onChange={(e) => setInsta(e.target.value.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9._]/g, ''))} /></span>
         </label>
-        <label className="check"><input type="checkbox" checked={showMe} onChange={(e) => setShowMe(e.target.checked)} /><span>Show me to others going. People going to the same race or run see your name, Strava and Instagram.</span></label>
-        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, your name and city are not public{handle ? ' and your page is hidden' : ''}. People going where you go still see you, unless you untick Show me.</span></label>
+        <label className="check"><input type="checkbox" checked={showMe} onChange={(e) => setShowMe(e.target.checked)} /><span>Show me to others going. Off unless you tick it. People going to the same race or run then see your name, Strava and Instagram.</span></label>
+        <label className="check"><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span>Public profile. When off, your name and city are not public{handle ? ' and your page is hidden' : ''}. People going where you go see you only if you tick Show me.</span></label>
         <div className="btn-row">
           <button className="btn primary">Save</button>
           <button type="button" className="btn" onClick={signOut}>Sign out</button>
