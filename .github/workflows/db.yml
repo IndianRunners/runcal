@@ -17,6 +17,7 @@ jobs:
       - name: The seed matches the race data
         run: npm run seed:sql && git diff --exit-code supabase/seed.sql
       - uses: supabase/setup-cli@v1
+        with: { version: 3.6.0 } # reads supabase/config.jsonc; the 2.x default ignores it
       - run: supabase start -x studio,imgproxy,vector,logflare,realtime,storage-api,supavisor,postgres-meta,edge-runtime
       - name: Run tests
         run: |
