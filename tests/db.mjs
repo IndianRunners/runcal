@@ -224,5 +224,23 @@ ok(!subsLeft.data?.length, 'their submissions are gone');
 const c4 = await counts();
 ok(Object.keys(c4).length === 0, `deleting accounts clears their counts ${JSON.stringify(c4)}`);
 
+// COROS and Garmin rows are written by their functions only, and provider tokens
+// never reach the page.
+{
+  const a = await user('prov-a'), b = await user('prov-b');
+  await admin.from('coros_connections').insert({ user_id: b.id, coros_user_id: `sub-${b.id}` });
+  let r = await a.c.from('coros_connections').upsert({ user_id: a.id, coros_user_id: `sub-${b.id}` }).select();
+  ok(!!r.error, "a runner cannot claim another runner's COROS account");
+  r = await a.c.from('coros_activities').insert({ user_id: a.id, label_id: 'fake', sport_type: 'Run', started_at: new Date().toISOString(), distance_m: 42195, moving_time_s: 7000 }).select();
+  ok(!!r.error, 'nor add COROS runs by hand');
+  r = await b.c.from('coros_connections').select('coros_name, connected_at, last_synced_at').maybeSingle();
+  ok(!r.error && !!r.data, `a runner still reads their own COROS connection ${r.error?.message || ''}`);
+  await admin.from('garmin_connections').insert({ user_id: a.id, display_name: 'A', access_token: 'secret-a', refresh_token: 'secret-r' });
+  r = await a.c.from('garmin_connections').select('access_token, refresh_token');
+  ok(!!r.error, "Garmin tokens never reach the page, not even the owner's");
+  r = await a.c.from('garmin_connections').select('display_name, connected_at, last_synced_at').maybeSingle();
+  ok(r.data?.display_name === 'A', `the page still reads the Garmin name and dates ${r.error?.message || ''}`);
+}
+
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
