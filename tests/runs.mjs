@@ -43,6 +43,12 @@ r = await ann.c.from('runs').select('id').eq('id', priv.id);
 ok(r.data.length === 0, 'another runner cannot see a private run');
 r = await ann.c.from('run_joins').insert({ run_id: priv.id });
 ok(!!r.error, 'nobody can join a private run');
+for (const bad of ['https://google.evil.io/maps/x', 'https://maps.google.com.evil.io/', 'https://www.google.com.evil.io/maps']) {
+  r = await host.c.from('runs').update({ map_url: bad }).eq('id', priv.id).select();
+  ok(!!r.error, `a map link off Google's own domain is refused (${bad})`);
+}
+r = await host.c.from('runs').update({ map_url: 'https://maps.app.goo.gl/abc' }).eq('id', priv.id).select();
+ok(!r.error, `a Google Maps share link still saves ${r.error?.message || ''}`);
 
 // Hosting an open run needs Strava connected and an Instagram name; a private run needs neither.
 r = await host.c.from('runs').insert({ title: 'Too soon', starts_at: inDays(2), city: 'Pune', meeting_point: 'Gate', visibility: 'open' });

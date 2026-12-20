@@ -12,7 +12,8 @@
 // request: PARTNER_WRITE PARTNER_READ CONNECT_READ CONNECT_WRITE.
 //
 // Activities arrive by push, not by pull: Garmin POSTs JSON to the URL set at
-// https://apis.garmin.com/tools/endpoints, and the receiver must answer 200
+// https://apis.garmin.com/tools/endpoints (with &k=<GARMIN_PUSH_KEY> on the end,
+// see the push action below), and the receiver must answer 200
 // within thirty seconds or Garmin retries hourly for seven days.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -101,12 +102,18 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const action = url.searchParams.get('action') ?? '';
   const db = admin();
+  // Off until proven, as COROS is: the flags are checked on the server too, not
+  // only by the page, so nothing here runs while Garmin is switched off.
+  const flag = async (name: string) =>
+    (await db.from('feature_flags').select('enabled').eq('name', name).maybeSingle()).data?.enabled === true;
+  if (!(await flag('garmin'))) return json({ error: 'Garmin is not switched on yet' }, 404);
 
   try {
     // 1. The way in. mode=signin is for a runner with no account at all.
     if (action === 'connect') {
       const mode = url.searchParams.get('mode') === 'signin' ? 'signin' : 'account';
       let userId: string | null = null;
+      if (mode === 'signin' && !(await flag('garmin_signin'))) return json({ error: 'Garmin sign-in is not switched on yet' }, 404);
       if (mode === 'account') {
         const auth = req.headers.get('authorization') ?? '';
         if (!auth.toLowerCase().startsWith('bearer ')) return json({ error: 'sign in first' }, 401);
@@ -182,6 +189,10 @@ Deno.serve(async (req) => {
 
     // 4. The push. Garmin wants a 200 fast, so the rows go in and we answer.
     if (action === 'push' || (req.method === 'POST' && !action)) {
+      // Anyone can POST here, so the push URL registered with Garmin carries a
+      // secret: ...?action=push&k=<GARMIN_PUSH_KEY>. No key set, no pushes.
+      const key = Deno.env.get('GARMIN_PUSH_KEY') ?? '';
+      if (!key || url.searchParams.get('k') !== key) return json({ error: 'unknown sender' }, 401);
       const body: any = await req.json().catch(() => null);
       if (!body) return json({ ok: true });
       for (const key of ['activities', 'manuallyUpdatedActivities']) {

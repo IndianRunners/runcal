@@ -54,6 +54,10 @@ const { data: timed, error: timedErr } = await anon.from('races').select('slug, 
 ok(!timedErr && timed.timing_partner === 'Sports Timing Solutions', `anon reads who timed a race (${timedErr?.message || timed?.timing_partner})`);
 const { error: badTimer } = await admin.from('races').update({ timing_partner: 'x' }).eq('slug', 'tata-mumbai-marathon');
 ok(badTimer, 'a one-letter timing company is refused');
+const { error: badLink } = await admin.from('races').update({ official_url: 'javascript:alert(1)' }).eq('slug', 'tata-mumbai-marathon');
+ok(badLink, 'a race link that is not a web address is refused');
+const { error: badResults } = await admin.from('race_editions').update({ results_url: 'data:text/html,x' }).eq('id', edition);
+ok(badResults, 'a results link that is not a web address is refused');
 
 const { data: raceRow, error: claimedErr } = await anon.from('races').select('claimed_by').limit(1);
 ok(claimedErr || !raceRow, 'anon cannot read races.claimed_by');

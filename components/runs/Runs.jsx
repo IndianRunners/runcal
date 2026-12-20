@@ -4,7 +4,7 @@
 import People from '@/components/ui/People';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, inviteText, clockOf, dowOf, atIST, awayFromIST } from '@/lib/runs';
+import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runIcs, RUN_CITIES, shakeoutOpen, dayBefore, runUrl, mapLink, MAP_LINK, inviteText, clockOf, dowOf, atIST, awayFromIST } from '@/lib/runs';
 import { todayIST } from '@/lib/dates';
 import { useMode } from '@/lib/mode';
 import { useSession } from '@/components/account/Session';
@@ -99,8 +99,6 @@ const RIDES = [
 // A birthday run: the host fills in the distance, often their age in km.
 const BIRTHDAY = ['Birthday run', { distance_km: '', duration_min: 60 }];
 const TIMES = [['05:30', '5:30 am'], ['06:00', '6:00 am'], ['06:30', '6:30 am'], ['07:00', '7:00 am'], ['18:30', '6:30 pm']];
-// The same test the database applies to a map link.
-const MAP_LINK = /^https:\/\/((www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+\/|maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?openstreetmap\.org\/)/i;
 const LINES = ['All paces welcome', 'No one left behind', 'Beginners welcome', 'Bring water', 'Coffee after'];
 const RIDE_LINES = ['No-drop ride', 'Helmet needed', 'Lights for the dark', 'Bring a spare tube', 'Coffee after'];
 const BDAY_LINES = ['My age in km', 'Run any part of it', 'All paces welcome', 'Cake after'];
