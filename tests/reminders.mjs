@@ -1,5 +1,5 @@
 // End-to-end deadline follow, on the local stack:
-//   email sign-in (magic link) -> follow a race -> daily job -> reminder email -> unsubscribe
+//   magic-link sign-in -> follow a race -> daily job -> reminder email -> unsubscribe
 //   supabase start && supabase db reset && node tests/reminders.mjs
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
@@ -28,7 +28,9 @@ const email = `runner-${Date.now()}@example.test`;
 const opts = { auth: { persistSession: false, autoRefreshToken: false, flowType: 'implicit' } };
 const client = createClient(URL, ANON, opts);
 
-// 1. Email capture: the same call the race page makes.
+// 1. Sign in by magic link. The account exists first: the sign-in functions make
+// accounts through the admin API, and sign-up is off.
+await createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, opts).auth.admin.createUser({ email, email_confirm: true });
 const { error: otpErr } = await client.auth.signInWithOtp({
   email, options: { emailRedirectTo: 'http://127.0.0.1:3000/race/goa-marathon/?follow=1' } });
 ok(!otpErr, `magic link requested ${otpErr?.message || ''}`);
