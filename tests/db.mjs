@@ -29,6 +29,18 @@ async function user(tag) {
   return { c, id: data.user.id };
 }
 
+// Accounts are made only by the sign-in functions, through the admin API: a
+// stranger cannot sign up with an email and password.
+{
+  const r = await createClient(URL, ANON, opts).auth.signUp({ email: `stranger-${Date.now()}@example.test`, password: 'test-password-1' });
+  ok(!!r.error && !r.data?.user, `nobody signs up with an email and password (${r.error?.message})`);
+  const email = `link-${Date.now()}@example.test`;
+  await admin.auth.admin.createUser({ email, email_confirm: true });
+  const { data: link } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+  const v = await createClient(URL, ANON, opts).auth.verifyOtp({ token_hash: link?.properties?.hashed_token, type: 'magiclink' });
+  ok(!v.error && !!v.data?.session, `the one-time link the sign-in functions hand out still signs a runner in ${v.error?.message || ''}`);
+}
+
 const { data: cal } = await anon.from('calendar').select('*').eq('slug', 'goa-marathon').single();
 ok(cal && cal.date === '2027-01-24', 'anon reads the calendar view');
 const edition = cal.edition_id;

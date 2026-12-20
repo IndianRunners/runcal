@@ -58,6 +58,9 @@ or change. Everything is in `migrations/`, applied in order.
   only by triggers on the rows they count.
 - **Clients cannot write what they do not own.** Column grants keep counters, owners and
   timestamps out of reach; policies tie every row to `auth.uid()`.
+- **Accounts come only from the sign-in functions.** Strava, Garmin and COROS make them through
+  the admin API, so public sign-up is off: `enable_signup` in `config.jsonc`, and "Allow new users
+  to sign up" under Authentication > Sign In / Providers on the hosted project (set by hand there).
 - **Secrets live in Vault.** The Resend key is `vault.create_secret('<key>', 'resend_api_key')`.
   Settings that are not secret are in `private.settings`.
 
