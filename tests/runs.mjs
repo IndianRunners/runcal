@@ -11,6 +11,8 @@ if (!ANON || !SERVICE) throw new Error('set SUPABASE_ANON_KEY and SUPABASE_SERVI
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(URL, SERVICE, opts);
 const anon = createClient(URL, ANON, opts);
+// "Upcoming" is by the day in India, as the database counts it, not the UTC day.
+const todayIST = new Date(Date.now() + 198e5).toISOString().slice(0, 10);
 
 let failed = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'pass' : 'FAIL'}  ${msg}`); if (!cond) failed++; };
@@ -199,7 +201,7 @@ ok(!r.error, `a runner picks a handle ${r.error?.message || ''}`);
 r = await ann.c.from('profiles').update({ handle: 'meera' }).eq('user_id', ann.id);
 ok(!!r.error, 'a handle belongs to one runner');
 {
-  const ed = (await admin.from('race_editions').select('id, distances, race_id').gte('date', new Date().toISOString().slice(0, 10)).limit(1).single()).data;
+  const ed = (await admin.from('race_editions').select('id, distances, race_id').gte('date', todayIST).limit(1).single()).data;
   await host.c.from('rsvps').insert({ user_id: host.id, edition_id: ed.id, distance: ed.distances[0] });
   const wk = (await host.c.from('runs').insert({ title: 'Sunday hills', starts_at: inDays(4), city: 'Pune', meeting_point: 'Vetal Tekdi gate', visibility: 'open' }).select().single()).data;
   await host.c.from('profiles').update({ visibility: 'private' }).eq('user_id', host.id);
@@ -362,7 +364,7 @@ ok(r.data.length === 0, 'and the joins on them');
 
 // Who is going to a race: only people going see the names.
 {
-  const { data: ed } = await admin.from('race_editions').select('id').gte('date', new Date().toISOString().slice(0, 10)).limit(1).single();
+  const { data: ed } = await admin.from('race_editions').select('id').gte('date', todayIST).limit(1).single();
   await ann.c.from('rsvps').insert({ user_id: ann.id, edition_id: ed.id, distance: null });
   await bob.c.from('profiles').upsert({ user_id: bob.id, display_name: 'Bob Das', city: 'Mumbai', instagram: 'bob_runs' });
   await bob.c.from('rsvps').insert({ user_id: bob.id, edition_id: ed.id, distance: null });
@@ -377,7 +379,7 @@ ok(r.data.length === 0, 'and the joins on them');
   ok(q.data.length === 1, 'a runner who hides is left off the race list');
 
   // At most 30 upcoming races each, so one account cannot read every going list.
-  const { data: eds } = await admin.from('race_editions').select('id').gte('date', new Date().toISOString().slice(0, 10)).limit(31);
+  const { data: eds } = await admin.from('race_editions').select('id').gte('date', todayIST).limit(31);
   if (eds.length < 31) ok(false, `need 31 upcoming editions in the seed, have ${eds.length}`);
   else {
     await carl.c.from('profiles').upsert({ user_id: carl.id, display_name: 'Carl Pinto', city: 'Goa' });
@@ -430,8 +432,11 @@ ok(r.data.length === 0, 'and the joins on them');
     if (r.error) throw r.error;
   }
   // Chitra and Asha are both going to the same race.
-  const { data: ed } = await admin.from('race_editions').select('id, races(name)').gte('date', new Date().toISOString().slice(0, 10)).order('date').limit(1).single();
-  for (const u of [asha, chitra]) await admin.from('rsvps').insert({ user_id: u.id, edition_id: ed.id, distance: '10K' });
+  const { data: ed } = await admin.from('race_editions').select('id, distances, races(name)').gte('date', todayIST).order('date').limit(1).single();
+  for (const u of [asha, chitra]) {
+    const r = await admin.from('rsvps').insert({ user_id: u.id, edition_id: ed.id, distance: ed.distances[0] ?? null });
+    if (r.error) throw r.error;
+  }
 
   q = await asha.c.rpc('run_buddies');
   const names = (q.data || []).map((b) => b.name);
