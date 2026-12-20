@@ -6,8 +6,11 @@ import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
   canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, atHour, type Weather,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
-  quoteKind, quotesFor, pbLine,
+  quoteKind, quotesFor, pbLine, limiter,
 } from './strava.ts';
+// Calls a runner sets off by hand, against the app's shared Strava allowance.
+const gearOver = limiter(2, 10 * 60_000);
+const tagOver = limiter(6, 60_000);
 import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat, milestoneStat, everestStat, startOfYear } from './stats.ts';
 import { squaresOf, cityAt, exploreStat, routeArt, paceBars, decodePolyline } from './art.ts';
 import CITIES from './cities.json' with { type: 'json' };
@@ -824,7 +827,8 @@ Deno.serve(async (req) => {
     const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email: loginEmail });
     const token = link?.properties?.hashed_token;
     if (!token) return back('could not start the session');
-    return Response.redirect(`${SITE()}/runs/?strava=signed&t=${token}&n=${checked.browser}`, 302);
+    // In the fragment, so the one-time token never reaches a server log.
+    return Response.redirect(`${SITE()}/runs/#strava=signed&t=${token}&n=${checked.browser}`, 302);
   }
 
   if (action === 'connect') {
@@ -859,6 +863,7 @@ Deno.serve(async (req) => {
   if (action === 'gear') {
     const me = await runner(req);
     if (!me) return json(req, { error: 'sign in first' }, 401);
+    if (gearOver(me.id)) return json(req, { error: 'gear was just checked, try again in a few minutes' }, 429);
     const db = admin();
     const { data: conn } = await db.from('strava_connections').select('revoked, scope, prefs').eq('user_id', me.id).maybeSingle();
     if (!conn || conn.revoked) return json(req, { error: 'Strava is not connected' }, 400);
@@ -983,18 +988,24 @@ Deno.serve(async (req) => {
   // Strava appends its own query string to the callback address, so the
   // callback is a path (/strava/webhook) rather than ?action=webhook: a second
   // question mark would swallow the hub parameters.
-  if (action === 'webhook' || url.pathname.replace(/\/$/, '').endsWith('/webhook')) {
+  // Strava does not sign its events, so the address carries a secret:
+  // /strava/webhook/<verify token>. Only Strava, which was given it, knows it.
+  const hookPath = url.pathname.match(/\/webhook(?:\/([^/]+))?\/?$/);
+  if (action === 'webhook' || hookPath) {
+    const key = hookPath?.[1] ?? null;
     if (req.method === 'GET') {
       const challenge = url.searchParams.get('hub.challenge') ?? '';
       const mode = url.searchParams.get('hub.mode');
-      if (mode !== 'subscribe' || !challenge) return json(req, { error: 'bad verification' }, 400);
+      if (mode !== 'subscribe' || !challenge || !key || url.searchParams.get('hub.verify_token') !== key) return json(req, { error: 'bad verification' }, 400);
       return json(req, { 'hub.challenge': challenge });
     }
     let body: any = {};
     try { body = await req.json(); } catch { /* ack anyway */ }
-    // Only our own subscription may speak here.
-    const { data: hook } = await admin().from('strava_webhook').select('subscription_id').maybeSingle();
-    if (hook?.subscription_id && Number(body?.subscription_id) !== Number(hook.subscription_id)) return json(req, { received: true });
+    // Only our own subscription may speak here: at its secret address once it
+    // has one (subscribe&renew=1), by its id until then.
+    const { data: hook } = await admin().from('strava_webhook').select('subscription_id, verify_token, callback_url').maybeSingle();
+    const keyed = Boolean(hook && hook.callback_url.endsWith(`/webhook/${hook.verify_token}`));
+    if (keyed ? key !== hook!.verify_token : hook?.subscription_id && Number(body?.subscription_id) !== Number(hook.subscription_id)) return json(req, { received: true });
     // Every event is logged and handled in one place, so a write that does not
     // happen can be explained afterwards instead of guessed at.
     const work = recordEvent(body);
@@ -1010,6 +1021,7 @@ Deno.serve(async (req) => {
   if (action === 'tag') {
     const me = await runner(req);
     if (!me) return json(req, { error: 'sign in first' }, 401);
+    if (tagOver(me.id)) return json(req, { error: 'too many changes at once, try again in a minute' }, 429);
     const body: any = await req.json().catch(() => null);
     const activityId = Number(body?.activity_id ?? 0);
     const asked = body?.tags ?? {};
@@ -1063,9 +1075,22 @@ Deno.serve(async (req) => {
       if (!boss) return json(req, { error: 'admins only' }, 403);
     }
     const { data: existing } = await db.from('strava_webhook').select('*').maybeSingle();
-    if (existing) return json(req, { subscription: existing });
-    const callback = `${Deno.env.get('SUPABASE_URL')}/functions/v1/strava/webhook`;
+    const creds = { client_id: Deno.env.get('STRAVA_CLIENT_ID') ?? '', client_secret: SECRET() };
+    if (url.searchParams.get('renew') === '1') {
+      // Replace whatever subscription the app has (Strava allows one) with one
+      // whose address carries its secret. Asked of Strava, not of our row, so a
+      // subscription made by hand is found too.
+      const list = await fetch(`${new URL('/api/v3/push_subscriptions', API_BASE())}?${new URLSearchParams(creds)}`);
+      if (!list.ok) return json(req, { error: `strava said ${list.status}` }, 400);
+      const subs = await list.json().catch(() => []);
+      for (const sub of Array.isArray(subs) ? subs : []) {
+        const del = await fetch(`${new URL(`/api/v3/push_subscriptions/${Number(sub?.id)}`, API_BASE())}?${new URLSearchParams(creds)}`, { method: 'DELETE' });
+        if (!del.ok && del.status !== 404) return json(req, { error: `strava said ${del.status}` }, 400);
+      }
+      await db.from('strava_webhook').delete().not('id', 'is', null);
+    } else if (existing) return json(req, { subscription: existing });
     const verify = crypto.randomUUID();
+    const callback = `${Deno.env.get('SUPABASE_URL')}/functions/v1/strava/webhook/${verify}`;
     const res = await fetch(new URL('/api/v3/push_subscriptions', API_BASE()), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
