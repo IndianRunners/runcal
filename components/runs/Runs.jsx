@@ -48,10 +48,10 @@ function Tags({ r }) {
   );
 }
 
-function RunRow({ r, onOpen }) {
+function RunRow({ r, onOpen, i }) {
   const where = [r.meeting_point, r.city].filter(Boolean).join(' · ');
   return (
-    <button className="run" onClick={() => onOpen(r.id)}>
+    <button className="run" style={{ '--i': i }} onClick={() => onOpen(r.id)}>
       <span className="run-time">{timeOf(r.at)}</span>
       <span className="run-main">
         <span className="run-title">{r.title}{r.visibility === 'private' && <Icon name="lock" size={13} className="run-lock" />}</span>
@@ -75,10 +75,11 @@ export function RunList({ rows, onOpen, empty }) {
     return [...m.entries()];
   }, [rows]);
   if (!rows.length) return <div className="empty-state">{empty}</div>;
+  let i = 0; // the place in the whole list, for the stagger
   return days.map(([k, list]) => (
     <section key={k} aria-label={dayLabel(list[0].at)}>
       <h3 className="month-head">{dayLabel(list[0].at)}</h3>
-      {list.map((r) => <RunRow key={r.id} r={r} onOpen={onOpen} />)}
+      {list.map((r) => <RunRow key={r.id} r={r} onOpen={onOpen} i={i++} />)}
     </section>
   ));
 }
@@ -665,7 +666,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
             <div className="empty-state" role="alert"><p>Could not load {ride ? 'rides' : 'runs'}. Check your connection.</p><button className="btn small" onClick={load}>Try again</button></div>
           )}
           {tab === 'open' && !(failed && open === null) && (open === null
-            ? <div className="empty-state"><p>Loading runs…</p></div>
+            ? <div className="empty-state loading"><p>Loading runs…</p></div>
             : <RunList rows={openRows} onOpen={show} empty={<><p>{when === 'shakeout' ? 'No shakeout runs yet' : when === 'birthday' ? 'No birthday runs yet' : `No open ${ride ? 'rides' : 'runs'} ${none}`}{city && (when !== 'shakeout' || fixedCity) ? ` in ${city}` : ''}.</p><button className="btn small" onClick={() => add({ open: true })}>Host the first one</button></>} />)}
           {tab === 'mine' && (!user
             ? <div className="pad signin-inline"><SignInForm intro="Sign in to plan runs and link them to your calendar." /></div>

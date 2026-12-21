@@ -576,7 +576,7 @@ footer.foot .credits a { text-decoration: underline; text-underline-offset: 2px;
 
   /* sheets rise from the bottom, within thumb reach */
   .sheet-backdrop { place-items: end center; padding: 0; }
-  .sheet { width: 100%; border-radius: 18px 18px 0 0; max-height: 92vh; max-height: 92dvh; animation: rise .22s cubic-bezier(.2, .8, .2, 1); transition: transform .18s ease-out; }
+  .sheet { width: 100%; border-radius: 18px 18px 0 0; max-height: 92vh; max-height: 92dvh; animation: sheet-up .22s cubic-bezier(.2, .8, .2, 1); transition: transform .18s ease-out; }
   /* the grab handle sits in the head: pull it down and the sheet closes */
   .sheet-head { padding: 24px 16px 6px; touch-action: none; }
   .sheet-head::before { content: ''; position: absolute; top: 9px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 4px; background: var(--line-2); }
@@ -640,7 +640,7 @@ footer.foot .credits a { text-decoration: underline; text-underline-offset: 2px;
   /* nothing a runner has to read is set below 12px */
   .row-date .w, .row-date.tba .w, .cert, .prov, .tba-note, .fact dt, .tbl th, .dist, .cond-grid dt, .road-facts dt, .tabs .count, .tabbar a, .countdown.tick span { font-size: 12px; }
 }
-@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
@@ -1065,11 +1065,30 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
   .hello, .page > .hello { background-size: 160% 160%, 160% 160%, auto; animation: hello-in .35s ease-out both, drift 16s ease-in-out infinite; }
   .hello-bar { position: relative; }
   .hello-bar::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); transform: translateX(-100%); animation: shine 1.2s ease-out 1.1s; }
+  /* Runs: the list deals itself in, a run opens in a short cascade, the people coming arrive one by one. */
+  .run { animation: rise .4s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 45ms); }
+  .run-detail > *, .people li { animation: rise .35s var(--ease) both; }
+  .run-detail > :nth-child(2), .people li:nth-child(2) { animation-delay: .05s; }
+  .run-detail > :nth-child(3), .people li:nth-child(3) { animation-delay: .1s; }
+  .run-detail > :nth-child(n+4), .people li:nth-child(n+4) { animation-delay: .15s; }
+  /* Joining answers with a ring. */
+  .run-detail .btn.on { animation: ring .7s var(--ease); }
+  .empty-state.loading p { animation: breathe .9s ease-in-out infinite alternate; }
+  .seg button, .tabs button { transition: background-color .2s, color .2s, box-shadow .2s; }
 }
+@media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
+  .sheet { animation: sheet-in .2s var(--ease); }
+}
+@keyframes ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
+@keyframes breathe { to { opacity: .45; } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .start a, .home-runs li a, .hello-tile, .card { transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s; }
   .start a:hover, .home-runs li a:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); border-color: var(--line-2); }
   .hello-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); border-color: color-mix(in srgb, var(--glow) 35%, var(--line)); }
   .start a:hover > svg { transform: rotate(-6deg) scale(1.06); }
   .start a > svg { transition: transform .25s var(--ease); }
+  .run-main, .run-time { transition: transform .2s var(--ease), color .2s; }
+  .run:hover .run-main { transform: translateX(3px); }
+  .run:hover .run-time { color: var(--accent); }
 }
