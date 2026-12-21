@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Calendar from '@/components/calendar/Calendar';
 import HomeRuns from '@/components/runs/HomeRuns';
+import { Scene } from '@/components/ui/Sky';
 import Icon from '@/components/ui/Icon';
 import { upcoming, undated, cities, distances, months, row, BUILD_DAY, SEASON } from '@/lib/catalog';
 import { itemList, ld } from '@/lib/seo';
@@ -20,6 +21,7 @@ export default function Home() {
     <main className="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={ld(itemList('Upcoming running races in India', upcoming))} />
       <div className="home-head">
+        <Scene />
         <h1>See who’s running. <em>Go together.</em></h1>
         <p>India’s running race calendar. Say you’re going to a marathon, host a run others can join, and share your whole season as one link. <Link href="/guide/">New here? See how it works</Link></p>
       </div>

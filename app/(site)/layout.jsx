@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Sky } from '@/components/ui/Sky';
 import Header, { TabBar } from '@/components/ui/Header';
 import Palette from '@/components/ui/Palette';
 import { races, cities, distances, slugify, BUILD_DAY } from '@/lib/catalog';
@@ -31,6 +32,7 @@ const Credit = ({ lead, name, url }) => (
 export default function SiteLayout({ children }) {
   return (
     <>
+      <Sky />
       <Header />
       {children}
       <footer className="foot">

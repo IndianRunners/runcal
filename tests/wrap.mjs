@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseCSV, exportDate, fromExport, wrapOf, cards, crewFile, readCrew, zipOf, fromZip } from '../lib/wrap.js';
+import { spansIn, wrapText, parseCSV, exportDate, fromExport, wrapOf, cards, crewFile, readCrew, zipOf, fromZip } from '../lib/wrap.js';
 
 // Strava's activities.csv: "Elapsed Time" and "Distance" twice (own units, then metres).
 const csv = '\uFEFFActivity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance,Activity Gear,Elapsed Time,Moving Time,Distance,Elevation Gain\n'
@@ -39,7 +39,24 @@ assert.equal(deck[0].kicker, 'Tara’s 2026');
 assert.ok(deck.some((c) => c.id === 'yoy') && deck.some((c) => c.id === 'gear'));
 // Nothing estimated: no card says calories, a persona or a pace-derived time.
 assert.ok(!JSON.stringify(deck).match(/calorie|samosa|estimated|athlete type/i));
-assert.deepEqual(readCrew(crewFile(Y, 'Tara')), { name: 'Tara', year: 2026, kind: 'all', km: 52.6, sec: 11100, n: 4, up: 570, days: 4 });
+assert.deepEqual(readCrew(crewFile(Y, 'Tara')), { name: 'Tara', year: 2026, kind: 'all', span: '', km: 52.6, sec: 11100, n: 4, up: 570, days: 4 });
+// A month and a week: India-time edges, and a live one set against the same days of the one before.
+const run = (at, km, type = 'Run') => ({ sport_type: type, name: 'x', started_at: at, distance_m: km * 1000, moving_time_s: 3600, elevation_m: 0, gear: '' });
+const some = [run('2026-11-02T01:00:00Z', 10), run('2026-11-28T01:00:00Z', 30), run('2026-11-30T18:29:00Z', 1), run('2026-11-30T18:31:00Z', 5), run('2026-12-03T01:00:00Z', 7), run('2026-12-03T12:00:00Z', 40, 'Ride')];
+const [dec, nov] = spansIn(some, 'month'), noon = Date.parse('2026-12-04T06:30:00Z');
+assert.deepEqual([dec.label, nov.label], ['Dec 2026', 'Nov 2026']);
+const D = wrapOf(some, 2026, 'all', dec, noon), N = wrapOf(some, 2026, 'all', nov, noon);
+assert.deepEqual([D.n, D.km, D.live, D.prev.km], [3, 52, true, 10]);
+assert.deepEqual([N.n, N.km, N.live, N.prev], [3, 41, false, null]);
+const bars = (id) => cards(D, '').find((c) => c.id === id).bars;
+assert.deepEqual(bars('mileage').slice(0, 4), [5, 0, 7, 0]); // runs only: the ride is not run mileage
+assert.deepEqual(bars('tracker').slice(0, 5), [5, 5, 12, 12, 0]);
+assert.equal(wrapOf(some, 2026, 'all', dec, Date.parse('2027-01-05T00:00:00Z')).prev.km, 41); // finished: all of November
+const wk = spansIn(some, 'week');
+assert.deepEqual(wk.map((w) => w.label), ['30 Nov–6 Dec 2026', '23–29 Nov 2026', '2–8 Nov 2026']);
+assert.equal(cards(wrapOf(some, 2026, 'all', wk[0], noon), '').find((c) => c.id === 'log').rows.length, 4);
+assert.match(wrapText(D, 'Tara'), /Tara’s month in motion: Dec 2026\n52 km/);
+assert.equal(readCrew(crewFile(D, 'Tara')).span, 'Dec 2026');
 assert.equal(readCrew({ v: 1, name: 'x', km: -1 }), null);
 // A ZIP we write is one our own reader (and so any unzip tool's central directory walk) can open.
 const zipped = zipOf([{ name: 'a.png', bytes: new Uint8Array([1, 2, 3]) }, { name: 'activities.csv', bytes: new TextEncoder().encode('Activity ID,x\n1,é') }]);
