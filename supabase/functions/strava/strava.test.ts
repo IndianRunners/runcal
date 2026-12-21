@@ -707,3 +707,31 @@ Deno.test('a runner gets max calls per window, then waits', () => {
   assertEquals([over('a', 0), over('a', 1), over('a', 2), over('b', 2)], [false, false, true, false]);
   assertEquals(over('a', 60_000), false);
 });
+
+import { sunriseAt, sunriseLine } from './strava.ts';
+Deno.test('sunrise is the local day’s, to within a couple of minutes', () => {
+  const ist = (ms: number | null) => ms === null ? null : new Date(ms + 330 * 60000).toISOString().slice(11, 16);
+  // Published times: Delhi 05:23 on 21 June, 07:10 on 21 December; Chennai 06:25.
+  const near = (got: string | null, want: string) => {
+    const m = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+    assert(got !== null && Math.abs(m(got) - m(want)) <= 2, `${got} vs ${want}`);
+  };
+  near(ist(sunriseAt(28.61, 77.21, Date.parse('2026-06-21T00:00:00Z'))), '05:23');
+  near(ist(sunriseAt(28.61, 77.21, Date.parse('2026-12-21T00:00:00Z'))), '07:10');
+  near(ist(sunriseAt(13.08, 80.27, Date.parse('2026-12-21T00:00:00Z'))), '06:25');
+  // 04:50 IST is still the previous day in UTC: the sunrise is that morning's.
+  assertEquals(new Date(sunriseAt(18.52, 73.86, Date.parse('2026-12-20T23:20:00Z'))! + 330 * 60000).toISOString().slice(0, 10), '2026-12-21');
+  assertEquals(sunriseAt(69.65, 18.96, Date.parse('2026-12-21T06:00:00Z')), null); // polar night
+});
+Deno.test('the sunrise line only for a start before sunrise', () => {
+  const pune = { start_latlng: [18.52, 73.86], sport_type: 'Run' };
+  // Sunrise in Pune on 21 December is about 07:02 IST.
+  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T00:00:00Z', elapsed_time: 3000 }), 'Done 42 min before sunrise');
+  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T00:45:00Z', elapsed_time: 3600 }), 'Started 47 min before sunrise');
+  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-20T23:00:00Z', elapsed_time: 600 }), 'Done 2 h 22 min before sunrise');
+  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T01:40:00Z', elapsed_time: 3600 }), null); // after sunrise
+  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-20T21:00:00Z', elapsed_time: 3600 }), null); // a night run
+  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T00:00:00Z', trainer: true }), null);
+  assertEquals(sunriseLine({ start_latlng: [], start_date: '2026-12-21T00:00:00Z' }), null);
+  assert(roadBlockW({ days: null, raceName: null, distance: '1 run', streak: null, weather: '18°C', sunrise: 'Done 41 min before sunrise' }, null).includes('🌡️ 18°C\n🌅 Done 41 min before sunrise'));
+});

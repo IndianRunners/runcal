@@ -4,7 +4,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
-  canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, atHour, type Weather,
+  canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, sunriseLine, atHour, type Weather,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor, pbLine, limiter,
 } from './strava.ts';
@@ -347,6 +347,7 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       // Counted up to this run, so a run synced the next morning still counts in its own week.
       goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
       weather: isOn(prefs, 'weather') ? weatherLine(wx) : null,
+      sunrise: isOn(prefs, 'sunrise') ? sunriseLine(act) : null,
       distance: distanceStat(distances),
       week: weekKmStat(rows, at),
       pb: isOn(prefs, 'pb') ? pbLine(act.best_efforts) : null,
@@ -455,7 +456,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
     const titled = wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
     quote = await quoteFor(moment);
-    block = rideBlock({ milestone, explore, art, moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null }, quote);
+    block = rideBlock({ milestone, explore, art, moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null, sunrise: isOn(prefs, 'sunrise') ? sunriseLine(act) : null }, quote);
   } else {
     // A walk has no moments; a swim can earn a first (1.5K, 1.9K, 3.8K).
     const moment = kind === 'swim' ? first : null;
@@ -467,7 +468,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     const monthM = month.map((a) => Number(a.distance_m || 0));
     const week = kind === 'swim' ? walkWeekStat(dates, monthM, at, 'swim', 'swum') : walkWeekStat(dates, monthM, at);
     quote = await quoteFor(moment);
-    block = walkBlock({ milestone, explore, art, week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null }, kind === 'swim' ? 'swim' : 'walk', quote);
+    block = walkBlock({ milestone, explore, art, week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null, sunrise: isOn(prefs, 'sunrise') ? sunriseLine(act) : null }, kind === 'swim' ? 'swim' : 'walk', quote);
   }
 
   const before = String(act.description ?? '');

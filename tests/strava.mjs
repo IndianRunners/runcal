@@ -137,6 +137,8 @@ r = await meera.c.from('strava_connections').update({ prefs: { quotes: 'no' } })
 ok(!!r.error, 'a switch must be true or false');
 r = await meera.c.from('strava_connections').update({ prefs: { anything: true } }).eq('user_id', meera.id);
 ok(!!r.error, 'an unknown switch is refused');
+r = await meera.c.from('strava_connections').update({ prefs: { sunrise: false } }).eq('user_id', meera.id);
+ok(!r.error, `the sunrise switch saves ${r.error?.message || ''}`);
 r = await meera.c.from('strava_connections').update({ goals: { run: { month_km: -5 } } }).eq('user_id', meera.id);
 ok(!!r.error, 'a goal must be positive');
 r = await meera.c.from('strava_connections').update({ goals: { rowing: { month_km: 10 } } }).eq('user_id', meera.id);

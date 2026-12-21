@@ -42,7 +42,8 @@ const GROUPS = [
   ] },
   { id: 'lines', title: 'Lines on your Strava activities', items: [
     ['edit', 'A few lines under each activity', 'Your month, your streak, and a short quote or the days to your race. Your own text never changes.', 'Off until you turn it on in your account.'],
-    ['pin', 'Weather', 'Temperature, humidity when it is high, and air quality at your start, like “29°C · humid 78% · AQI 142”. Indoor sessions get none.', 'With your lines on. Switch it off in your account.'],
+    ['pin', 'Weather', 'Temperature, and humidity when it is high, at your start, like “29°C · humid 78%”. Air quality joins it if you turn it on. Indoor sessions get none.', 'With your lines on. Switch it off in your account.'],
+    ['clock', 'Before sunrise', 'An early start gets “Done 12 min before sunrise”, from where you started. Indoor sessions get none.', 'With your lines on. Switch it off in your account.'],
     ['trophy', 'Moments', 'First half marathon, first 100K ride, first 1.9K swim, race day, a group run, your longest run in a while.', 'With your lines on.'],
     ['cal', 'Race-day name', 'Your race-day run is named after the race and marked a race.', 'With your lines on, say I’m going on the race page.'],
     ['search', 'Names from the day', 'Plain “Morning Run” becomes the one thing worth saying about it: “Negative split 10K”, “Humid dawn 8K”, “Long 21K” or “Hilly 9K trek · 740 m up”. Pacing comes from your own km splits; easy, quick and long are next to your last four weeks; hot and humid come from the weather at your start.', 'Off until you tick it in your account.'],
