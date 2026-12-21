@@ -43,7 +43,8 @@ const GROUPS = [
   { id: 'lines', title: 'Lines on your Strava activities', items: [
     ['edit', 'A few lines under each activity', 'Your month, your streak, and a short quote or the days to your race. Your own text never changes.', 'Off until you turn it on in your account.'],
     ['pin', 'Weather', 'Temperature, and humidity when it is high, at your start, like “29°C · humid 78%”. Air quality joins it if you turn it on. Indoor sessions get none.', 'With your lines on. Switch it off in your account.'],
-    ['clock', 'Before sunrise', 'An early start gets “Done 12 min before sunrise”, from where you started. Indoor sessions get none.', 'With your lines on. Switch it off in your account.'],
+    ['clock', 'Before sunrise, and by moonlight', 'An early start gets “Done 12 min before sunrise”, from where you started. A run in the dark on the night of a full moon says so. Indoor sessions get none.', 'With your lines on. Switch it off in your account.'],
+    ['route', 'Cities on the way south', 'Your year’s running, laid from Srinagar to Kanyakumari: the run that carries you past a city says “Srinagar to Agra run in 2026 · 839 km”.', 'With your lines on, once your whole Strava history is in.'],
     ['trophy', 'Moments', 'First half marathon, first 100K ride, first 1.9K swim, race day, a group run, your longest run in a while.', 'With your lines on.'],
     ['cal', 'Race-day name', 'Your race-day run is named after the race and marked a race.', 'With your lines on, say I’m going on the race page.'],
     ['search', 'Names from the day', 'Plain “Morning Run” becomes the one thing worth saying about it: “Negative split 10K”, “Humid dawn 8K”, “Long 21K” or “Hilly 9K trek · 740 m up”. Pacing comes from your own km splits; easy, quick and long are next to your last four weeks; hot and humid come from the weather at your start.', 'Off until you tick it in your account.'],
@@ -64,6 +65,7 @@ const GROUPS = [
     ['search', 'intervals.icu', 'Your fitness, fatigue and form, if you use intervals.icu.', 'Account, then Link intervals.icu.'],
     ['clock', 'Your running at a glance', 'A hello, today, your streak, this week and your next race up top. Add your year so far, or hide what you don’t need. Then month and year, best pace and twelve weeks of bars.', 'Open your account.'],
     ['share', 'Share your week, month or quarter', 'A picture of your kilometres, runs, time and streak, with what stands out next to your own past weeks: your biggest week of the last twelve, up on last month, early bird. As a story, an Instagram post or WhatsApp channel, or an X post, or as text for WhatsApp and Reddit.', 'Account, under Share your week.'],
+    ['route', 'Your running, drawn', 'How far down India your year takes you, and every route drawing itself at once, to save as a picture or a video.', 'Sign in. It fills in from your own activities; the drawn routes need Strava.', ['/routes/', 'See yours']],
     ['trophy', 'Finish card', 'Your official time from the race results, your route from your run or a GPX, on your own photo. Four looks, as a story or a post, or see-through to lay on a photo.', 'A race page, under Results.'],
     ['route', 'Mileage', 'Kilometres or hours for each sport, this week to this year.', 'Open your account.'],
     ['x', 'Disconnect any time', 'Your Strava runs are removed from RunCal.', 'Account, then Disconnect.'],

@@ -708,7 +708,7 @@ Deno.test('a runner gets max calls per window, then waits', () => {
   assertEquals(over('a', 60_000), false);
 });
 
-import { sunriseAt, sunriseLine } from './strava.ts';
+import { sunAt, moonAngle, skyLine } from './strava.ts';
 Deno.test('sunrise is the local day’s, to within a couple of minutes', () => {
   const ist = (ms: number | null) => ms === null ? null : new Date(ms + 330 * 60000).toISOString().slice(11, 16);
   // Published times: Delhi 05:23 on 21 June, 07:10 on 21 December; Chennai 06:25.
@@ -716,22 +716,68 @@ Deno.test('sunrise is the local day’s, to within a couple of minutes', () => {
     const m = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
     assert(got !== null && Math.abs(m(got) - m(want)) <= 2, `${got} vs ${want}`);
   };
-  near(ist(sunriseAt(28.61, 77.21, Date.parse('2026-06-21T00:00:00Z'))), '05:23');
-  near(ist(sunriseAt(28.61, 77.21, Date.parse('2026-12-21T00:00:00Z'))), '07:10');
-  near(ist(sunriseAt(13.08, 80.27, Date.parse('2026-12-21T00:00:00Z'))), '06:25');
+  const sunRise = (...a: [number, number, number]) => sunAt(...a)?.rise ?? null;
+  near(ist(sunRise(28.61, 77.21, Date.parse('2026-06-21T00:00:00Z'))), '05:23');
+  near(ist(sunRise(28.61, 77.21, Date.parse('2026-12-21T00:00:00Z'))), '07:10');
+  near(ist(sunRise(13.08, 80.27, Date.parse('2026-12-21T00:00:00Z'))), '06:25');
+  near(ist(sunAt(28.61, 77.21, Date.parse('2026-12-21T00:00:00Z'))!.set), '17:29'); // Delhi's published sunset
   // 04:50 IST is still the previous day in UTC: the sunrise is that morning's.
-  assertEquals(new Date(sunriseAt(18.52, 73.86, Date.parse('2026-12-20T23:20:00Z'))! + 330 * 60000).toISOString().slice(0, 10), '2026-12-21');
-  assertEquals(sunriseAt(69.65, 18.96, Date.parse('2026-12-21T06:00:00Z')), null); // polar night
+  assertEquals(new Date(sunRise(18.52, 73.86, Date.parse('2026-12-20T23:20:00Z'))! + 330 * 60000).toISOString().slice(0, 10), '2026-12-21');
+  assertEquals(sunAt(69.65, 18.96, Date.parse('2026-12-21T06:00:00Z')), null); // polar night
 });
 Deno.test('the sunrise line only for a start before sunrise', () => {
   const pune = { start_latlng: [18.52, 73.86], sport_type: 'Run' };
   // Sunrise in Pune on 21 December is about 07:02 IST.
-  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T00:00:00Z', elapsed_time: 3000 }), 'Done 42 min before sunrise');
-  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T00:45:00Z', elapsed_time: 3600 }), 'Started 47 min before sunrise');
-  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-20T23:00:00Z', elapsed_time: 600 }), 'Done 2 h 22 min before sunrise');
-  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T01:40:00Z', elapsed_time: 3600 }), null); // after sunrise
-  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-20T21:00:00Z', elapsed_time: 3600 }), null); // a night run
-  assertEquals(sunriseLine({ ...pune, start_date: '2026-12-21T00:00:00Z', trainer: true }), null);
-  assertEquals(sunriseLine({ start_latlng: [], start_date: '2026-12-21T00:00:00Z' }), null);
-  assert(roadBlockW({ days: null, raceName: null, distance: '1 run', streak: null, weather: '18°C', sunrise: 'Done 41 min before sunrise' }, null).includes('🌡️ 18°C\n🌅 Done 41 min before sunrise'));
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-21T00:00:00Z', elapsed_time: 3000 }), '🌅 Done 42 min before sunrise');
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-21T00:45:00Z', elapsed_time: 3600 }), '🌅 Started 47 min before sunrise');
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-20T23:00:00Z', elapsed_time: 600 }), '🌅 Done 2 h 22 min before sunrise');
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-21T01:40:00Z', elapsed_time: 3600 }), null); // after sunrise
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-20T21:00:00Z', elapsed_time: 3600 }), null); // a night run
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-21T00:00:00Z', trainer: true }), null);
+  assertEquals(skyLine({ start_latlng: [], start_date: '2026-12-21T00:00:00Z' }), null);
+  assert(roadBlockW({ days: null, raceName: null, distance: '1 run', streak: null, weather: '18°C', sky: '🌅 Done 41 min before sunrise' }, null).includes('🌡️ 18°C\n🌅 Done 41 min before sunrise'));
+});
+Deno.test('the moon is full when the almanac says so', () => {
+  // US Naval Observatory, 2026, UTC: every full moon, and a new moon and a first quarter.
+  for (const t of ['01-03T10:03', '02-01T22:09', '03-03T11:38', '04-02T02:12', '05-01T17:23', '05-31T08:45', '06-29T23:56', '07-29T14:36', '08-28T04:18', '09-26T16:49', '10-26T04:12', '11-24T14:53', '12-24T01:28']) {
+    const off = Math.abs(moonAngle(Date.parse(`2026-${t}:00Z`)) - 180);
+    assert(off < 0.3, `${t} off by ${off}`);
+  }
+  assert(Math.abs(moonAngle(Date.parse('2026-02-24T12:27:00Z')) - 90) < 0.6);
+  const fresh = moonAngle(Date.parse('2026-02-17T12:01:00Z'));
+  assert(Math.min(fresh, 360 - fresh) < 0.6);
+});
+Deno.test('a full-moon night: in the dark, and only within about half a day of it', () => {
+  // Full on 24 December 2026 at 06:58 IST.
+  const pune = { start_latlng: [18.52, 73.86], sport_type: 'Run', elapsed_time: 3000 };
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-24T00:00:00Z' }), '🌅 Done 43 min before sunrise · 🌕 full moon'); // 05:30
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-23T15:00:00Z' }), '🌕 Full-moon run'); // 20:30 the evening before
+  assertEquals(skyLine({ ...pune, sport_type: 'Hike', start_date: '2026-12-23T21:30:00Z' }), '🌕 Full-moon hike'); // 03:00
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-24T01:15:00Z' }), '🌅 Started 18 min before sunrise'); // 06:45, already light
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-24T06:00:00Z' }), null); // noon
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-21T15:00:00Z' }), null); // three nights early
+  assertEquals(skyLine({ ...pune, start_date: '2026-12-23T15:00:00Z', trainer: true }), null);
+});
+
+import { journeyStat, yearMarks } from './stats.ts';
+import journey from './journey.json' with { type: 'json' };
+import siteJourney from '../../../data/journey.json' with { type: 'json' };
+Deno.test('the road from Srinagar to Kanyakumari', () => {
+  assertEquals(journey, siteJourney);
+  // Each city's kilometres are the straight lines from the one before it.
+  const rad = Math.PI / 180;
+  let km = 0;
+  for (let i = 1; i < journey.length; i += 1) {
+    const [a, b] = [journey[i - 1], journey[i]];
+    const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+    km += 2 * 6371 * Math.asin(Math.sqrt(h));
+    assert(Math.abs(km - b.km) < 1, `${b.name} ${km} vs ${b.km}`);
+  }
+  assertEquals(journeyStat(0, 5000, 2026), null); // at the start line
+  assertEquals(journeyStat(835000, 845000, 2026), 'Srinagar to Agra run in 2026 · 839 km, on the way to Kanyakumari');
+  assertEquals(journeyStat(845000, 855000, 2026), null); // said once
+  assertEquals(journeyStat(3005000, 3015000, 2026), 'Srinagar to Kanyakumari run in 2026 · 3,011 km');
+  assertEquals(yearMarks(145000, 155000, 2026), 'Srinagar to Jammu run in 2026 · 150 km, on the way to Kanyakumari');
+  assertEquals(yearMarks(495000, 505000, 2026), '500 km of running in 2026');
+  assertEquals(yearMarks(100, 200, 2026), null);
 });

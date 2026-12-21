@@ -13,6 +13,9 @@ import { useToday } from '@/components/calendar/RegBadge';
 import { SignInForm, Sheet } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 
+// Keyed by its value, so a number that changes is new on the page and drops in.
+const Digits = ({ v }) => <i key={v}>{v}</i>;
+
 // Ticks down to the first start if the organiser published one, else to race day.
 export function Countdown({ date, buildDay, startTimes }) {
   const today = useToday(buildDay);
@@ -39,10 +42,10 @@ export function Countdown({ date, buildDay, startTimes }) {
   const two = (v) => String(v).padStart(2, '0');
   return (
     <div className="countdown tick" role="timer" aria-label={`${d} days to ${first ? 'the start' : 'race day'}`}>
-      <div><b>{d}</b><span>days</span></div>
-      <div><b>{two(h)}</b><span>hrs</span></div>
-      <div><b>{two(m)}</b><span>min</span></div>
-      <div><b>{two(sec)}</b><span>sec</span></div>
+      <div><b><Digits v={d} /></b><span>days</span></div>
+      <div><b><Digits v={two(h)} /></b><span>hrs</span></div>
+      <div><b><Digits v={two(m)} /></b><span>min</span></div>
+      <div><b><Digits v={two(sec)} /></b><span>sec</span></div>
       <small>{first ? `to the ${first} start` : 'to race day'}</small>
     </div>
   );
