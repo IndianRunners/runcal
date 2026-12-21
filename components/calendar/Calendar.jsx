@@ -145,12 +145,6 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
           </button>
         </div>
       )}
-      {split && (
-        <p className="scope-note">
-          {near ? (myCity ? `Every race in ${myCity.name}, big and small.` : 'Every race in your city, big and small.')
-            : 'The big-city marquee races and the destination races runners travel for.'}
-        </p>
-      )}
       <div className="cal-filters">
         {!lockDistance && (
           <div className="seg" role="group" aria-label="Distance">
@@ -171,7 +165,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
         )}
       </div>
 
-      <nav className="months" aria-label="Months">
+      {!home && <nav className="months" aria-label="Months">
         {allMonths.map(([k, n]) => (
           <a key={k} href={`#m-${k}`} className={`month ${n ? '' : 'empty'}`} aria-label={`${monthName(k)}: ${n} races`}>
             <span className="bar"><i style={{ height: `${(n / max) * 100}%` }} /></span>
@@ -179,7 +173,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
             <span className="mc">{n}</span>
           </a>
         ))}
-      </nav>
+      </nav>}
 
       <div className="list" role="list">
         {near && !myCity && (
