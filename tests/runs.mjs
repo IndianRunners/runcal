@@ -19,7 +19,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'pass' : 'FAIL'}  ${msg}`); if
 
 async function user(tag, name) {
   const email = `${tag}-${Date.now()}@example.test`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: 'test-password-1', email_confirm: true });
+  const { data, error } = await admin.auth.admin.createUser({ email, password: 'test-password-1', email_confirm: true, app_metadata: { strava_athlete_id: 1 } });
   if (error) throw error;
   const c = createClient(URL, ANON, opts);
   await c.auth.signInWithPassword({ email, password: 'test-password-1' });

@@ -30,7 +30,7 @@ const client = createClient(URL, ANON, opts);
 
 // 1. Sign in by magic link. The account exists first: the sign-in functions make
 // accounts through the admin API, and sign-up is off.
-await createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, opts).auth.admin.createUser({ email, email_confirm: true });
+await createClient(URL, process.env.SUPABASE_SERVICE_ROLE_KEY, opts).auth.admin.createUser({ email, email_confirm: true, app_metadata: { strava_athlete_id: 1 } });
 const { error: otpErr } = await client.auth.signInWithOtp({
   email, options: { emailRedirectTo: 'http://127.0.0.1:3000/race/goa-marathon/?follow=1' } });
 ok(!otpErr, `magic link requested ${otpErr?.message || ''}`);
@@ -65,7 +65,7 @@ ok(Number(sql(`select private.send_deadline_reminders('2027-01-13')`)) === 0, 'n
 // 3b. Pacing, accounts with no mailbox, and a send the mail service refused.
 {
   const uid = () => sql(`select gen_random_uuid()`);
-  const mk = (addr) => { const id = uid(); sql(`insert into auth.users (id, instance_id, aud, role, email) values ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${addr}');
+  const mk = (addr) => { const id = uid(); sql(`insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data) values ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${addr}', '{\"strava_athlete_id\": 1}');
     insert into public.follows (user_id, race_id) values ('${id}', '${race.race_id}')`); return id; };
   const stamp = Date.now();
   const ids = [1, 2, 3].map((i) => mk(`pace${i}-${stamp}@example.test`));
@@ -86,7 +86,7 @@ ok(Number(sql(`select private.send_deadline_reminders('2027-01-13')`)) === 0, 'n
 {
   const id = sql(`select gen_random_uuid()`);
   const addr = `late-${Date.now()}@example.test`;
-  sql(`insert into auth.users (id, instance_id, aud, role, email) values ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${addr}');
+  sql(`insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data) values ('${id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${addr}', '{\"strava_athlete_id\": 1}');
     insert into public.follows (user_id, race_id) values ('${id}', '${race.race_id}')`);
   ok(Number(sql(`select private.send_deadline_reminders('2027-01-09', 50)`)) >= 1, 'six days out still sends the week reminder');
   const late = await waitForMail(addr, /entries close in 6 days/);
