@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSession, rememberPage, PENDING_KEY } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import { supabase } from '@/lib/supabase';
-import { startStrava, readable } from '@/components/runs/Strava';
+import { startStrava, readable, browserNonce } from '@/components/runs/Strava';
 
 export function Sheet({ open, onClose, title, children }) {
   const ref = useRef(null);
@@ -118,7 +118,7 @@ export function SignInForm({ intro, pendingFollow }) {
           <button type="button" className="btn block" onClick={async () => {
             rememberPage();
             try {
-              const res = await fetch('/coros/?action=connect&mode=signin');
+              const res = await fetch(`/coros/?action=connect&mode=signin&nonce=${browserNonce()}`);
               const body = await res.json().catch(() => ({}));
               if (!res.ok || !body.url) throw new Error(body.error || 'COROS did not answer');
               window.location.href = body.url;
@@ -132,7 +132,7 @@ export function SignInForm({ intro, pendingFollow }) {
           <button type="button" className="btn block" onClick={async () => {
             rememberPage();
             try {
-              const res = await fetch('/garmin/?action=connect&mode=signin');
+              const res = await fetch(`/garmin/?action=connect&mode=signin&nonce=${browserNonce()}`);
               const body = await res.json().catch(() => ({}));
               if (!res.ok || !body.url) throw new Error(body.error || 'Garmin did not answer');
               window.location.href = body.url;

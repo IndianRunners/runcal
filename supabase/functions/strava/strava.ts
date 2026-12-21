@@ -233,6 +233,23 @@ export type QuoteKind = 'grit' | 'calm';
 export type Prefs = Partial<Record<Switch, boolean>> & { quote_kind?: 'any' | QuoteKind; art?: boolean; smart_names?: boolean; multisport?: boolean; gear?: boolean };
 export const isOn = (p: Prefs | null | undefined, k: Switch) => p?.[k] !== false;
 
+// Strava's request allowance is the app's, shared by every runner, so the calls
+// a runner can set off by hand are counted: at most max in each window.
+// shortcut: counted per isolate, so a runner spread over several gets a few more; move to a table if the allowance is ever hit.
+export function limiter(max: number, windowMs: number) {
+  const seen = new Map<string, { at: number; n: number }>();
+  return (key: string, now = Date.now()) => {
+    const c = seen.get(key);
+    if (!c || now - c.at >= windowMs) {
+      if (seen.size > 5000) seen.clear();
+      seen.set(key, { at: now, n: 1 });
+      return false;
+    }
+    c.n += 1;
+    return c.n > max;
+  };
+}
+
 // The kind of quote a runner picked, read from the words of the quote itself.
 const GRIT = /\b(pain|hard|harder|strong|strength|effort|fight|endur\w*|courage|suffer\w*|tough|persever\w*|struggle|quit|never give|fail\w*|obstacle|discipline)\b/i;
 const CALM = /\b(patien\w*|peace\w*|quiet|still|calm|breath\w*|slow\w*|rest|gentle|simple|simplicity|present|moment)\b/i;

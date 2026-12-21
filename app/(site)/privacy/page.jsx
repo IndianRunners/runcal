@@ -79,9 +79,9 @@ export default function Privacy() {
           </li>
           <li>
             <b>Races you are going to.</b> RunCal adds your city to a public count, so other runners can see
-            how many people are going and from where. Other people going to the same race, and only they,
-            see your name, city, distance, a link to your Strava profile and your Instagram if you added it.
-            Untick “Show me to others going” in your account to leave the list.
+            how many people are going and from where. Nobody sees who you are unless you tick “Show me to others
+            going” in your account. Then other people going to the same race or run, and only they, see your
+            name, city, distance, a link to your Strava profile and your Instagram if you added it.
           </li>
           <li>
             <b>Run buddies.</b> Off until you tick “Find me a run buddy” on the Runs page. Then other runners
@@ -94,8 +94,10 @@ export default function Privacy() {
             you type never leave your device; the route from your own run is read from your account.
           </li>
           <li>
-            <b>Runs you join or host.</b> The host and the others who joined see the same: name, Strava and
-            Instagram. A host is always shown. Hosting an open run needs Strava connected and an Instagram name.
+            <b>Runs you join or host.</b> The host sees your first name and whether you run or help. Your
+            full name, Strava and Instagram reach the host and the others who joined only if you tick “Show me
+            to others going”. A host is always shown. Hosting an open run needs Strava connected and an
+            Instagram name.
           </li>
           <li>
             <b>Your birthday.</b> Only if you add it, and only you can read it. It is used to count down to your

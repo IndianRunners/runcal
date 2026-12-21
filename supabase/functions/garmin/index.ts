@@ -12,7 +12,8 @@
 // request: PARTNER_WRITE PARTNER_READ CONNECT_READ CONNECT_WRITE.
 //
 // Activities arrive by push, not by pull: Garmin POSTs JSON to the URL set at
-// https://apis.garmin.com/tools/endpoints, and the receiver must answer 200
+// https://apis.garmin.com/tools/endpoints (with &k=<GARMIN_PUSH_KEY> on the end,
+// see the push action below), and the receiver must answer 200
 // within thirty seconds or Garmin retries hourly for seven days.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -101,22 +102,35 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const action = url.searchParams.get('action') ?? '';
   const db = admin();
+  // Off until proven, as COROS is: the flags are checked on the server too, not
+  // only by the page, so nothing here runs while Garmin is switched off.
+  const flag = async (name: string) =>
+    (await db.from('feature_flags').select('enabled').eq('name', name).maybeSingle()).data?.enabled === true;
+  if (!(await flag('garmin'))) return json({ error: 'Garmin is not switched on yet' }, 404);
+  // The signed-in runner, from their own token. Never from a parameter.
+  const caller = async () => {
+    const auth = req.headers.get('authorization') ?? '';
+    if (!auth.toLowerCase().startsWith('bearer ')) return null;
+    const { data } = await db.auth.getUser(auth.slice(7).trim());
+    return data?.user?.id ?? null;
+  };
 
   try {
     // 1. The way in. mode=signin is for a runner with no account at all.
     if (action === 'connect') {
       const mode = url.searchParams.get('mode') === 'signin' ? 'signin' : 'account';
       let userId: string | null = null;
+      if (mode === 'signin' && !(await flag('garmin_signin'))) return json({ error: 'Garmin sign-in is not switched on yet' }, 404);
       if (mode === 'account') {
-        const auth = req.headers.get('authorization') ?? '';
-        if (!auth.toLowerCase().startsWith('bearer ')) return json({ error: 'sign in first' }, 401);
-        const { data } = await db.auth.getUser(auth.slice(7).trim());
-        if (!data?.user) return json({ error: 'sign in first' }, 401);
-        userId = data.user.id;
+        userId = await caller();
+        if (!userId) return json({ error: 'sign in first' }, 401);
       }
+      // A sign-in finishes only in the browser that started it (see the page's nonce).
+      const browser = mode === 'signin' ? (url.searchParams.get('nonce') ?? '').replace(/[^a-z0-9-]/gi, '').slice(0, 64) || null : null;
+      if (mode === 'signin' && !browser) return json({ error: 'start again from Sign in' }, 400);
       const { verifier, challenge } = await pkce();
       const state = crypto.randomUUID();
-      await db.from('garmin_oauth_states').insert({ state, user_id: userId, mode, code_verifier: verifier });
+      await db.from('garmin_oauth_states').insert({ state, user_id: userId, mode, code_verifier: verifier, browser });
       const go = new URL(AUTHORIZE);
       go.searchParams.set('response_type', 'code');
       go.searchParams.set('client_id', clientId());
@@ -132,27 +146,38 @@ Deno.serve(async (req) => {
       const state = url.searchParams.get('state') ?? '';
       const code = url.searchParams.get('code') ?? '';
       if (!state || !code) return json({ error: 'missing state or code' }, 400);
-      const { data: row } = await db.from('garmin_oauth_states').select('state, user_id, mode, code_verifier').eq('state', state).maybeSingle();
-      if (!row) return json({ error: 'unknown state' }, 400);
+      const { data: row } = await db.from('garmin_oauth_states').select('state, user_id, mode, code_verifier, browser, created_at').eq('state', state).maybeSingle();
+      if (!row || Date.parse(row.created_at) < Date.now() - 30 * 60000) return json({ error: 'this Garmin link has expired, start again' }, 400);
+      // A connect finishes only for the runner who started it. Garmin sends the
+      // browser here without a session, so the account page calls back with one;
+      // a Garmin link passed to someone else then cannot land on the sender.
+      if (row.user_id) {
+        const who = await caller();
+        if (!who) return new Response(null, { status: 302, headers: { ...CORS, location: `https://runcal.link/account/#garmin_code=${encodeURIComponent(code)}&garmin_state=${encodeURIComponent(state)}` } });
+        if (who !== row.user_id) return json({ error: 'this Garmin link was started by another runner' }, 403);
+      }
       await db.from('garmin_oauth_states').delete().eq('state', state);
       const got = await tokenCall({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: row.code_verifier });
       const garminUserId = await whoAmI(got.access_token);
       if (!garminUserId) return json({ error: 'garmin did not name the user' }, 502);
 
-      let userId = row.user_id as string | null;
+      // One Garmin account, one RunCal account.
+      const { data: holder } = await db.from('garmin_connections').select('user_id').eq('garmin_user_id', garminUserId).maybeSingle();
+      let userId = (row.user_id as string | null) ?? holder?.user_id ?? null;
       if (!userId) {
         // A runner with no account: the Garmin id is the only identity Garmin
         // gives us, so the account is built on it, the way Strava accounts are.
         const email = `garmin-${garminUserId}@garmin.runcal.link`;
-        const created = await db.auth.admin.createUser({ email, email_confirm: true });
-        if (created.error && !/already/i.test(created.error.message)) throw new Error(created.error.message);
-        if (created.data?.user) userId = created.data.user.id;
-        else {
-          const { data: found } = await db.from('garmin_connections').select('user_id').eq('garmin_user_id', garminUserId).maybeSingle();
-          userId = found?.user_id ?? null;
+        const created = await db.auth.admin.createUser({ email, email_confirm: true, app_metadata: { garmin_user_id: garminUserId } });
+        userId = created.data?.user?.id ?? null;
+        if (!userId) {
+          // The address exists: only an account made here for this Garmin user.
+          const { data: found } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+          if (String(found?.user?.app_metadata?.garmin_user_id ?? '') === String(garminUserId)) userId = found!.user!.id;
         }
-        if (!userId) throw new Error('could not make an account for that Garmin user');
+        if (!userId) return json({ error: 'could not make an account for that Garmin user' }, 500);
       }
+      if (holder && holder.user_id !== userId) return json({ error: 'that Garmin account is linked to another RunCal account' }, 409);
 
       const expires = got.expires_in ? new Date(Date.now() + got.expires_in * 1000).toISOString() : null;
       await db.from('garmin_connections').upsert({
@@ -161,16 +186,23 @@ Deno.serve(async (req) => {
         revoked: false, connected_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
 
-      return new Response(null, { status: 302, headers: { ...CORS, location: 'https://runcal.link/account/?garmin=connected' } });
+      if (row.mode === 'signin') {
+        const { data: who } = await db.auth.admin.getUserById(userId);
+        const { data: link } = who?.user?.email ? await db.auth.admin.generateLink({ type: 'magiclink', email: who.user.email }) : { data: null };
+        const t = link?.properties?.hashed_token;
+        if (!t) return json({ error: 'could not start the session' }, 500);
+        // In the fragment, so the one-time token never reaches a server log; the
+        // page checks n against the browser that started before using t.
+        return new Response(null, { status: 302, headers: { ...CORS, location: `https://runcal.link/runs/#garmin=signed&t=${t}&n=${row.browser}` } });
+      }
+      return json({ connected: true });
     }
 
     // 3. A runner disconnecting. Garmin must be told, not just forgotten.
     if (action === 'disconnect') {
-      const auth = req.headers.get('authorization') ?? '';
-      if (!auth.toLowerCase().startsWith('bearer ')) return json({ error: 'sign in first' }, 401);
-      const { data } = await db.auth.getUser(auth.slice(7).trim());
-      if (!data?.user) return json({ error: 'sign in first' }, 401);
-      const { data: conn } = await db.from('garmin_connections').select('*').eq('user_id', data.user.id).maybeSingle();
+      const me = await caller();
+      if (!me) return json({ error: 'sign in first' }, 401);
+      const { data: conn } = await db.from('garmin_connections').select('*').eq('user_id', me).maybeSingle();
       if (conn) {
         const access = await accessFor(db, conn).catch(() => null);
         if (access) await fetch(`${PARTNER}/registration`, { method: 'DELETE', headers: { authorization: `Bearer ${access}` } }).catch(() => null);
@@ -182,6 +214,10 @@ Deno.serve(async (req) => {
 
     // 4. The push. Garmin wants a 200 fast, so the rows go in and we answer.
     if (action === 'push' || (req.method === 'POST' && !action)) {
+      // Anyone can POST here, so the push URL registered with Garmin carries a
+      // secret: ...?action=push&k=<GARMIN_PUSH_KEY>. No key set, no pushes.
+      const key = Deno.env.get('GARMIN_PUSH_KEY') ?? '';
+      if (!key || url.searchParams.get('k') !== key) return json({ error: 'unknown sender' }, 401);
       const body: any = await req.json().catch(() => null);
       if (!body) return json({ ok: true });
       for (const key of ['activities', 'manuallyUpdatedActivities']) {
@@ -214,6 +250,7 @@ Deno.serve(async (req) => {
 
     return json({ error: 'unknown action' }, 400);
   } catch (e) {
-    return json({ error: String((e as Error)?.message ?? e) }, 500);
+    console.error('garmin', action, String((e as Error)?.message ?? e));
+    return json({ error: 'Garmin could not finish that. Try again.' }, 500);
   }
 });

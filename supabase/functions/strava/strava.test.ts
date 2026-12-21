@@ -5,7 +5,7 @@ import quotesBank from './quotes-core.json' with { type: 'json' };
 import { assert, assertEquals, assertRejects, assertStringIncludes } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, grantedScopes,
-  canReadActivities, isRun, toRow, roadBlock, withRoadBlock, pickQuote, CREDIT,
+  canReadActivities, isRun, toRow, roadBlock, withRoadBlock, pickQuote, CREDIT, limiter,
 } from './strava.ts';
 import { distanceStat, streakStat, daysUnbroken, unbrokenWeeks, startOfMonth } from './stats.ts';
 
@@ -701,3 +701,9 @@ Deno.test('rides and walks get their year totals; rides Everest too', () => {
   assertEquals(b[b.length - 2], '⠁⠂');
 });
 Deno.test('a block written with the longer credit is still ours', () => assert(hasOurBlock('x\n↳ RunCal.link · India’s race calendar')));
+
+Deno.test('a runner gets max calls per window, then waits', () => {
+  const over = limiter(2, 60_000);
+  assertEquals([over('a', 0), over('a', 1), over('a', 2), over('b', 2)], [false, false, true, false]);
+  assertEquals(over('a', 60_000), false);
+});

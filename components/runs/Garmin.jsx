@@ -9,10 +9,10 @@ import { useSession } from '@/components/account/Session';
 
 const FN = '/garmin/';
 
-async function call(action) {
+async function call(action, extra = '') {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  const res = await fetch(`${FN}?action=${action}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const res = await fetch(`${FN}?action=${action}${extra}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `request failed: ${res.status}`);
   return body;
@@ -39,6 +39,16 @@ export default function ConnectGarmin() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  // Garmin returns the runner through the function, which hands the code to
+  // this page so the connect finishes as the runner signed in here.
+  useEffect(() => {
+    const h = new URLSearchParams(window.location.hash.slice(1));
+    const code = h.get('garmin_code'), state = h.get('garmin_state');
+    if (!code || !state) return;
+    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    call('callback', `&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`)
+      .then(() => { say('Garmin is connected.'); load(); }, (e) => say(String(e.message || e)));
+  }, [load, say]);
 
   if (!on || !can) return null;
 

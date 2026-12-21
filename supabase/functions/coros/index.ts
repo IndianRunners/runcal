@@ -251,7 +251,10 @@ Deno.serve(async (req) => {
       const app = await appClient(db);
       const { verifier, challenge } = await pkce();
       const state = crypto.randomUUID();
-      await db.from('coros_oauth_states').insert({ state, user_id: userId, code_verifier: verifier, mode });
+      // A sign-in finishes only in the browser that started it (see the page's nonce).
+      const browser = mode === 'signin' ? (url.searchParams.get('nonce') ?? '').replace(/[^a-z0-9-]/gi, '').slice(0, 64) || null : null;
+      if (mode === 'signin' && !browser) return json({ error: 'start again from Sign in' }, 400);
+      await db.from('coros_oauth_states').insert({ state, user_id: userId, code_verifier: verifier, mode, browser });
       const u = new URL(`${AUTH}/oauth2/authorize`);
       u.searchParams.set('response_type', 'code');
       u.searchParams.set('client_id', app.client_id);
@@ -267,8 +270,16 @@ Deno.serve(async (req) => {
       const code = url.searchParams.get('code');
       const state = url.searchParams.get('state');
       if (!code || !state) return json({ error: 'missing code or state' }, 400);
-      const { data: st } = await db.from('coros_oauth_states').select('user_id, code_verifier, mode').eq('state', state).maybeSingle();
-      if (!st) return json({ error: 'unknown state' }, 400);
+      const { data: st } = await db.from('coros_oauth_states').select('user_id, code_verifier, mode, browser, created_at').eq('state', state).maybeSingle();
+      if (!st || Date.parse(st.created_at) < Date.now() - 30 * 60000) return json({ error: 'this COROS link has expired, start again' }, 400);
+      // A connect finishes only for the runner who started it. COROS sends the
+      // browser here without a session, so the account page calls back with one;
+      // a COROS link passed to someone else then cannot land on the sender.
+      if (st.user_id) {
+        const caller = await me(req);
+        if (!caller) return Response.redirect(`https://runcal.link/account/#coros_code=${encodeURIComponent(code)}&coros_state=${encodeURIComponent(state)}`, 302);
+        if (caller !== st.user_id) return json({ error: 'this COROS link was started by another runner' }, 403);
+      }
       await db.from('coros_oauth_states').delete().eq('state', state);
       const app = await appClient(db);
       const res = await fetch(`${AUTH}/oauth2/token`, {
@@ -285,29 +296,33 @@ Deno.serve(async (req) => {
       if (!res.ok) return json({ error: `token exchange failed: ${res.status}` }, 400);
       const got: any = await res.json();
 
-      // Which COROS account this is. The id token carries the subject; without
-      // one, the access token itself is the identity we can key on.
-      const sub = subOf(got.id_token) ?? `token:${String(got.access_token).slice(-24)}`;
+      // Which COROS account this is: the id token's subject, or nothing.
+      const sub = subOf(got.id_token);
+      if (!sub) return json({ error: 'COROS did not say which account this is' }, 502);
+      // One COROS account, one RunCal account.
+      const { data: holder } = await db.from('coros_connections').select('user_id').eq('coros_user_id', sub).maybeSingle();
 
       let userId = st.user_id as string | null;
       if (st.mode === 'signin') {
-        const { data: known } = await db.from('coros_connections').select('user_id').eq('coros_user_id', sub).maybeSingle();
-        userId = known?.user_id ?? null;
+        userId = holder?.user_id ?? null;
         if (!userId) {
           // A runner with no Strava account still needs an account here. The
           // address is derived and never mailed: sign-in stays with COROS.
           const email = `coros-${sub.replace(/[^A-Za-z0-9]/g, '').slice(0, 40)}@users.runcal.link`;
-          const { data: made, error: madeErr } = await db.auth.admin.createUser({ email, email_confirm: true });
+          const { data: made } = await db.auth.admin.createUser({ email, email_confirm: true, app_metadata: { coros_sub: sub } });
           userId = made?.user?.id ?? null;
           if (!userId) {
+            // The address exists: only an account this function made for this
+            // COROS account may be handed over, never one that merely has the name.
             const { data: found } = await db.auth.admin.generateLink({ type: 'magiclink', email });
-            userId = found?.user?.id ?? null;
+            if (found?.user?.app_metadata?.coros_sub === sub) userId = found.user.id;
           }
-          if (!userId) return json({ error: `could not start an account: ${madeErr?.message ?? 'unknown'}` }, 500);
+          if (!userId) return json({ error: 'could not start an account' }, 500);
           await db.from('account_origin').upsert({ user_id: userId, origin: 'coros' }, { onConflict: 'user_id' });
         }
       }
       if (!userId) return json({ error: 'unknown state' }, 400);
+      if (holder && holder.user_id !== userId) return json({ error: 'that COROS account is linked to another RunCal account' }, 409);
 
       await db.from('coros_tokens').upsert({
         user_id: userId,
@@ -328,9 +343,11 @@ Deno.serve(async (req) => {
         const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email });
         const t = link?.properties?.hashed_token;
         if (!t) return json({ error: 'could not start the session' }, 500);
-        return Response.redirect(`https://runcal.link/account/?coros=signed&t=${t}`, 302);
+        // In the fragment, so the one-time token never reaches a server log; the
+        // page checks n against the browser that started before using t.
+        return Response.redirect(`https://runcal.link/runs/#coros=signed&t=${t}&n=${st.browser}`, 302);
       }
-      return Response.redirect('https://runcal.link/account/?coros=connected', 302);
+      return json({ connected: true, pulled: pulled.pulled ?? 0 });
     }
 
     if (action === 'delete_account') {
@@ -361,6 +378,9 @@ Deno.serve(async (req) => {
     if (action === 'sync') {
       const userId = await me(req);
       if (!userId) return json({ error: 'sign in first' }, 401);
+      // About forty COROS calls each, against the app's shared allowance.
+      const { data: c } = await db.from('coros_connections').select('last_synced_at').eq('user_id', userId).maybeSingle();
+      if (c?.last_synced_at && Date.now() - Date.parse(c.last_synced_at) < 10 * 60000) return json({ pulled: 0, skipped: 'synced a moment ago' });
       return json(await syncOne(userId));
     }
 
@@ -386,6 +406,6 @@ Deno.serve(async (req) => {
     return json({ error: 'unknown action' }, 400);
   } catch (err) {
     console.error('coros', action, String(err));
-    return json({ error: String(err).slice(0, 200) }, 500);
+    return json({ error: 'COROS could not finish that. Try again.' }, 500);
   }
 });

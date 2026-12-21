@@ -7,6 +7,10 @@ const ua = `(?i).*(${BLOCKED.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const SUPABASE = 'https://otsgsyrloyewwnbnnnzm.supabase.co';
 // The publishable key: it is already in every page of the site.
 const ANON = 'sb_publishable__vGt15hSXmIKOs54idVsIg_QIDmp8XD';
+// The parts of a content policy the static export can live with: its pages need
+// inline scripts, so script-src stays open; plugins, a moved <base> and forms
+// posting off-site are shut. Framing is the one thing the widget changes.
+const CSP = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors";
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json',
   trailingSlash: true,
@@ -40,10 +44,11 @@ const config = {
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), interest-cohort=()' },
         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: `${CSP} 'self'` },
       ],
     },
     // The widget is meant to be framed by other sites.
-    { source: '/widget/(.*)', headers: [{ key: 'X-Frame-Options', value: 'ALLOWALL' }, { key: 'Content-Security-Policy', value: 'frame-ancestors *' }] },
+    { source: '/widget/(.*)', headers: [{ key: 'X-Frame-Options', value: 'ALLOWALL' }, { key: 'Content-Security-Policy', value: `${CSP} *` }] },
     ...PRIVATE.map((p) => ({ source: `${p}(.*)`, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] })),
     { source: '/(.*).ics', headers: [{ key: 'Content-Type', value: 'text/calendar; charset=utf-8' }, { key: 'Cache-Control', value: 'public, max-age=3600' }] },
     // Preview images have no file extension, and are reached with a trailing slash.

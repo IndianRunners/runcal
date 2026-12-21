@@ -43,6 +43,12 @@ r = await ann.c.from('runs').select('id').eq('id', priv.id);
 ok(r.data.length === 0, 'another runner cannot see a private run');
 r = await ann.c.from('run_joins').insert({ run_id: priv.id });
 ok(!!r.error, 'nobody can join a private run');
+for (const bad of ['https://google.evil.io/maps/x', 'https://maps.google.com.evil.io/', 'https://www.google.com.evil.io/maps']) {
+  r = await host.c.from('runs').update({ map_url: bad }).eq('id', priv.id).select();
+  ok(!!r.error, `a map link off Google's own domain is refused (${bad})`);
+}
+r = await host.c.from('runs').update({ map_url: 'https://maps.app.goo.gl/abc' }).eq('id', priv.id).select();
+ok(!r.error, `a Google Maps share link still saves ${r.error?.message || ''}`);
 
 // Hosting an open run needs Strava connected and an Instagram name; a private run needs neither.
 r = await host.c.from('runs').insert({ title: 'Too soon', starts_at: inDays(2), city: 'Pune', meeting_point: 'Gate', visibility: 'open' });
@@ -99,10 +105,13 @@ ok(/full/.test(r.error?.message || ''), 'capacity is enforced');
 r = await anon.from('open_runs').select('joined').eq('id', open.id).single();
 ok(r.data.joined === 2, `the count is the real number of joins (${r.data.joined})`);
 
+r = await bob.c.rpc('run_people', { p_run: open.id });
+ok(r.data.map((p) => p.name).join() === 'Meera Rao,Runner', `a joiner is hidden until they tick Show me ${JSON.stringify(r.data)}`);
+await ann.c.from('profiles').update({ show_me: true }).eq('user_id', ann.id);
 r = await ann.c.rpc('run_people', { p_run: open.id });
 ok(JSON.stringify(r.data.map((p) => [p.name, p.is_host, p.instagram, p.strava_id !== null])) === JSON.stringify([
-  ['Meera Rao', true, 'meera.runs', true], ['Ann', false, null, false], ['Runner', false, null, false],
-]), `a joiner sees names, Instagram and Strava ${JSON.stringify(r.data)}`);
+  ['Meera Rao', true, 'meera.runs', true], ['Ann', false, null, false],
+]), `a joiner sees names, Instagram and Strava of those who show ${JSON.stringify(r.data)}`);
 await ann.c.from('profiles').update({ show_me: false }).eq('user_id', ann.id);
 r = await bob.c.rpc('run_people', { p_run: open.id });
 ok(r.data.length === 2 && !r.data.some((p) => p.name === 'Ann'), 'a runner who hides is left off the list');
@@ -276,7 +285,7 @@ r = await carl.c.from('run_joins').insert({ run_id: sk.id, role: 'boss' });
 ok(!!r.error, 'only runner or volunteer');
 r = await anon.from('open_runs').select('joined, volunteers').eq('id', sk.id).single();
 ok(r.data.joined === 4 && r.data.volunteers === 2, `counts are real: ${r.data.joined} joined, ${r.data.volunteers} helping`);
-r = await host.c.rpc('run_people', { p_run: sk.id });
+r = await host.c.rpc('run_roster', { p_run: sk.id });
 ok(r.data.filter((p) => p.role === 'volunteer').length === 2, 'the host sees who is helping');
 await ann.c.from('run_joins').delete().eq('run_id', sk.id).eq('user_id', ann.id);
 r = await anon.from('open_runs').select('joined, volunteers').eq('id', sk.id).single();
@@ -369,6 +378,9 @@ ok(r.data.length === 0, 'and the joins on them');
   await bob.c.from('profiles').upsert({ user_id: bob.id, display_name: 'Bob Das', city: 'Mumbai', instagram: 'bob_runs' });
   await bob.c.from('rsvps').insert({ user_id: bob.id, edition_id: ed.id, distance: null });
   let q = await ann.c.rpc('race_people', { p_edition: ed.id });
+  ok(!q.error && q.data.length === 1 && q.data[0].is_me, `others going are hidden until they tick Show me ${JSON.stringify(q.data)}`);
+  await bob.c.from('profiles').update({ show_me: true }).eq('user_id', bob.id);
+  q = await ann.c.rpc('race_people', { p_edition: ed.id });
   ok(!q.error && q.data.length === 2 && q.data[0].is_me && q.data[1].instagram === 'bob_runs', `a runner going sees who else is ${JSON.stringify(q.data)}`);
   q = await carl.c.rpc('race_people', { p_edition: ed.id });
   ok(!q.error && q.data.length === 0, 'someone not going sees nobody');

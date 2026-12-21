@@ -86,17 +86,22 @@ const appHop = () => isMobileDevice()
   && !window.matchMedia?.('(display-mode: standalone)').matches && !navigator.standalone
   && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
 
+// Kept in this browser: a sign-in (Strava, COROS or Garmin) only finishes where
+// it started. A fresh one is reused, so two sign-in buttons on a page agree.
+export function browserNonce() {
+  let nonce = null;
+  try { const v = JSON.parse(localStorage.getItem(NONCE_KEY) || 'null'); if (v?.n && Date.now() - v.at < 10 * 60000) nonce = v.n; } catch {}
+  if (!nonce) {
+    nonce = crypto.randomUUID();
+    try { localStorage.setItem(NONCE_KEY, JSON.stringify({ n: nonce, at: Date.now() })); } catch {}
+  }
+  return nonce;
+}
+
 export async function startStrava(action, params) {
   if (!FN) throw new Error('Strava is not switched on for this build.');
   if (action === 'signup') {
-    // Kept in this browser: the sign-up only finishes where it started. A
-    // fresh one is reused, so two sign-in buttons on a page agree.
-    let nonce = null;
-    try { const v = JSON.parse(localStorage.getItem(NONCE_KEY) || 'null'); if (v?.n && Date.now() - v.at < 10 * 60000) nonce = v.n; } catch {}
-    if (!nonce) {
-      nonce = crypto.randomUUID();
-      try { localStorage.setItem(NONCE_KEY, JSON.stringify({ n: nonce, at: Date.now() })); } catch {}
-    }
+    const nonce = browserNonce();
     let gear = null;
     try { gear = localStorage.getItem(GEAR_KEY) === '1' ? '1' : null; } catch {}
     const res = await fetch(stravaUrl('signup', { nonce, gear, mobile: appHop() ? '1' : '0' }));
@@ -148,7 +153,7 @@ const SWITCHES = [
   ['multisport', 'I train for triathlon or duathlon: name bricks and duathlon sessions, and show my build on race pages'],
 ];
 // Off until turned on: they rename a lot, or are only for some athletes.
-const OPT_IN = new Set(['smart_names', 'multisport', 'art']);
+const OPT_IN = new Set(['smart_names', 'multisport', 'art', 'aqi']);
 const GAP = new Set(['goal_line', 'moment_names', 'art', 'multisport']);
 const PLAN_WEEKS = [12, 16, 20, 24];
 const QUOTE_KINDS = [['any', 'Any'], ['grit', 'Grit'], ['calm', 'Calm']];
@@ -402,6 +407,8 @@ export function StravaReturn() {
   useEffect(() => {
     if (!supabase || !FN) return;
     const q = new URLSearchParams(window.location.search);
+    // Sign-in tokens come in the fragment, which never reaches a server log.
+    for (const [k, v] of new URLSearchParams(window.location.hash.slice(1))) q.set(k, v);
     const code = q.get('code');
     const state = q.get('state') || '';
     const done = q.get('strava');
@@ -436,9 +443,10 @@ export function StravaReturn() {
     }
     // A sign-up this browser did not start, or started too long ago: someone
     // else's link. Following it would sign this browser into their account.
+    const via = done === 'signed' ? 'Strava' : q.get('coros') === 'signed' ? 'COROS' : q.get('garmin') === 'signed' ? 'Garmin' : null;
     const foreign = (browser) => {
       if (browser && browser === ownNonce()) return false;
-      setNote('Strava came back to a different browser. Open RunCal here and sign in again.');
+      setNote(`${via || 'Strava'} came back to a different browser. Open RunCal here and sign in again.`);
       return true;
     };
     if (code && state.includes('.')) {
@@ -467,14 +475,14 @@ export function StravaReturn() {
       })();
       return;
     }
-    if (done === 'signed' && t) {
+    if (via && t) {
       if (foreign(n)) return;
       try { localStorage.removeItem(NONCE_KEY); } catch {}
       supabase.auth.verifyOtp({ token_hash: t, type: 'magiclink' }).then(({ error }) => {
-        if (error) { setNote('Strava said yes, but the sign-in did not start. Try Sign in again.'); return; }
+        if (error) { setNote(`${via} said yes, but the sign-in did not start. Try Sign in again.`); return; }
         // Back to the page the runner was on when they chose Strava.
         const back = takePage();
-        window.location.replace(back && back !== '/runs/' ? back : '/runs/?strava=connected');
+        window.location.replace(back && back !== '/runs/' ? back : via === 'Strava' ? '/runs/?strava=connected' : '/runs/');
       });
       return;
     }

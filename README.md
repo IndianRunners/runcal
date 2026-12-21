@@ -93,7 +93,8 @@ future writes and leaves whatever is already written alone. The account page als
 block looks like before you connect.
 
 **How it reaches Strava.** A Strava push subscription posts every new activity to a Deno edge
-function at `/strava/webhook`. The event is acknowledged inside two seconds and the write happens
+function at `/strava/webhook/<secret>`; Strava does not sign its events, so the address is the
+proof (`?action=subscribe&renew=1`, as an admin, replaces the subscription with a fresh secret). The event is acknowledged inside two seconds and the write happens
 after it. Every event is also written to `strava_webhook_log` with the owner, the activity, whether
 a connection was found, whether a race was found, and what the handler decided, so a write that did
 not happen can be explained instead of guessed at.

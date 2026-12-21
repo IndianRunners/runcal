@@ -10,10 +10,10 @@ import { useSession } from '@/components/account/Session';
 
 const FN = '/coros/';
 
-async function call(action) {
+async function call(action, extra = '') {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  const res = await fetch(`${FN}?action=${action}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+  const res = await fetch(`${FN}?action=${action}${extra}`, { headers: token ? { authorization: `Bearer ${token}` } : {} });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `request failed: ${res.status}`);
   return body;
@@ -43,6 +43,16 @@ export default function ConnectCoros() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  // COROS returns the runner through the function, which hands the code to
+  // this page so the connect finishes as the runner signed in here.
+  useEffect(() => {
+    const h = new URLSearchParams(window.location.hash.slice(1));
+    const code = h.get('coros_code'), state = h.get('coros_state');
+    if (!code || !state) return;
+    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    call('callback', `&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`)
+      .then(() => { say('COROS is connected.'); load(); }, (e) => say(String(e.message || e)));
+  }, [load, say]);
 
   if (!on || !can) return null;
 
