@@ -1187,3 +1187,29 @@ footer.foot { position: relative; }
 @media (prefers-reduced-motion: no-preference) { .cat .step-a { animation: step .36s step-end infinite; } .cat .step-b { animation: step .36s step-end -.18s infinite; } }
 @keyframes step { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @media (max-width: 720px) { body:has(.mobile-bar) .cat { display: none; } }
+
+/* Motion that answers: to a scroll, a tap, a pointer. The layout never moves for it. */
+.scope button { position: relative; }
+.scope button.on { border-bottom-color: transparent; }
+.scope button.on::after { content: ''; position: absolute; inset: auto 0 -2px; height: 2px; background: var(--accent); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .scope button.on::after { animation: grow-x .35s var(--ease); }
+  /* The headline's colour arrives in one sweep. */
+  h1 em { background-size: 220% 100%; animation: sweep 1.4s var(--ease) both .2s; }
+  .tabbar a.on > svg { animation: pop .4s var(--ease); }
+  details[open] > :not(summary) { animation: fade .3s ease-out; }
+  @supports (animation-timeline: view()) {
+    /* How far down the page, along the header's edge. */
+    .top::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--glow)); transform-origin: left; animation: grow-x linear both; animation-timeline: scroll(root); }
+    /* Cards come in as they are reached. Not one that holds a fixed bar: moving it would carry the bar along. */
+    .page .card:not(:has(.mobile-bar)) { animation: rise linear both; animation-delay: 0s; animation-timeline: view(); animation-range: entry 0% entry 120px; }
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .row-main, .row-date .d { transition: transform .2s var(--ease), color .2s; }
+  .row:hover .row-main { transform: translateX(3px); }
+  .row:hover .row-date .d { color: var(--accent); }
+  .row .btn.icon:hover > svg { animation: swing .6s ease-in-out; transform-origin: 50% 10%; }
+}
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes swing { 20% { transform: rotate(16deg); } 45% { transform: rotate(-13deg); } 70% { transform: rotate(7deg); } 100% { transform: none; } }
