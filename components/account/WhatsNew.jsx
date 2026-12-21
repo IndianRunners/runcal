@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 // What shipped lately: one quiet line on every runner's dashboard until they close it.
 // Change NOW when the links change, and the line shows again once.
 const SEEN_KEY = 'runcal:new-seen';
-const NOW = '2026-12';
+const NOW = '2026-12-routes';
 
 // The name switch sits in the Strava card's line list: open it if it is on the page.
 function toNames(e) {
@@ -24,7 +24,7 @@ export default function WhatsNew() {
   return (
     <p className="whats-new">
       <b>New</b>
-      <span><a href="#strava" onClick={toNames}>Run names</a> · <Link href="/runs/#buddies">Run buddies</Link> · <Link href="/stravawrap2026/">Wrap video</Link></span>
+      <span><a href="#strava" onClick={toNames}>Run names</a> · <Link href="/routes/">Your routes, drawn</Link> · <Link href="/stravawrap2026/">Wrap video</Link></span>
       <button type="button" aria-label="Close" onClick={close}>×</button>
     </p>
   );

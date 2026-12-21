@@ -1,0 +1,16 @@
+[
+  {"name":"Srinagar","lat":34.086,"lon":74.806,"km":0},
+  {"name":"Jammu","lat":32.735,"lon":74.862,"km":150},
+  {"name":"Ludhiana","lat":30.912,"lon":75.854,"km":374},
+  {"name":"New Delhi","lat":28.621,"lon":77.215,"km":660},
+  {"name":"Agra","lat":27.183,"lon":78.017,"km":839},
+  {"name":"Gwalior","lat":26.23,"lon":78.173,"km":946},
+  {"name":"Jhansi","lat":25.459,"lon":78.58,"km":1041},
+  {"name":"Nagpur","lat":21.146,"lon":79.085,"km":1523},
+  {"name":"Hyderabad","lat":17.384,"lon":78.456,"km":1946},
+  {"name":"Kurnool","lat":15.829,"lon":78.036,"km":2125},
+  {"name":"Bengaluru","lat":12.972,"lon":77.594,"km":2446},
+  {"name":"Salem","lat":11.654,"lon":78.155,"km":2605},
+  {"name":"Madurai","lat":9.919,"lon":78.12,"km":2798},
+  {"name":"Kanyakumari","lat":8.09,"lon":77.538,"km":3011}
+]

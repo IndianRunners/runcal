@@ -4,6 +4,8 @@
 // The distance stats cover the calendar month, so the words "this month" on the
 // line are true.
 
+import JOURNEY from './journey.json' with { type: 'json' };
+
 const DAY_MS = 86400000;
 
 // The first moment of the calendar month, in his days rather than UTC's: the
@@ -153,6 +155,16 @@ export function milestoneStat(beforeM: number, afterM: number, year: number, doi
   const hit = marks.filter((m) => b < m && a >= m).pop();
   return hit ? `${hit.toLocaleString('en-IN')} km of ${doing} in ${year}` : null;
 }
+
+// The city this run carried the year past, on the way down the country (data/journey.json;
+// city to city in straight lines): "Srinagar to Agra run in 2026 · 839 km, on the way to Kanyakumari".
+export function journeyStat(beforeM: number, afterM: number, year: number): string | null {
+  const hit = JOURNEY.filter((c) => beforeM / 1000 < c.km && afterM / 1000 >= c.km).pop(), end = JOURNEY[JOURNEY.length - 1];
+  return hit ? `${JOURNEY[0].name} to ${hit.name} run in ${year} · ${hit.km.toLocaleString('en-IN')} km${hit === end ? '' : `, on the way to ${end.name}`}` : null;
+}
+// A run's marks for the year: the round total, the city, or both on the rare run that crosses both.
+export const yearMarks = (beforeM: number, afterM: number, year: number): string | null =>
+  [milestoneStat(beforeM, afterM, year), journeyStat(beforeM, afterM, year)].filter(Boolean).join(' · ') || null;
 
 // Everest (8,849 m) climbed again this year, on the ride that crosses it: "Everest × 2 climbed in 2026 · 17,804 m".
 export function everestStat(beforeM: number, afterM: number, year: number): string | null {

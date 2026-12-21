@@ -4,14 +4,14 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   authorizeUrl, exchangeCode, refreshTokens, pullActivities, kindOf, SPORTS, rideBlock, walkBlock, toRow,
-  canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, sunriseLine, atHour, type Weather,
+  canReadActivities, MIN_SYNC_GAP_MS, API_BASE, gearOf, weatherLine, skyLine, atHour, type Weather,
   roadBlock, withRoadBlock, pickQuote, hasOurBlock, isOn, type Prefs, signStateWith, checkStateWith,
   quoteKind, quotesFor, pbLine, limiter,
 } from './strava.ts';
 // Calls a runner sets off by hand, against the app's shared Strava allowance.
 const gearOver = limiter(2, 10 * 60_000);
 const tagOver = limiter(6, 60_000);
-import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat, milestoneStat, everestStat, startOfYear } from './stats.ts';
+import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat, milestoneStat, yearMarks, everestStat, startOfYear } from './stats.ts';
 import { squaresOf, cityAt, exploreStat, routeArt, paceBars, decodePolyline } from './art.ts';
 import CITIES from './cities.json' with { type: 'json' };
 import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
@@ -347,12 +347,12 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
       // Counted up to this run, so a run synced the next morning still counts in its own week.
       goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
       weather: isOn(prefs, 'weather') ? weatherLine(wx) : null,
-      sunrise: isOn(prefs, 'sunrise') ? sunriseLine(act) : null,
+      sky: isOn(prefs, 'sunrise') ? skyLine(act) : null,
       distance: distanceStat(distances),
       week: weekKmStat(rows, at),
       pb: isOn(prefs, 'pb') ? pbLine(act.best_efforts) : null,
       // Only with his whole history in, or the year's total would be short.
-      milestone: conn.history_complete && isOn(prefs, 'milestone') ? milestoneStat(yearM - Number(act.distance || 0), yearM, new Date(at + 330 * 60000).getUTCFullYear()) : null,
+      milestone: conn.history_complete && isOn(prefs, 'milestone') ? yearMarks(yearM - Number(act.distance || 0), yearM, new Date(at + 330 * 60000).getUTCFullYear()) : null,
       streak: streakStat(dates, at),
     }, quote);
     // One PUT carries whatever this event is allowed to change: the block, and
@@ -456,7 +456,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     if (call === 'lock') await db.from('strava_activities').update({ title_locked: true }).eq('user_id', userId).eq('strava_activity_id', act.id);
     const titled = wanted !== null && wanted !== smart && (call === 'write' || name === wanted);
     quote = await quoteFor(moment);
-    block = rideBlock({ milestone, explore, art, moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null, sunrise: isOn(prefs, 'sunrise') ? sunriseLine(act) : null }, quote);
+    block = rideBlock({ milestone, explore, art, moment: titled ? null : moment, month: rideMonthStat(month), streak: rideStreakStat(dates, at), goal: goalLine, weather: isOn(prefs, 'weather') ? weatherLine(wx) : null, sky: isOn(prefs, 'sunrise') ? skyLine(act) : null }, quote);
   } else {
     // A walk has no moments; a swim can earn a first (1.5K, 1.9K, 3.8K).
     const moment = kind === 'swim' ? first : null;
@@ -468,7 +468,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
     const monthM = month.map((a) => Number(a.distance_m || 0));
     const week = kind === 'swim' ? walkWeekStat(dates, monthM, at, 'swim', 'swum') : walkWeekStat(dates, monthM, at);
     quote = await quoteFor(moment);
-    block = walkBlock({ milestone, explore, art, week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null, sunrise: isOn(prefs, 'sunrise') ? sunriseLine(act) : null }, kind === 'swim' ? 'swim' : 'walk', quote);
+    block = walkBlock({ milestone, explore, art, week, streak: walkStreakStat(dates, at), goal: goalLine, moment: titled ? null : moment, weather: isOn(prefs, 'weather') && kind === 'walk' ? weatherLine(wx) : null, sky: isOn(prefs, 'sunrise') ? skyLine(act) : null }, kind === 'swim' ? 'swim' : 'walk', quote);
   }
 
   const before = String(act.description ?? '');

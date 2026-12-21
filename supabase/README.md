@@ -61,6 +61,8 @@ or change. Everything is in `migrations/`, applied in order.
 - **Accounts come only from the sign-in functions.** Strava, Garmin and COROS make them through
   the admin API, so public sign-up is off: `enable_signup` in `config.jsonc`, and "Allow new users
   to sign up" under Authentication > Sign In / Providers on the hosted project (set by hand there).
+  The `provider_accounts_only` trigger on `auth.users` refuses any other account whatever that
+  switch says, one added from the dashboard included.
 - **Secrets live in Vault.** The Resend key is `vault.create_secret('<key>', 'resend_api_key')`.
   Settings that are not secret are in `private.settings`.
 

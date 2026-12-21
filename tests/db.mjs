@@ -22,7 +22,7 @@ const ok = (cond, msg) => {
 
 async function user(tag) {
   const email = `${tag}-${Date.now()}@example.test`;
-  const { data, error } = await admin.auth.admin.createUser({ email, password: 'test-password-1', email_confirm: true });
+  const { data, error } = await admin.auth.admin.createUser({ email, password: 'test-password-1', email_confirm: true, app_metadata: { strava_athlete_id: 1 } });
   if (error) throw error;
   const c = createClient(URL, ANON, opts);
   await c.auth.signInWithPassword({ email, password: 'test-password-1' });
@@ -34,8 +34,11 @@ async function user(tag) {
 {
   const r = await createClient(URL, ANON, opts).auth.signUp({ email: `stranger-${Date.now()}@example.test`, password: 'test-password-1' });
   ok(!!r.error && !r.data?.user, `nobody signs up with an email and password (${r.error?.message})`);
+  // The database refuses too, whatever the dashboard's sign-up switch says.
+  const unmarked = await admin.auth.admin.createUser({ email: `unmarked-${Date.now()}@example.test`, password: 'test-password-1', email_confirm: true });
+  ok(!!unmarked.error && !unmarked.data?.user, 'an account no sign-in function marked is refused by the database');
   const email = `link-${Date.now()}@example.test`;
-  await admin.auth.admin.createUser({ email, email_confirm: true });
+  await admin.auth.admin.createUser({ email, email_confirm: true, app_metadata: { strava_athlete_id: 1 } });
   const { data: link } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
   const v = await createClient(URL, ANON, opts).auth.verifyOtp({ token_hash: link?.properties?.hashed_token, type: 'magiclink' });
   ok(!v.error && !!v.data?.session, `the one-time link the sign-in functions hand out still signs a runner in ${v.error?.message || ''}`);
