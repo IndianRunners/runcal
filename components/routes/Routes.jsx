@@ -6,6 +6,7 @@ import { useSession } from '@/components/account/Session';
 import { SignInForm } from '@/components/account/SignIn';
 import { decodePolyline } from '@/components/runs/RoadToRace';
 import Icon from '@/components/ui/Icon';
+import Dog from '@/components/routes/Dog';
 import { RUN_TYPES } from '@/lib/plan';
 import { startOfIST, medDate, istDay } from '@/lib/dates';
 import { shareCard } from '@/lib/card';
@@ -167,6 +168,7 @@ export default function Routes({ races }) {
   if (!acts.length) return <section className="card card-pad"><p>Nothing to draw yet. This page fills in once your account is connected and your first activity has come in.</p><p style={{ marginTop: 10 }}><Link className="btn" href="/account/">Open your account</Link></p></section>;
   return (
     <>
+      <Dog acts={acts} />
       <Journey acts={acts} races={races} />
       <Wall acts={acts} />
     </>

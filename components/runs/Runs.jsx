@@ -8,6 +8,7 @@ import { nextAt, km, timeOf, dayKey, dayLabel, weekday, longWhen, duration, runI
 import { todayIST } from '@/lib/dates';
 import { useMode } from '@/lib/mode';
 import { useSession } from '@/components/account/Session';
+import { byClub } from '@/lib/clubs';
 import { SignInForm, Sheet } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
 import Icon from '@/components/ui/Icon';
@@ -155,6 +156,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
   const { say, city: myCity, profile } = useSession();
   const { field, isBot } = useHoneypot();
   const start = run ? Date.parse(run.starts_at) : Date.now() + 864e5;
+  const club = preset?.club;
   const shake = (slug) => {
     const race = races.find((x) => x.slug === slug);
     if (!race) return null;
@@ -163,7 +165,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
       time: '06:30', distance_km: 5, duration_min: 45, open: true, repeats_weekly: false, city: race.city };
   };
   // What a new form starts as, and the same form as the runner left it.
-  const draftKey = run ? null : `${ride ? 'ride' : 'run'}:${preset?.race || ''}:${preset?.city || ''}:${preset?.open ? 'open' : 'own'}`;
+  const draftKey = run ? null : `${ride ? 'ride' : 'run'}:${preset?.race || ''}:${preset?.city || ''}:${preset?.open ? 'open' : 'own'}:${club?.slug || ''}`;
   const fresh = () => ({
     kind: run?.kind || (ride ? 'ride' : 'run'), race_slug: run?.race_slug || '',
     title: run?.title || '', date: dayKey(start),
@@ -171,7 +173,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
     duration_min: run?.duration_min || 60, repeats_weekly: run?.repeats_weekly || false,
     distance_km: run?.distance_km ?? '',
     open: run ? run.visibility === 'open' : !!preset?.open, city: run?.city || preset?.city || (RUN_CITIES.includes(myCity) ? myCity : ''), meeting_point: run?.meeting_point || '',
-    map_url: run?.map_url || '', capacity: run?.capacity ?? '', notes: run?.notes || '', hosted_by: run?.hosted_by || '',
+    map_url: run?.map_url || '', capacity: run?.capacity ?? '', notes: run?.notes || (!run && club?.notes) || '', hosted_by: run?.hosted_by || (!run && club?.name) || '',
     ...(!run && preset?.race ? shake(preset.race) : {}),
   });
   const boot = useRef(null);
@@ -269,7 +271,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
       {!run && (
         <div className="picks" role="group" aria-label="Kind of run">
           {!ride && <button type="button" className={isShake ? 'on' : ''} onClick={() => (races.length ? setF({ ...f, ...shake(f.race_slug || races[0].slug) }) : setErr('Shakeouts open in the two weeks before a big race. None is that close yet.'))}>Shakeout</button>}
-          {(ride ? RIDES : TEMPLATES).map(([name, t]) => (
+          {(club?.rides ? club.rides.map((x) => [x, {}]) : ride ? RIDES : TEMPLATES).map(([name, t]) => (
             <button type="button" key={name} className={!isShake && f.title === name ? 'on' : ''}
               onClick={() => { const { line, ...rest } = t; setF({ ...f, ...rest, notes: !f.notes || TEMPLATES.some(([, x]) => x.line === f.notes) ? line || '' : f.notes, kind: ride ? 'ride' : 'run', race_slug: '', title: name, city: isShake ? '' : f.city }); }}>{name}</button>
           ))}
@@ -336,7 +338,7 @@ export function RunForm({ run, races = [], preset, onDone, ride = false }) {
       <div className="field"><span>Details <small>optional</small></span>
         <textarea maxLength={500} aria-label="Details" value={f.notes} onChange={set('notes')} placeholder="Anything runners should know: pace, route, parking. Or tap below." />
         <div className="picks">
-          {(f.kind === 'ride' ? RIDE_LINES : f.kind === 'birthday' ? BDAY_LINES : LINES).map((l) => <button type="button" key={l} className={f.notes.includes(l) ? 'on' : ''} onClick={() => addLine(l)}>{l}</button>)}
+          {(club?.lines || (f.kind === 'ride' ? RIDE_LINES : f.kind === 'birthday' ? BDAY_LINES : LINES)).map((l) => <button type="button" key={l} className={f.notes.includes(l) ? 'on' : ''} onClick={() => addLine(l)}>{l}</button>)}
         </div>
       </div>
 
@@ -536,7 +538,8 @@ function CalendarLink() {
 }
 
 // races: upcoming dated races { slug, name, city, date }. fixedCity pins the list to one city.
-export default function Runs({ races = [], fixedCity = '' }) {
+// club: an entry of data/clubs.json; only what is hosted for it, and new ones start as its own.
+export default function Runs({ races = [], fixedCity = '', club = null }) {
   const { user, ready, enabled, city: myCity } = useSession();
   const [tab, setTab] = useState('open');
   const [open, setOpen] = useState(null);
@@ -545,7 +548,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
   const [city, setCity] = useState(fixedCity);
   const [when, setWhen] = useState('all');
   const [mode, setMode] = useMode();
-  const ride = mode === 'ride';
+  const ride = club ? club.kind === 'ride' : mode === 'ride';
   useEffect(() => { setWhen('all'); }, [ride]);
   const [sel, setSel] = useState(null);
   const [form, setForm] = useState(null); // null, a preset for a new run, or a run to edit
@@ -600,9 +603,9 @@ export default function Runs({ races = [], fixedCity = '' }) {
   // Saturday or Sunday in India, whatever the visitor's own time zone.
   const weekend = (t) => [0, 6].includes(new Date(t + 198e5).getUTCDay());
   // Ride mode lists rides and nothing else; run mode never shows a ride.
-  const openRows = useMemo(() => (open || []).filter((r) => (r.kind === 'ride') === ride).filter((r) => (when === 'shakeout' && !fixedCity
+  const openRows = useMemo(() => (open || []).filter((r) => (club ? byClub(r, club) : (r.kind === 'ride') === ride)).filter((r) => (when === 'shakeout' && !fixedCity
     ? r.kind === 'shakeout' // runners travel for races: show shakeouts everywhere
-    : (!city || r.city === city) && (when === 'all' || (when === 'shakeout' || when === 'birthday' ? r.kind === when : weekend(r.at) === (when === 'weekend'))))), [open, city, when, fixedCity, ride]);
+    : (!city || r.city === city) && (when === 'all' || (when === 'shakeout' || when === 'birthday' ? r.kind === when : weekend(r.at) === (when === 'weekend'))))), [open, city, when, fixedCity, ride, club]);
   const known = sel ? [...mine, ...(open || [])].find((r) => r.id === sel) : null;
   const add = (preset = { open: tab === 'open' }) => {
     if (user) return setForm(preset);
@@ -631,7 +634,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
 
   return (
     <>
-      {!ride && shakeRaces.length > 0 && (
+      {!ride && !club && shakeRaces.length > 0 && (
         <section className="shake-strip" aria-label="Shakeout runs">
           <b>Race week</b>
           <p>Host a shakeout run for {shakeRaces.length === 1 ? shakeRaces[0].name : 'a race coming up'}. Pick a spot; the rest is filled in.</p>
@@ -648,7 +651,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
           </div>
           {tab === 'open' && (
             <div className="seg" role="group" aria-label="Days">
-              {[['all', 'Any day'], ['weekday', 'Weekdays'], ['weekend', 'Weekend'], ...(ride ? [] : [['shakeout', 'Shakeouts'], ['birthday', 'Birthdays']])].map(([k, label]) => (
+              {[['all', 'Any day'], ['weekday', 'Weekdays'], ['weekend', 'Weekend'], ...(ride || club ? [] : [['shakeout', 'Shakeouts'], ['birthday', 'Birthdays']])].map(([k, label]) => (
                 <button key={k} className={when === k ? 'on' : ''} aria-pressed={when === k} onClick={() => setWhen(k)}>{label}</button>
               ))}
             </div>
@@ -667,7 +670,7 @@ export default function Runs({ races = [], fixedCity = '' }) {
           )}
           {tab === 'open' && !(failed && open === null) && (open === null
             ? <div className="empty-state loading"><p>Loading runs…</p></div>
-            : <RunList rows={openRows} onOpen={show} empty={<><p>{when === 'shakeout' ? 'No shakeout runs yet' : when === 'birthday' ? 'No birthday runs yet' : `No open ${ride ? 'rides' : 'runs'} ${none}`}{city && (when !== 'shakeout' || fixedCity) ? ` in ${city}` : ''}.</p><button className="btn small" onClick={() => add({ open: true })}>Host the first one</button></>} />)}
+            : <RunList rows={openRows} onOpen={show} empty={<><p>{when === 'shakeout' ? 'No shakeout runs yet' : when === 'birthday' ? 'No birthday runs yet' : `No open ${ride ? 'rides' : 'runs'} ${none}`}{club ? ` for ${club.name}` : city && (when !== 'shakeout' || fixedCity) ? ` in ${city}` : ''}.</p><button className="btn small" onClick={() => add({ open: true })}>Host the first one</button></>} />)}
           {tab === 'mine' && (!user
             ? <div className="pad signin-inline"><SignInForm intro="Sign in to plan runs and link them to your calendar." /></div>
             : <RunList rows={mine} onOpen={show} empty={<><p>Nothing planned.</p><button className="btn small" onClick={() => add({ open: false })}>Add a run</button></>} />)}
@@ -675,18 +678,18 @@ export default function Runs({ races = [], fixedCity = '' }) {
       </div>
       {tab === 'mine' && user && <CalendarLink />}
       {/* The one door to rides. Everything else on the site is about running. */}
-      <p className="mode-link">
+      {!club && <p className="mode-link">
         <button type="button" onClick={() => setMode(ride ? 'run' : 'ride')} aria-pressed={ride}>
           {ride ? 'Back to runs' : 'On a bike? Ride mode'}
         </button>
-      </p>
+      </p>}
 
       <Sheet open={!!sel} onClose={() => show(null)} title={known?.title || (ride ? 'Ride' : 'Run')}>
         {sel && <RunDetail key={sel} id={sel} known={known} raceNames={raceNames} onClose={() => show(null)} onChanged={load}
           onEdit={(r) => { show(null); setForm(r); }} />}
       </Sheet>
       <Sheet open={!!form} onClose={() => setForm(null)} title={form?.id ? (form.kind === 'ride' ? 'Edit ride' : 'Edit run') : form?.race ? 'Host a shakeout run' : ride ? 'New ride' : 'New run'}>
-        {form && <RunForm ride={form.id ? form.kind === 'ride' : ride} run={form.id ? form : null} races={shakeRaces} preset={form.id ? null : { ...form, race: shakeRaces.some((x) => x.slug === form.race) ? form.race : null, city: fixedCity }}
+        {form && <RunForm ride={form.id ? form.kind === 'ride' : ride} run={form.id ? form : null} races={shakeRaces} preset={form.id ? null : { ...form, race: shakeRaces.some((x) => x.slug === form.race) ? form.race : null, city: fixedCity, club }}
           onDone={(saved) => { const fresh = !form.id; setForm(null); if (saved) { setTab('mine'); load(); if (fresh && saved.visibility === 'open') setInvite(saved); } }} />}
       </Sheet>
       <Sheet open={!!invite} onClose={() => setInvite(null)} title={invite?.kind === 'ride' ? 'Your ride is live' : 'Your run is live'}>

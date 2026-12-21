@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { dogOf } from '../lib/dog.js';
 import { whereAt, wallOf, paintWall, WALL } from '../lib/routes.js';
 
 const STOPS = JSON.parse(readFileSync(new URL('../data/journey.json', import.meta.url)));
@@ -32,4 +33,15 @@ const said = [];
 const ctx = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 10 }) : k === 'fillText' ? (t) => said.push(t) : k === 'lineWidth' ? 4 : () => {}), set: () => true });
 for (const k of [0, 0.5, 1]) { paintWall(ctx, wall, k); }
 assert.deepEqual(said.filter((t) => /^\d+$/.test(t)), ['0', '1', '2']);
+// The dog: runs and walks only, by India days, never from the future.
+const now = Date.parse('2026-12-21T06:00:00Z'), act = (at, km, type = 'Run') => ({ sport_type: type, started_at: at, distance_m: km * 1000 });
+const mood = (...a) => dogOf(a, now).mood;
+assert.equal(mood(), 'asleep');
+assert.equal(mood(act('2026-12-20T18:31:00Z', 5)), 'running'); // 00:01 today in India
+assert.equal(mood(act('2026-12-20T18:29:00Z', 5)), 'ready');
+assert.equal(mood(act('2026-12-18T01:00:00Z', 5, 'Walk')), 'waiting');
+assert.equal(mood(act('2026-12-14T01:00:00Z', 5)), 'asleep');
+assert.equal(mood(act('2026-12-21T01:00:00Z', 40, 'Ride')), 'asleep');
+const d = dogOf([act('2026-12-20T01:00:00Z', 500), act('2025-12-30T01:00:00Z', 900)], now);
+assert.deepEqual([d.km, d.collar[1], d.next[1]], [500, 'green', 'gold']);
 console.log('pass  routes: where a distance gets you, and every route in its own cell');

@@ -1,0 +1,21 @@
+[
+  {
+    "slug": "punerunners",
+    "name": "PuneRunners",
+    "kind": "run",
+    "city": "Pune",
+    "about": "Pune’s run club for people who show up, from a first 3K to the full marathon. Members plan their own runs: find one here, or post yours.",
+    "join": "https://punerunners.com/join/"
+  },
+  {
+    "slug": "morning-pedal",
+    "name": "Morning Pedal",
+    "kind": "ride",
+    "city": "Pune",
+    "about": "PuneRunners’ ride club: group rides for every pace, gearless cycles included. No one rides alone. Helmet on, ears open.",
+    "join": "https://punerunners.com/morningpedal/",
+    "rides": ["Sunrise ride", "Sundown ride", "Night Owl ride", "Lunch Loop"],
+    "notes": "No-drop: the sweep rides last. No helmet, no ride. No earphones on the road.",
+    "lines": ["Easy group: up to 20 km/h", "Steady group: 21 to 25 km/h", "Brisk group: 26 km/h and up", "Regroup at every turn", "Front and rear lights"]
+  }
+]

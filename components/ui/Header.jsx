@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/components/account/Session';
+import Cat from '@/components/ui/Cat';
 import { SignInForm, Sheet } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 import { openSearch } from '@/components/ui/Palette';
@@ -20,6 +21,7 @@ export function TabBar() {
   const on = (href) => (href === '/' ? path === '/' || path.startsWith('/race/') || path.startsWith('/city/') || path.startsWith('/distance/') : path.startsWith(href));
   return (
     <nav className="tabbar" aria-label="Sections">
+      <Cat />
       {NAV.map(([href, label, icon]) => (
         <Link key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}><Icon name={icon} size={22} />{label}</Link>
       ))}
