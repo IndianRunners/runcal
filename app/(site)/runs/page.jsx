@@ -4,6 +4,7 @@ import Buddies from '@/components/runs/Buddies';
 import { StravaReturn } from '@/components/runs/Strava';
 import { upcoming, slugify } from '@/lib/catalog';
 import { RUN_CITIES } from '@/lib/runs';
+import CLUBS from '@/data/clubs.json';
 
 export const metadata = {
   title: 'Group runs and shakeout runs in India: join one or host your own',
@@ -26,6 +27,8 @@ export default function RunsPage() {
       <nav className="browse" aria-label="Runs by city">
         <h2>Runs by city</h2>
         <p>{RUN_CITIES.map((c) => <Link key={c} href={`/runs/${slugify(c)}/`}>{c}</Link>)}<Link href="/shakeout-runs/">Shakeout runs</Link></p>
+        <h2 style={{ marginTop: 14 }}>Clubs</h2>
+        <p>{CLUBS.map((c) => <Link key={c.slug} href={`/clubs/${c.slug}/`}>{c.name}</Link>)}</p>
       </nav>
     </main>
   );

@@ -1,4 +1,5 @@
 import { races, cities, distances, months, slugify, SITE, BUILT_AT } from '@/lib/catalog';
+import CLUBS from '@/data/clubs.json';
 import { RUN_CITIES } from '@/lib/runs';
 
 export const dynamic = 'force-static';
@@ -13,6 +14,7 @@ export default function sitemap() {
     { url: `${SITE}/stravawrap2026/`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE}/about/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE}/shakeout-runs/`, lastModified, changeFrequency: 'weekly', priority: 0.7 },
+    ...CLUBS.map((c) => ({ url: `${SITE}/clubs/${c.slug}/`, lastModified, changeFrequency: 'daily', priority: 0.7 })),
     ...RUN_CITIES.map((c) => ({ url: `${SITE}/runs/${slugify(c)}/`, lastModified, changeFrequency: 'daily', priority: 0.7 })),
     { url: `${SITE}/privacy/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${SITE}/terms/`, lastModified, changeFrequency: 'yearly', priority: 0.2 },

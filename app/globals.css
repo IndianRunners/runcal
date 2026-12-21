@@ -1195,7 +1195,7 @@ footer.foot { position: relative; }
 @media screen and (prefers-reduced-motion: no-preference) {
   .scope button.on::after { animation: grow-x .35s var(--ease); }
   /* The headline's colour arrives in one sweep. */
-  h1 em { background-size: 220% 100%; animation: sweep 1.4s var(--ease) both .2s; }
+  h1 em { animation: sweep 1.4s var(--ease) both .2s; }
   .tabbar a.on > svg { animation: pop .4s var(--ease); }
   details[open] > :not(summary) { animation: fade .3s ease-out; }
   @supports (animation-timeline: view()) {
@@ -1211,5 +1211,5 @@ footer.foot { position: relative; }
   .row:hover .row-date .d { color: var(--accent); }
   .row .btn.icon:hover > svg { animation: swing .6s ease-in-out; transform-origin: 50% 10%; }
 }
-@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes sweep { from { background-size: 400% 100%; } to { background-size: 100% 100%; } }
 @keyframes swing { 20% { transform: rotate(16deg); } 45% { transform: rotate(-13deg); } 70% { transform: rotate(7deg); } 100% { transform: none; } }

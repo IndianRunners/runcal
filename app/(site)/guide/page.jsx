@@ -27,6 +27,7 @@ const GROUPS = [
     ['plus', 'Host a run', 'Pick a day, a time and a meeting point. Send the invite on WhatsApp.', 'Tap Host a run.', ['/runs/?new=1', 'Host a run']],
     ['badge', 'Birthday runs', 'Run your age in kilometres with friends.', 'Host a run, then pick Birthday run.'],
     ['cal', 'Birthday goal', 'Run your age, run the date, move every day of your birthday month, or your age in km across it. Your dashboard counts down from two weeks before.', 'Account, under Birthday.'],
+    ['users', 'Club pages', 'What PuneRunners and Morning Pedal have coming up, runs and rides, in one place.', 'Open the club’s page, join one, or host one in its name.', ['/clubs/punerunners/', 'See PuneRunners']],
     ['route', 'Shakeout runs', 'A short, easy group run in the two weeks before a big race.', 'On a race page, tap Host one or join one.', ['/shakeout-runs/', 'About shakeouts']],
     ['chat', 'Volunteer', 'Help with water, photos, pacing or sweeping.', 'Open a run and tap Volunteer to help.'],
     ['repeat', 'Runs in your calendar', 'One private link keeps every run you host or join in your phone’s calendar.', 'Runs, then My runs, then Your calendar.'],
