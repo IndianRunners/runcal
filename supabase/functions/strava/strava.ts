@@ -104,7 +104,7 @@ export async function pullActivities(accessToken: string, perPage = 30, beforeMs
 export const CREDIT = '↳ RunCal.link';
 // Any block of ours: this credit, the shorter one before it, or the oldest wording.
 export const hasOurBlock = (text: string) => text.includes('↳ RunCal.link') || text.includes('Powered by RunCal.link');
-const MARK = { pb: '🥇', milestone: '◆', explore: '🧭', run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️' } as const;
+const MARK = { pb: '🥇', milestone: '◆', explore: '🧭', run: '🏃', ride: '🚴', walk: '🚶', swim: '🏊', moment: '🏅', countdown: '🗓️', streak: '🔥', quote: '💬', goal: '🎯', weather: '🌡️', sunrise: '🌅' } as const;
 const quoteLine = (q: Quote | null) => q?.t && q?.a ? `${MARK.quote} “${q.t.replace(/^["“”]+|["“”]+$/g, '')}” — ${q.a}` : null;
 // Strava caps a description; ours is trimmed long before his text is touched.
 export const MAX_DESCRIPTION = 5000;
@@ -143,6 +143,7 @@ export type RoadBlockInput = {
   countdown?: boolean;    // false keeps the days out on a day that is not a milestone
   goal?: string | null;   // "112 of 150 km this month", when he has set one
   weather?: string | null; // "29°C · humid 78% · AQI 142"
+  sunrise?: string | null; // "Done 12 min before sunrise"
 };
 // The milestone and the squares explored, under the moment, for every kind.
 type Extra = { milestone?: string | null; explore?: string | null; art?: string | null };
@@ -163,7 +164,40 @@ export function atHour(times: string[] | undefined, values: Array<number | null>
   const v = i >= 0 ? values?.[i] : null;
   return v == null || !Number.isFinite(Number(v)) ? null : Number(v);
 }
-const weatherLines = (w?: string | null) => w ? [`${MARK.weather} ${w}`] : [];
+const weatherLines = (x: { weather?: string | null; sunrise?: string | null }) =>
+  [x.weather ? `${MARK.weather} ${x.weather}` : null, x.sunrise ? `${MARK.sunrise} ${x.sunrise}` : null].filter((l): l is string => !!l);
+
+// Sunrise on the local day of t, from the sunrise equation (NOAA's short form,
+// good to a minute or two in India). Null where the sun does not rise that day.
+export function sunriseAt(lat: number, lon: number, t: number): number | null {
+  const rad = Math.PI / 180;
+  const n = Math.round(t / 86400000 + 2440587.5 + lon / 360 - 2451545); // the day by the sun at that longitude
+  const j = n - lon / 360;
+  const m = (357.5291 + 0.98560028 * j) % 360;
+  const c = 1.9148 * Math.sin(m * rad) + 0.02 * Math.sin(2 * m * rad) + 0.0003 * Math.sin(3 * m * rad);
+  const l = (m + c + 180 + 102.9372) % 360;
+  const transit = 2451545 + j + 0.0053 * Math.sin(m * rad) - 0.0069 * Math.sin(2 * l * rad);
+  const dec = Math.asin(Math.sin(l * rad) * Math.sin(23.4397 * rad));
+  const cosH = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec));
+  if (!(Math.abs(cosH) <= 1)) return null;
+  return (transit - Math.acos(cosH) / (2 * Math.PI) - 2440587.5) * 86400000;
+}
+
+// An early start where it began: "Done 12 min before sunrise", or "Started 40 min
+// before sunrise" when the sun came up on the way. Nothing indoors, after
+// sunrise, or more than three hours before it (a night run, not a dawn one).
+export function sunriseLine(act: { start_latlng?: unknown; start_date?: string; elapsed_time?: number; trainer?: boolean; sport_type?: string }): string | null {
+  const [lat, lon] = Array.isArray(act.start_latlng) ? act.start_latlng.map(Number) : [];
+  const start = Date.parse(act.start_date ?? '');
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(start) || act.trainer || /Virtual/.test(act.sport_type ?? '')) return null;
+  const rise = sunriseAt(lat, lon, start);
+  if (rise === null) return null;
+  const mins = (ms: number) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
+  const ahead = rise - start;
+  if (ahead < 60000 || ahead > 3 * 3600000) return null;
+  const done = rise - (start + Math.max(0, Number(act.elapsed_time) || 0) * 1000);
+  return done >= 60000 ? `Done ${mins(done)} before sunrise` : `Started ${mins(ahead)} before sunrise`;
+}
 
 // The numbers lead; a race ahead adds the countdown, no race adds one short
 // quote. Never a half-written block: the streak drops out when there is not
@@ -174,7 +208,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   if (input.pb) lines.push(`${MARK.pb} ${input.pb}`);
   lines.push(...extraLines(input));
   lines.push(`${MARK.run} ${[input.week, input.distance, input.streak].filter(Boolean).join(' · ')}`);
-  lines.push(...weatherLines(input.weather));
+  lines.push(...weatherLines(input));
   lines.push(...goalLine(input.goal));
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
@@ -226,7 +260,7 @@ export const SPORTS = {
 } as const;
 export type Kind = keyof typeof SPORTS;
 // His switches. A switch he has never touched is on.
-type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi' | 'pb' | 'milestone' | 'explore';
+type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi' | 'pb' | 'milestone' | 'explore' | 'sunrise';
 export type QuoteKind = 'grit' | 'calm';
 // smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
 // multisport (bricks, duathlon sessions) and gear are off until he turns them on, the same way.
@@ -272,12 +306,12 @@ export const isRun = (a: Activity) => kindOf(a) === 'run';
 
 // A ride: what happened this month, the climbing with it, and how long the
 // riding has gone on. One short quote when nothing else is worth a line.
-export function rideBlock(input: Extra & { moment: string | null; month: string; streak: string | null; goal?: string | null; weather?: string | null }, quote: Quote | null): string {
+export function rideBlock(input: Extra & { moment: string | null; month: string; streak: string | null; goal?: string | null; weather?: string | null; sunrise?: string | null }, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
   lines.push(...extraLines(input));
   lines.push(`${MARK.ride} ${input.month}`);
-  lines.push(...weatherLines(input.weather));
+  lines.push(...weatherLines(input));
   lines.push(...goalLine(input.goal));
   if (input.streak) lines.push(`${MARK.streak} ${input.streak}`);
   if (!input.moment) { const q = quoteLine(quote); if (q) lines.push(q); }
@@ -287,8 +321,8 @@ export function rideBlock(input: Extra & { moment: string | null; month: string;
 }
 
 // A walk or a swim: plain and quiet. Its place in the week and the month, and a quote when there is no moment.
-export function walkBlock(input: Extra & { week: string; streak: string | null; goal?: string | null; moment?: string | null; weather?: string | null }, mark: 'walk' | 'swim' = 'walk', quote: Quote | null = null): string {
-  return [input.moment ? `${MARK.moment} ${input.moment}` : null, ...extraLines(input), `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...weatherLines(input.weather), ...goalLine(input.goal), input.moment ? null : quoteLine(quote), input.art, CREDIT]
+export function walkBlock(input: Extra & { week: string; streak: string | null; goal?: string | null; moment?: string | null; weather?: string | null; sunrise?: string | null }, mark: 'walk' | 'swim' = 'walk', quote: Quote | null = null): string {
+  return [input.moment ? `${MARK.moment} ${input.moment}` : null, ...extraLines(input), `${MARK[mark]} ${[input.week, input.streak].filter(Boolean).join(' · ')}`, ...weatherLines(input), ...goalLine(input.goal), input.moment ? null : quoteLine(quote), input.art, CREDIT]
     .filter(Boolean).join('\n');
 }
 
