@@ -1199,8 +1199,8 @@ footer.foot { position: relative; }
   .tabbar a.on > svg { animation: pop .4s var(--ease); }
   details[open] > :not(summary) { animation: fade .3s ease-out; }
   @supports (animation-timeline: view()) {
-    /* How far down the page, along the header's edge. */
-    .top::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--glow)); transform-origin: left; animation: grow-x linear both; animation-timeline: scroll(root); }
+    /* How far down the page, along the header's edge. Hidden on a page too short to scroll. */
+    .top::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--glow)); transform-origin: left; transform: scaleX(0); animation: grow-x linear both; animation-timeline: scroll(root); }
     /* Cards come in as they are reached. Not one that holds a fixed bar: moving it would carry the bar along. */
     .page .card:not(:has(.mobile-bar)) { animation: rise linear both; animation-delay: 0s; animation-timeline: view(); animation-range: entry 0% entry 120px; }
   }
