@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Calendar from '@/components/calendar/Calendar';
 import HomeRuns from '@/components/runs/HomeRuns';
-import Scene from '@/components/ui/Scene';
+import Icon from '@/components/ui/Icon';
 import { upcoming, undated, cities, distances, months, row, BUILD_DAY, SEASON } from '@/lib/catalog';
 import { itemList, ld } from '@/lib/seo';
 
@@ -21,9 +21,13 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={ld(itemList('Upcoming running races in India', upcoming))} />
       <div className="home-head">
         <h1>See who’s running. <em>Go together.</em></h1>
-        <p>India’s running race calendar. <Link href="/guide/">How it works</Link></p>
-        <Scene />
+        <p>India’s running race calendar. Say you’re going to a marathon, host a run others can join, and share your whole season as one link. <Link href="/guide/">New here? See how it works</Link></p>
       </div>
+      <nav className="start" aria-label="Start here">
+        <a href="#races"><Icon name="users" size={20} /><span><b>I’m going</b><small>Pick a race, see who else is in</small></span></a>
+        <Link href="/runs/?new=1"><Icon name="route" size={20} /><span><b>Host a run</b><small>Group run or race-week shakeout</small></span></Link>
+        <Link href="/account/"><Icon name="share" size={20} /><span><b>Your page</b><small>One link to your races and runs</small></span></Link>
+      </nav>
       <HomeRuns />
       <div id="races">
         <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} home />

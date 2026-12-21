@@ -10,7 +10,6 @@ import { useMode } from '@/lib/mode';
 import { useSession } from '@/components/account/Session';
 import { SignInForm, Sheet } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
-import Pup from '@/components/ui/Pup';
 import Icon from '@/components/ui/Icon';
 import { celebrate } from '@/lib/fx';
 
@@ -75,7 +74,7 @@ export function RunList({ rows, onOpen, empty }) {
     for (const r of rows) { const k = dayKey(r.at); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
     return [...m.entries()];
   }, [rows]);
-  if (!rows.length) return <div className="empty-state"><Pup mood="waiting" />{empty}</div>;
+  if (!rows.length) return <div className="empty-state">{empty}</div>;
   let i = 0; // the place in the whole list, for the stagger
   return days.map(([k, list]) => (
     <section key={k} aria-label={dayLabel(list[0].at)}>

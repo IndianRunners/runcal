@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Cat from '@/components/ui/Cat';
 import Header, { TabBar } from '@/components/ui/Header';
 import Palette from '@/components/ui/Palette';
 import { races, cities, distances, slugify, BUILD_DAY } from '@/lib/catalog';
@@ -31,10 +32,10 @@ const Credit = ({ lead, name, url }) => (
 export default function SiteLayout({ children }) {
   return (
     <>
-      <div className="sky" aria-hidden="true" />
       <Header />
       {children}
       <footer className="foot">
+        <Cat />
         <nav aria-label="Site">
           <Link href="/about/">RunCal explained</Link>
           <Link href="/guide/">Every feature</Link>
