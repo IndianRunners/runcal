@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { races } from '@/lib/catalog';
 import { medDate } from '@/lib/dates';
 import Icon from '@/components/ui/Icon';
+import Num from '@/components/ui/Num';
 
 // A public demo of the account dashboard, for showing what a signed-in runner
 // sees without putting anyone's real activity on a page. Every name, race
@@ -61,22 +62,22 @@ export default function DemoPage() {
         <div className="hello-tiles">
           <div className="hello-tile">
             <span>Today</span>
-            <b>🏃 12.4 km</b>
+            <b>🏃 <Num value={12.4} digits={1} /> km</b>
             <small>on Strava</small>
           </div>
           <div className="hello-tile">
             <span>Streak</span>
-            <b>🔥 5 days</b>
+            <b>🔥 <Num value={5} /> days</b>
             <small>4 weeks in a row</small>
           </div>
           <div className="hello-tile">
             <span>This week</span>
-            <b>38.2 <i>/ 45</i> km</b>
+            <b><Num value={38.2} digits={1} /> <i>/ 45</i> km</b>
             <span className="hello-bar"><i style={{ width: '85%' }} /></span>
           </div>
           <div className="hello-tile">
             <span>Next race</span>
-            <b>31 days</b>
+            <b><Num value={31} /> days</b>
             <small><Link href="/race/tata-mumbai-marathon/">Tata Mumbai Marathon</Link></small>
           </div>
         </div>
