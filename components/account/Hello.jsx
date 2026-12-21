@@ -10,6 +10,7 @@ import { recap } from '@/lib/recap';
 import { birthdayGoal } from '@/lib/birthday';
 import { celebrate } from '@/lib/fx';
 import { goalOf } from '@/components/account/Training';
+import Num from '@/components/ui/Num';
 
 const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊', WeightTraining: '🏋️', Crossfit: '🏋️', Yoga: '🧘' };
 const k1 = (m) => (m / 1000).toFixed(1).replace(/\.0$/, '');
@@ -99,7 +100,7 @@ export default function Hello({ ahead, dash = {} }) {
         {data && show('t_streak') && (
           <div className="hello-tile">
             <span>Streak</span>
-            <b>{ds ? `🔥 ${ds} ${ds === 1 ? 'day' : 'days'}` : '—'}</b>
+            <b>{ds ? <>🔥 <Num value={ds} /> {ds === 1 ? 'day' : 'days'}</> : '—'}</b>
             <small>{ws ? `${ws} ${ws === 1 ? 'week' : 'weeks'} in a row` : 'Start one today'}</small>
           </div>
         )}
@@ -107,7 +108,7 @@ export default function Hello({ ahead, dash = {} }) {
           <div className="hello-tile">
             <span>This week</span>
             {target || acts.some((a) => RUN_TYPES.includes(a.sport_type)) ? <>
-              <b>{k1(weekRunKm * 1000)}{target ? <i> / {target}</i> : ''} km</b>
+              <b><Num value={Number(k1(weekRunKm * 1000))} digits={1} />{target ? <i> / {target}</i> : ''} km</b>
               {target ? <span className="hello-bar"><i style={{ width: `${Math.min(100, (weekRunKm / target) * 100)}%` }} /></span>
                 : <small>{weekH.toFixed(1).replace(/\.0$/, '')} h moving</small>}
             </> : <>
@@ -120,7 +121,7 @@ export default function Hello({ ahead, dash = {} }) {
         {data && show('t_year') && (
           <div className="hello-tile">
             <span>{new Date(now + 330 * 60000).getUTCFullYear()} so far</span>
-            <b>{yearRunKm > 0 ? `${Math.round(yearRunKm).toLocaleString('en-IN')} km` : `${Math.round(yearH)} h`}</b>
+            <b>{yearRunKm > 0 ? <><Num value={Math.round(yearRunKm)} /> km</> : `${Math.round(yearH)} h`}</b>
             <small>{yearActs.length} {yearActs.length === 1 ? 'activity' : 'activities'}</small>
           </div>
         )}
@@ -135,7 +136,7 @@ export default function Hello({ ahead, dash = {} }) {
         {show('t_race') && <div className="hello-tile">
           <span>Next race</span>
           {next ? <>
-            <b>{days === 0 ? 'Today 🎉' : days === 1 ? 'Tomorrow' : `${days} days`}</b>
+            <b>{days === 0 ? 'Today 🎉' : days === 1 ? 'Tomorrow' : <><Num value={days} /> days</>}</b>
             <small><Link href={`/race/${next.slug}/`}>{next.name}</Link></small>
           </> : <>
             <b>None yet</b>
