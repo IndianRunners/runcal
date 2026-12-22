@@ -12,6 +12,8 @@ import { startOfIST, medDate, istDay } from '@/lib/dates';
 import { shareCard } from '@/lib/card';
 import { film } from '@/lib/wrapcard';
 import { whereAt, wallOf, paintWall, WALL } from '@/lib/routes';
+import { groundOf, numberOf } from '@/lib/ground';
+import Num from '@/components/ui/Num';
 import STOPS from '@/data/journey.json';
 
 const END = STOPS[STOPS.length - 1];
@@ -73,6 +75,38 @@ function Journey({ acts, races }) {
         <p className="trip-at"><b>{where}</b>{now.next && <span>{fmt(now.next.km - km)} km to {now.next.name}{now.next !== END && ` · ${fmt(END.km - km)} km to ${END.name}`}</span>}</p>
         {races.length > 0 && <p className="trip-races muted">Races on the way: {races.map((c, i) => <span key={c.slug}>{i > 0 && ', '}<Link href={`/city/${c.slug}/`}>{c.name}</Link></span>)}</p>}
         {km > 0 && <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />WhatsApp</a>}
+      </div>
+    </section>
+  );
+}
+
+// The squares of the map run or walked through, and the running number. No street or place is drawn.
+function Ground({ acts }) {
+  const g = useMemo(() => groundOf(acts.filter((a) => a.summary_polyline).map((a) => ({ type: a.sport_type, started_at: a.started_at, pts: decodePolyline(a.summary_polyline) }))), [acts]);
+  const e = useMemo(() => numberOf(acts), [acts]);
+  const path = (cells) => cells.map(([x, y]) => `M${x + 0.06} ${y + 0.06}h.88v.88h-.88z`).join('');
+  if (!g && !e.n) return null;
+  const full = g ? g.cells.filter((c) => c[3]) : [];
+  return (
+    <section className={`card card-pad ground${g ? '' : ' no-map'}`} aria-label="Ground covered and your running number">
+      {g && (
+        <svg viewBox={`-.5 -.5 ${Math.max(g.w, 8) + 1} ${Math.max(g.h, 8) + 1}`} role="img" aria-label={`${g.total} squares covered`}>
+          <path className="old" d={path(g.cells.filter((c) => !c[2]))} /><path className="new" d={path(g.cells.filter((c) => c[2]))} />
+          {g.block > 1 && full.length === g.block ** 2 && <path className="block" d={`M${Math.min(...full.map((c) => c[0]))} ${Math.min(...full.map((c) => c[1]))}h${g.block}v${g.block}h-${g.block}z`} />}
+        </svg>
+      )}
+      <div className="trip-side">
+        {g && <>
+          <h2>Ground you’ve covered</h2>
+          <p className="trip-km"><b><Num value={g.total} /></b> {g.total === 1 ? 'square' : 'squares'}</p>
+          <p className="muted">Each is about half a kilometre across, coloured in once you run or walk through it. {g.fresh > 0 && <span className="fresh">{g.fresh} new in the last 30 days.</span>}{g.block > 1 && ` Biggest full block: ${g.block} by ${g.block}.`}{g.away > 0 && ` ${g.away} ${g.away === 1 ? 'is' : 'are'} further away, not drawn.`}</p>
+        </>}
+        {e.n > 0 && <>
+          <h2>Your running number</h2>
+          <p className="trip-km"><b><Num value={e.n} /></b></p>
+          <p className="muted">{e.n === 1 ? 'A day of at least 1 km.' : `${e.n} days of at least ${e.n} km each.`} {e.need} more {e.need === 1 ? 'day' : 'days'} of {e.n + 1} km or longer makes it {e.n + 1}.</p>
+        </>}
+        <p className="muted small">From the last 12 months. Only you see this.</p>
       </div>
     </section>
   );
@@ -170,6 +204,7 @@ export default function Routes({ races }) {
     <>
       <Dog acts={acts} />
       <Journey acts={acts} races={races} />
+      <Ground acts={acts} />
       <Wall acts={acts} />
     </>
   );
