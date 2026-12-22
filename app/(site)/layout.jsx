@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import CLUBS from '@/data/clubs.json';
-import Cat from '@/components/ui/Cat';
 import Header, { TabBar } from '@/components/ui/Header';
 import Palette from '@/components/ui/Palette';
 import { races, cities, distances, slugify, BUILD_DAY } from '@/lib/catalog';
@@ -37,7 +36,6 @@ export default function SiteLayout({ children }) {
       <Header />
       {children}
       <footer className="foot">
-        <Cat />
         <nav aria-label="Site">
           <Link href="/about/">RunCal explained</Link>
           <Link href="/guide/">Every feature</Link>

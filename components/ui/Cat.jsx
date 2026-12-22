@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { buzz } from '@/lib/fx';
 
-// Three pixel cats on the edge of the tab bar, or of the footer on a wide screen.
+// Three pixel cats on the header's bottom line, in the gap before Search.
 // Tap one to pet, feed or play with it, or to let them all nap: the browser remembers a nap.
 const KEY = 'runcal:cat-nap';
 const LEGS = ['...oo........oo...', '...oo........oo...'];
@@ -16,9 +16,9 @@ const POSE = {
 };
 // name, coat, eyes, where it starts along the bar
 const CATS = [
-  { name: 'Adrak', coat: ['#e8944a', '#c56f2b', '#fbe6cf'], eye: '#23202a', home: 0.7 }, // ginger
-  { name: 'Elaichi', coat: ['#9aa3b2', '#707a8c', '#eef1f6'], eye: '#23202a', home: 0.12 }, // grey
-  { name: 'Mirch', coat: ['#4a4754', '#35323e', '#f4f1ea'], eye: '#ffd76a', home: 0.42 }, // tuxedo
+  { name: 'Adrak', coat: ['#e8944a', '#c56f2b', '#fbe6cf'], eye: '#23202a', home: 0.95 }, // ginger
+  { name: 'Elaichi', coat: ['#9aa3b2', '#707a8c', '#eef1f6'], eye: '#23202a', home: 0.05 }, // grey
+  { name: 'Mirch', coat: ['#4a4754', '#35323e', '#f4f1ea'], eye: '#ffd76a', home: 0.5 }, // tuxedo
 ];
 const squares = (rows, c) => rows.map((r, y) => [...r].map((k, x) => (k === c ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');
 
@@ -27,9 +27,9 @@ function Frame({ pose, cat: { coat, eye }, className }) {
 }
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const W = 48; // one cat's button, px
+const W = 36; // one cat, px, as .cat-lane has it
 
-// call: { x, then, back } sends the cat to x (0 to 1 along the bar) to eat or play there.
+// call: { x, then, back } sends the cat to x (0 to 1, the first to the last place a cat fits) to eat or play there.
 function Kitty({ cat, nap, held, call, hearts, onTap }) {
   const [c, setC] = useState({ x: cat.home, secs: 0, back: cat.home > 0.5, mode: 'sit' });
   useEffect(() => {
@@ -43,7 +43,7 @@ function Kitty({ cat, nap, held, call, hearts, onTap }) {
     const t = setTimeout(() => setC((p) => {
       if (p.mode === 'walk') return { ...p, mode: p.then || 'sit', back: p.then ? p.face : p.back, then: null };
       if (p.mode === 'eat') return { ...p, mode: 'sit' };
-      const x = Math.random() * 0.86 + 0.02;
+      const x = Math.random();
       return { x, back: x < p.x, secs: Math.max(2, Math.abs(x - p.x) * 22), mode: 'walk' };
     }), c.mode === 'walk' ? c.secs * 1000 : c.mode === 'eat' ? 5000 : 7000 + Math.random() * 7000);
     return () => clearTimeout(t);
@@ -82,28 +82,33 @@ export default function Cat() {
 
   const setNaps = (n) => { setNap(n); try { localStorage.setItem(KEY, n ? '1' : '0'); } catch {} };
   const pet = () => { buzz(); setHearts((h) => [...h.slice(-7), { id: Math.random(), i: menu.i, x: Math.random() * 40 - 20 }]); };
-  // Dinner is for everyone: they line up along the bar, each at its own bowl.
+  // Dinner is for everyone: they line up, each at its own bowl, closer together on a phone.
   const feed = () => {
-    const w = bar.current.clientWidth, gap = W + 18;
-    const from = Math.max(0, Math.min(menu.x * w - gap, w - gap * CATS.length));
+    const w = bar.current.clientWidth - W, room = w - 16, gap = Math.min(56, room / 2); // 16 for the last bowl
+    const from = Math.max(0, Math.min(menu.x * w - gap, room - 2 * gap));
     setCalls(CATS.map((_, i) => ({ x: (from + i * gap) / w, then: 'eat', back: false })));
     setNaps(false); setMenu(null);
   };
   // The yarn rolls to the emptier side and the cat runs after it.
   const play = () => {
-    const w = bar.current.clientWidth, right = menu.x < 0.5;
-    const to = right ? w * 0.85 : w * 0.1;
+    const w = bar.current.clientWidth - W, right = menu.x < 0.5;
+    const to = right ? w + W - 14 : 0;
     setYarn({ id: Math.random(), from: menu.x * w + W / 2, to });
-    setCalls(CATS.map((_, i) => (i === menu.i ? { x: (right ? to - W : to + 14) / w, then: 'sit', back: !right } : null)));
+    setCalls(CATS.map((_, i) => (i === menu.i ? { x: (right ? w - 14 : 14) / w, then: 'sit', back: !right } : null)));
     setNaps(false); setMenu(null);
   };
   const who = menu && CATS[menu.i].name;
+  // Under its cat, but always wholly on the screen.
+  const menuLeft = () => {
+    const { left, width } = bar.current.getBoundingClientRect();
+    return Math.max(124, Math.min(left + menu.x * (width - W) + W / 2, document.documentElement.clientWidth - 124)) - left;
+  };
   return (
     <div className="cat" ref={bar}>
       {CATS.map((c, i) => <Kitty key={c.name} cat={c} nap={nap} held={menu?.i === i} call={calls[i]} hearts={hearts.filter((h) => h.i === i)} onTap={(x) => setMenu(menu?.i === i ? null : { i, x })} />)}
       {yarn && <svg key={yarn.id} className="cat-yarn" style={{ '--from': `${yarn.from}px`, '--to': `${yarn.to}px` }} viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden="true"><path d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1z" fill="#d9486e" /><path d="M2 1h1v1h1v1h1v1h1v1H5V4H4V3H3V2H2zM1 3h1v1h1v1h1v1H3V5H2V4H1z" fill="#f6a5ba" /></svg>}
       {menu && (
-        <div className="cat-menu" role="group" aria-label={who} style={{ left: `clamp(124px, calc(${menu.x * 100}% + 24px), calc(100% - 124px))` }}>
+        <div className="cat-menu" role="group" aria-label={who} style={{ left: menuLeft() }}>
           <b>{who}</b>
           <button type="button" onClick={pet}>Pet</button>
           <button type="button" onClick={feed}>Feed</button>

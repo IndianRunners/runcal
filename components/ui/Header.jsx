@@ -21,7 +21,6 @@ export function TabBar() {
   const on = (href) => (href === '/' ? path === '/' || path.startsWith('/race/') || path.startsWith('/city/') || path.startsWith('/distance/') : path.startsWith(href));
   return (
     <nav className="tabbar" aria-label="Sections">
-      <Cat />
       {NAV.map(([href, label, icon]) => (
         <Link key={href} href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}><Icon name={icon} size={22} />{label}</Link>
       ))}
@@ -58,6 +57,7 @@ export default function Header() {
             <Link key={href} href={href} className={(href === '/' ? path === '/' : path.startsWith(href)) ? 'on' : ''}>{label}</Link>
           ))}
         </nav>
+        <Cat />
         <div className="top-actions">
           <button className="btn small ghost search-btn" onClick={openSearch} aria-label="Search races, cities and distances" title="Search ( / )">
             <Icon name="search" /><span className="hide-sm">Search</span><kbd className="hide-sm">/</kbd>
