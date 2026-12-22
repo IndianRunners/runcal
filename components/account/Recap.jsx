@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { myActivities } from '@/components/account/Goals';
 import { recap, recapText } from '@/lib/recap';
-import { recapCard, shareCard } from '@/lib/card';
+import { recapCard, receiptCard, shareCard } from '@/lib/card';
 
 const UNITS = [['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']];
 const SIZES = [['story', 'Story', 'Instagram story, WhatsApp status'], ['square', 'Insta · WhatsApp', 'Instagram post, WhatsApp channel'], ['wide', 'X post', 'X, Reddit, links']];
@@ -16,6 +16,7 @@ export default function Recap() {
   const [unit, setUnit] = useState('week');
   const [last, setLast] = useState(false);
   const [size, setSize] = useState('square');
+  const [look, setLook] = useState('card');
   const [img, setImg] = useState(null);
   const first = (profile?.display_name || '').trim().split(/\s+/)[0];
 
@@ -25,9 +26,9 @@ export default function Recap() {
   useEffect(() => {
     if (!r?.count) { setImg(null); return; }
     let url, gone = false;
-    recapCard(r, first, size).then((b) => { if (!gone) { url = URL.createObjectURL(b); setImg({ url, blob: b }); } });
+    (look === 'receipt' ? receiptCard : recapCard)(r, first, size).then((b) => { if (!gone) { url = URL.createObjectURL(b); setImg({ url, blob: b }); } });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
-  }, [acts, unit, last, size, first]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [acts, unit, last, size, look, first]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!acts?.length) return null;
   const copy = async (style) => {
@@ -65,6 +66,9 @@ export default function Recap() {
         </div>}
         <div className="seg" role="radiogroup" aria-label="Size">
           {SIZES.map(([v, l, h]) => <button key={v} type="button" role="radio" aria-checked={size === v} title={h} className={size === v ? 'on' : ''} onClick={() => setSize(v)}>{l}</button>)}
+        </div>
+        <div className="seg" role="radiogroup" aria-label="Look">
+          {[['card', 'Card'], ['receipt', 'Receipt']].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={look === v} className={look === v ? 'on' : ''} onClick={() => setLook(v)}>{l}</button>)}
         </div>
       </div>
       {r.count ? <>

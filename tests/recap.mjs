@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { recap, recapText, bounds } from '../lib/recap.js';
+import { recap, recapText, bounds, receipt } from '../lib/recap.js';
 
 // Wed 17 Dec 2026, 10:00 IST.
 const now = Date.parse('2026-12-17T04:30:00Z');
@@ -68,4 +68,11 @@ assert.equal(y.label, '2026');
 assert.equal(y.count, 7);
 assert.equal(y.bars.length, 53);
 assert.ok(!y.said.some((l) => /Biggest year/.test(l)), y.said.join(' | '));
+// The receipt: a line for each activity in order while they fit, by sport after that.
+const bill = receipt(w);
+assert.deepEqual(bill.items.map((i) => i.join(' | ')), ['14 Dec  Run | 3 km', '14 Dec  Run | 5 km', '15 Dec  Run | 12.4 km', '15 Dec  Other session | 30 min', '16 Dec  Ride | 30 km', '16 Dec  Strength session | 45 min']);
+assert.deepEqual(bill.total, [['Total', '50.4 km'], ['Moving', '4 h 15 min'], ['Longest run', '12.4 km'], ['Days out', '3']]);
+const busy = receipt(recap([...acts, ...Array.from({ length: 9 }, () => a('2026-12-16T02:00:00Z', 'Run', 1, 6))], 'week', false, now));
+assert.deepEqual(busy.items, [['12 × Runs', '29.4 km'], ['1 × Ride', '30 km'], ['1 × Strength session', '45 min'], ['1 × Other session', '30 min']]);
+assert.deepEqual(receipt(recap([a('2026-12-15T02:00:00Z', 'Yoga', 0, 30)], 'week', false, now)).total, [['Moving', '30 min'], ['Days out', '1']]);
 console.log('recap: all passed');

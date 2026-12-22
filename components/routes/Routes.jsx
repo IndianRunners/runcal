@@ -11,7 +11,8 @@ import { RUN_TYPES } from '@/lib/plan';
 import { startOfIST, medDate, istDay } from '@/lib/dates';
 import { shareCard } from '@/lib/card';
 import { film } from '@/lib/wrapcard';
-import { whereAt, wallOf, paintWall, WALL } from '@/lib/routes';
+import { whereAt, regulars, wallOf, paintWall, WALL } from '@/lib/routes';
+import { pace } from '@/lib/runs';
 import { groundOf, numberOf } from '@/lib/ground';
 import Num from '@/components/ui/Num';
 import STOPS from '@/data/journey.json';
@@ -112,6 +113,36 @@ function Ground({ acts }) {
   );
 }
 
+// The routes run again and again, each run set against the others on the same ground.
+function Regulars({ acts }) {
+  const all = useMemo(() => regulars(acts.filter((a) => a.summary_polyline && RUN_TYPES.includes(a.sport_type) && a.sport_type !== 'VirtualRun').map((a) => ({ ...a, pts: decodePolyline(a.summary_polyline) }))), [acts]);
+  if (!all.length) return null;
+  const day = (r) => medDate(istDay(r.at)).split(' ').slice(1, 3).join(' ');
+  return (
+    <section className="card card-pad regs" aria-labelledby="regs-h">
+      <h2 id="regs-h">Your regular routes</h2>
+      <p className="muted">Runs over the same ground in the last 12 months, against each other. Only you see this.</p>
+      <ul>
+        {all.slice(0, 4).map((g) => {
+          const xs = g.line.map((p) => p[0]), ys = g.line.map((p) => -p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, box = Math.max(w, h, 1);
+          const slow = Math.max(...g.runs.map((r) => r.pace)), span = slow - g.best.pace || 1, dot = (r, i) => [(i / (g.runs.length - 1)) * 100, 26 - ((slow - r.pace) / span) * 22];
+          return (
+            <li key={g.runs[0].at}>
+              <svg className="regs-map" viewBox="-6 -6 112 112" aria-hidden="true"><polyline points={xs.map((x, i) => `${(((x - x0 + (box - w) / 2) / box) * 100).toFixed(1)},${(((ys[i] - y0 + (box - h) / 2) / box) * 100).toFixed(1)}`).join(' ')} /></svg>
+              <div>
+                <b>{g.km.toFixed(1)} km, {g.runs.length} times</b>
+                <span>Last, {day(g.last)}: {pace(Math.round(g.last.pace))} /km{g.rank === 1 ? ', your best here' : ''}</span>
+                {g.rank > 1 && <span className="muted">Best, {day(g.best)}: {pace(Math.round(g.best.pace))} /km</span>}
+              </div>
+              <svg className="regs-trend" viewBox="-4 0 108 30" role="img" aria-label="Pace each time, faster is higher"><polyline points={g.runs.map((r, i) => dot(r, i).map((v) => v.toFixed(1)).join(',')).join(' ')} />{(([x, y]) => <circle cx={x} cy={y} r="3" />)(dot(g.last, g.runs.length - 1))}</svg>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 const PLAY = 4500, HOLD = 1200;
 function Wall({ acts }) {
   const { say } = useSession();
@@ -189,7 +220,7 @@ export default function Routes({ races }) {
     if (!supabase || !user) return undefined;
     let gone = false;
     // shortcut: the newest 1,000 of the last year, one read; page it if a runner ever has more.
-    supabase.from('runner_activities').select('sport_type, started_at, distance_m, summary_polyline')
+    supabase.from('runner_activities').select('sport_type, started_at, distance_m, moving_time_s, summary_polyline')
       .gte('started_at', new Date(Date.now() - 366 * 864e5).toISOString()).order('started_at', { ascending: false }).limit(1000)
       .then(({ data, error }) => { if (!gone) { setActs(data || []); setFailed(!!error); } });
     return () => { gone = true; };
@@ -205,6 +236,7 @@ export default function Routes({ races }) {
       <Dog acts={acts} />
       <Journey acts={acts} races={races} />
       <Ground acts={acts} />
+      <Regulars acts={acts} />
       <Wall acts={acts} />
     </>
   );

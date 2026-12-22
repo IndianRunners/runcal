@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dogOf } from '../lib/dog.js';
-import { whereAt, wallOf, paintWall, WALL } from '../lib/routes.js';
+import { whereAt, regulars, wallOf, paintWall, WALL } from '../lib/routes.js';
 
 const STOPS = JSON.parse(readFileSync(new URL('../data/journey.json', import.meta.url)));
 const at = (km) => { const w = whereAt(km, STOPS); return [w.at.name, w.next?.name ?? null]; };
@@ -44,4 +44,20 @@ assert.equal(mood(act('2026-12-14T01:00:00Z', 5)), 'asleep');
 assert.equal(mood(act('2026-12-21T01:00:00Z', 40, 'Ride')), 'asleep');
 const d = dogOf([act('2026-12-20T01:00:00Z', 500), act('2025-12-30T01:00:00Z', 900)], now);
 assert.deepEqual([d.km, d.collar[1], d.next[1]], [500, 'green', 'gold']);
+// Regular routes: the same ground three times, GPS wobble and either way round; nothing else joins.
+const loopAt = (la, wob = 0) => square.map(([a, b], i) => [a + la + (i % 2 ? wob : -wob), b + wob]);
+const ran = (day, pts, sec, m = 4300) => ({ started_at: `2026-11-${day}T01:00:00Z`, distance_m: m, moving_time_s: sec, pts });
+const reg = regulars([ran('09', loopAt(0, 0.0003), 1380), ran('02', square, 1500), ran('16', [...square].reverse(), 1420, 4400),
+  ran('17', loopAt(0.02), 1300), ran('18', loopAt(0.02), 1300),                       // another place, only twice
+  ran('19', square, 1300, 5200),                                                       // a lap and a bit more
+  ran('20', [square[0], square[1], square[2], square[1], square[0]], 1000),            // same start and length, other streets
+  ran('21', [], 1000), ran('22', square, 0)]);
+assert.equal(reg.length, 1);
+assert.deepEqual(reg[0].runs.map((r) => r.at.slice(8, 10)), ['02', '09', '16']); // oldest first
+assert.deepEqual([reg[0].best.at.slice(8, 10), reg[0].last.at.slice(8, 10), reg[0].rank], ['09', '16', 2]);
+{ // a daily runner's whole year stays quick
+  const t = performance.now(), wavy = Array.from({ length: 250 }, (_, i) => [18.5 + Math.sin(i / 40) * 0.02, 73.8 + i * 0.0002]);
+  assert.equal(regulars(Array.from({ length: 1000 }, () => ran('05', wavy, 3000, 9000)))[0].runs.length, 1000);
+  assert.ok(performance.now() - t < 1500, `took ${performance.now() - t} ms`);
+}
 console.log('pass  routes: where a distance gets you, and every route in its own cell');

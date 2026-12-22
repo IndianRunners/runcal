@@ -1278,3 +1278,13 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
   @supports (animation-timeline: view()) { .ground svg path { animation: uncover linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; } }
 }
 @keyframes uncover { from { clip-path: circle(0); } to { clip-path: circle(75%); } }
+
+/* Regular routes: the shape, the words, and the pace each time */
+.regs ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 14px; }
+.regs li { display: grid; grid-template-columns: 56px minmax(0, 1fr) 96px; gap: 14px; align-items: center; }
+.regs li > div { display: grid; gap: 1px; font-size: 14px; }
+.regs polyline { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.regs .regs-trend polyline { stroke: var(--line-2); stroke-width: 2; }
+.regs-trend circle { fill: var(--accent); }
+@media (max-width: 420px) { .regs li { grid-template-columns: 44px minmax(0, 1fr) 64px; gap: 10px; } }
+@media (max-width: 360px) { .regs li { grid-template-columns: 44px minmax(0, 1fr); } .regs-trend { display: none; } }
