@@ -7,6 +7,7 @@ import RegBadge, { useToday } from '@/components/calendar/RegBadge';
 import FollowButton from '@/components/calendar/FollowButton';
 import { useSession } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
+import { band } from '@/lib/band';
 
 const DIST_ORDER = ['217K', '160K', '100K', '50K', '42.2K', '35K', '32.2K', '25K', '21.1K', '10K', '6K', '5K', '3K', '2K'];
 // 'tba' (no date yet) after every real month.
@@ -21,7 +22,7 @@ function Distances({ list }) {
   const shown = sorted.slice(0, 4);
   return (
     <span className="dists">
-      {shown.map((d) => <span key={d} className="dist">{distLabel(d)}</span>)}
+      {shown.map((d) => <span key={d} className="dist" data-band={band(d)}>{distLabel(d)}</span>)}
       {sorted.length > shown.length && <span className="dist more">+{sorted.length - shown.length}</span>}
     </span>
   );
@@ -156,7 +157,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
           <div className="seg" role="group" aria-label="Distance">
             <button className={!dist ? 'on' : ''} onClick={() => setDist('')}>All</button>
             {distances.filter((d) => d.count > 0).map((d) => (
-              <button key={d.slug} className={dist === d.slug ? 'on' : ''} onClick={() => setDist(dist === d.slug ? '' : d.slug)}>{d.name}</button>
+              <button key={d.slug} data-band={d.slug} className={dist === d.slug ? 'on' : ''} onClick={() => setDist(dist === d.slug ? '' : d.slug)}>{d.name}</button>
             ))}
             <button className={`open-only ${openOnly ? 'on' : ''}`} aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}>Entries open</button>
           </div>
