@@ -150,7 +150,7 @@ export default function Privacy() {
           Strava profile, unless you hide yourself; nothing else from Strava is shown to anyone. RunCal shows you your own recent runs and a road to this race view built from them.
           Older activities are read once, a page at a time, so a first half marathon or a first 100K ride can
           be told truly; for those only the name, date, sport, distance, time and climbing are kept, no
-          route and no splits. Runs, rides, walks and swims get lines; strength and other workouts are kept only for your recaps. For a new
+          route and no splits. The laps your watch recorded are read to describe a speed session, and are not kept. Runs, rides, walks and swims get lines; strength and other workouts are kept only for your recaps. For a new
           activity RunCal also keeps the link to its main photo, shown only to you.
         </p>
         <p>
