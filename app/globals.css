@@ -1258,8 +1258,15 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
   .cat-eat { animation: cat-munch .5s step-end infinite; }
   .cat-food { animation: cat-food 5s linear forwards; transform-origin: 50% 100%; transform-box: fill-box; }
   .cat-yarn { animation: cat-roll 1.2s ease-out; }
+  .cat-yarn.is-rally { animation: cat-roll .9s ease-in-out 6 alternate; }
+  .cat-lane i.is-slow { animation-duration: 2.4s; }
+  .cat .is-hop { animation: cat-hop .4s ease-out; }
+  .cat .cat-bow { animation: cat-wiggle .3s ease-in-out infinite alternate; }
+  .cat .cat-groom { --gait: .7s; }
   .cat-menu { animation: fade .15s ease-out; }
 }
+@keyframes cat-hop { 40% { translate: 0 -9px; } }
+@keyframes cat-wiggle { from { translate: -.5px 0; } to { translate: .5px 0; } }
 @keyframes cat-munch { 50% { translate: 0 1px; } }
 @keyframes cat-food { to { transform: scaleY(0); } }
 @keyframes cat-roll { from { transform: translateX(var(--from)) rotate(0); } to { transform: translateX(var(--to)) rotate(720deg); } }
