@@ -14,7 +14,9 @@ const tagOver = limiter(6, 60_000);
 import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Goals, rideMonthStat, rideStreakStat, walkWeekStat, walkStreakStat, weekKmStat, milestoneStat, yearMarks, everestStat, startOfYear } from './stats.ts';
 import { squaresOf, cityAt, exploreStat, routeArt, paceBars, decodePolyline } from './art.ts';
 import CITIES from './cities.json' with { type: 'json' };
-import { isMilestone, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
+import RACE_FACTS from './race-facts.json' with { type: 'json' };
+import { raceDayLines, raceReachM, type Facts } from './race.ts';
+import { isMilestone, raceOn, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
 import quotesOpen from './quotes-open.json' with { type: 'json' };
 
@@ -154,9 +156,9 @@ const daysUntil = (date: string) => {
 
 // Every race he has said he is going to, with the distance and the day he said so.
 async function goingTo(userId: string): Promise<Going[]> {
-  const { data } = await admin().from('rsvps').select('distance, created_at, race_editions(date, races(name))').eq('user_id', userId);
+  const { data } = await admin().from('rsvps').select('distance, created_at, race_editions(date, races(slug, name))').eq('user_id', userId);
   return (data ?? []).map((r: any) => ({
-    name: r.race_editions?.races?.name ?? 'your race', date: r.race_editions?.date ?? null,
+    slug: r.race_editions?.races?.slug ?? null, name: r.race_editions?.races?.name ?? 'your race', date: r.race_editions?.date ?? null,
     distance: r.distance ?? null, since: r.created_at ?? null,
   }));
 }
@@ -322,8 +324,8 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     const name = String(act.name ?? '');
     const raceName = raceTitle(act.start_date ?? '', going, Number(act.distance || 0));
     const prefs: Prefs = conn.prefs ?? {};
-    // One weather read serves the line and the name.
-    const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, prefs.aqi === true) : null;
+    // One weather read serves the line and the name; switched off, neither mentions it.
+    const wx = isOn(prefs, 'weather') ? await weatherAt(act, prefs.aqi === true) : null;
     const earlier = rows.filter((a) => Date.parse(a.started_at) < at && Date.parse(a.started_at) >= at - 28 * 86400000);
     const smart = prefs.smart_names === true ? smartTitle({
       kind: 'run', trail: act.sport_type === 'TrailRun', splits: act.splits_metric, distanceM: Number(act.distance || 0), startedAt: act.start_date, elevationM: act.total_elevation_gain,
@@ -338,11 +340,24 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
 
     const yearM = rows.filter((a) => Date.parse(a.started_at) >= startOfYear(at)).reduce((s, a) => s + Number(a.distance_m || 0), 0);
     const { explore, art } = await extrasFor(db, conn.user_id, act, prefs, Boolean(conn.history_complete));
+    // The race itself: how many times they had gone this far before, asked only once their whole history is in.
+    const today = raceOn(act.start_date ?? '', going, Number(act.distance || 0));
+    const reach = today ? raceReachM(today.distance) : null;
+    const { count: past } = reach && conn.history_complete
+      ? await db.from('strava_activities').select('*', { count: 'exact', head: true }).eq('user_id', conn.user_id).in('sport_type', SPORTS.run)
+        .neq('strava_activity_id', act.id).lt('started_at', act.start_date).gte('distance_m', reach)
+      : { count: null };
+    const told = today ? raceDayLines(today, RACE_FACTS as Facts, {
+      startedAt: act.start_date, distanceM: Number(act.distance || 0), splits: act.splits_metric, before: past, runs: conn.history_complete ? rows : null,
+    }) : null;
+    // Named after the race already: under it only a first is news, unless there is nothing else to tell.
+    const named = raceName !== null && (call === 'write' || name === wanted);
     const block = roadBlock({
+      raceDay: told,
       explore, art,
       days: race ? daysUntil(race.date) : null,
       raceName: race?.name ?? null,
-      moment: titled ? null : moment,
+      moment: titled ? null : named && told?.length ? first : moment,
       countdown: race && isOn(prefs, 'countdown') ? isMilestone(daysUntil(race.date)) : false,
       // Counted up to this run, so a run synced the next morning still counts in its own week.
       goal: isOn(prefs, 'goal_line') ? goalStat(rows, conn.goals?.run, 'run', at) : null,
@@ -437,7 +452,7 @@ async function stampOther(db: ReturnType<typeof admin>, userId: string, act: any
   const goalLine = isOn(prefs, 'goal_line') ? goalStat(rows, goal, kind, at) : null;
   let quote: { t: string; a: string } | null = null;
   const name = String(act.name ?? '');
-  const wx = isOn(prefs, 'weather') || prefs.smart_names === true ? await weatherAt(act, prefs.aqi === true) : null;
+  const wx = isOn(prefs, 'weather') ? await weatherAt(act, prefs.aqi === true) : null;
   const smart = prefs.smart_names === true ? smartTitle({
     kind, hike: act.sport_type === 'Hike', distanceM: Number(act.distance || 0), startedAt: act.start_date,
     elevationM: act.total_elevation_gain, streakDays: daysUnbroken(dates, at), wx,
