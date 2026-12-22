@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useSession } from '@/components/account/Session';
+import Scan from '@/components/connect/Scan';
 import { qr } from '@/lib/qr';
 import { vcard, cleanPhone, cleanInsta, cleanStrava, racesNow, tagRecords } from '@/lib/contact';
 import { qrCard, shareCard } from '@/lib/card';
@@ -10,8 +11,21 @@ const KEY = 'runcal:contact';
 const WAYS = [['strava', 'Strava', cleanStrava], ['insta', 'Instagram', cleanInsta], ['phone', 'Number', cleanPhone]];
 const day = (iso) => medDate(iso).split(' ').slice(1).join(' ');
 
-// Their own contact as a code another phone's camera can keep. Saved on this device only, and never sent.
+// Your code to show, or the camera to read theirs.
 export default function Connect({ races }) {
+  const [tab, setTab] = useState('mine');
+  return (
+    <>
+      <div className="seg connect-tabs" role="radiogroup" aria-label="Show or scan">
+        {[['mine', 'My code'], ['scan', 'Scan']].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={tab === v} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{l}</button>)}
+      </div>
+      {tab === 'mine' ? <Mine races={races} /> : <Scan />}
+    </>
+  );
+}
+
+// Their own contact as a code another phone's camera can keep. Saved on this device only, and never sent.
+function Mine({ races }) {
   const { user, profile, city, say } = useSession();
   const [me, setMe] = useState(null); // { name, strava, insta, phone, on: { strava, insta, phone } }
   const [edit, setEdit] = useState(false);
@@ -106,7 +120,7 @@ export default function Connect({ races }) {
       </div>
       <p className="small" role="status">{nfc}</p>
       {nfc !== null && <p className="muted small">A tag is a sticker or wristband others tap with their phone. Use an NTAG215 or bigger; writing replaces what is on it, and anyone who taps it can read it.</p>}
-      <p className="muted small">Race day: put the picture on your lock screen and there is nothing to open. This page works without signal too, once you have opened it.</p>
+      <p className="muted small">Race day: put the picture on your lock screen and there is nothing to open. This page works without signal too, if you open it once in the week before.</p>
     </section>
   );
 }
