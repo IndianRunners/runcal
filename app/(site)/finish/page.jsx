@@ -2,8 +2,8 @@ import Finish from '@/components/race/Finish';
 import { races } from '@/lib/catalog';
 
 export const metadata = {
-  title: 'Finish card: your official time, route and photo',
-  description: 'Make a card of your race: the official time from the results, your route from Strava, COROS, Garmin or a GPX, and your own photo. Story or post, or a see-through overlay for your photos.',
+  title: 'Finish card and race receipt',
+  description: 'Make a card of your race, or a receipt to print: the official time from the results, your route from Strava, COROS, Garmin or a GPX, and your own photo. Story or post, or a see-through overlay for your photos.',
   alternates: { canonical: '/finish/' },
 };
 
@@ -15,8 +15,8 @@ export default function FinishPage() {
   return (
     <main className="page page-narrow">
       <header className="page-head">
-        <h1>Finish card</h1>
-        <p className="muted">Your official time, your route, your photo.</p>
+        <h1>Finish card or receipt</h1>
+        <p className="muted">Your official time and your route, to share or to print.</p>
       </header>
       <Finish races={list} />
     </main>

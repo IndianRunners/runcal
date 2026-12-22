@@ -1,13 +1,16 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import localFont from 'next/font/local';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { parts } from '@/lib/dates';
+import { parts, istDay } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import { RUN_TYPES } from '@/lib/plan';
 import { decodePolyline } from '@/components/runs/RoadToRace';
-import { FINISH_LOOKS, exactKm, finishCard, gpxPoints, parseTime } from '@/lib/finishcard';
+import { FINISH_LOOKS, exactKm, finishCard, gpxPoints, parseTime, showTime } from '@/lib/finishcard';
+import { receiptCard } from '@/lib/receipt';
+import { fetchResult, readResult, resultLink } from '@/lib/result';
+import { sameRace } from '@/lib/watch';
 
 const barlow = localFont({ src: '../../fonts/barlow-condensed-800-latin.woff2', weight: '800', style: 'normal' });
 const serif = localFont({ src: [
@@ -16,14 +19,22 @@ const serif = localFont({ src: [
 ] });
 const wide = localFont({ src: '../../fonts/unbounded-latin.woff2', weight: '500 800', style: 'normal' });
 const NONE = [];
+const OTHER = { slug: '', city: '', date: null, dists: ['42.2K', '21.1K', '10K', '5K'], results: null, timing: null };
+const firstDist = (r) => r?.dists.find((d) => km(d)) || r?.dists[0] || '';
 
 // races: [{ slug, name, city, date (last edition, or null), dists, results, timing }].
 export default function Finish({ races }) {
   const { user } = useSession();
   const [slug, setSlug] = useState(races[0]?.slug || '');
-  const race = races.find((r) => r.slug === slug) || races[0];
-  const [dist, setDist] = useState('');
-  const [day, setDay] = useState('');
+  const [other, setOther] = useState({ name: '', city: '' }); // a race RunCal does not list
+  const race = useMemo(() => races.find((r) => r.slug === slug) || { ...OTHER, ...other }, [races, slug, other]);
+  const [dist, setDist] = useState(firstDist(races[0]));
+  const [day, setDay] = useState(races[0]?.date || '');
+  const [name, setName] = useState('');
+  const [paste, setPaste] = useState('');
+  const [found, setFound] = useState(null); // what a results page said beyond the fields: { splits, gun, ranks, by, strava }
+  const [said, setSaid] = useState('');
+  const [busy, setBusy] = useState(false);
   const [time, setTime] = useState('');
   const [bib, setBib] = useState('');
   const [run, setRun] = useState(null);
@@ -37,12 +48,12 @@ export default function Finish({ races }) {
   const shown = useRef(null);
   const canvas = useRef(null);
 
+  const choose = (s) => { const r = races.find((q) => q.slug === s) || OTHER; setSlug(r.slug); setDist(firstDist(r)); setDay(r.date || ''); setFound(null); };
   // ?race=slug from a race page's Results.
   useEffect(() => {
     const s = new URLSearchParams(location.search).get('race');
-    if (s && races.some((r) => r.slug === s)) setSlug(s);
-  }, [races]);
-  useEffect(() => { setDist(race?.dists.find((d) => km(d)) || race?.dists[0] || ''); setDay(race?.date || ''); setRun(null); }, [race]);
+    if (s && races.some((r) => r.slug === s)) choose(s);
+  }, [races]); // eslint-disable-line
 
   // Their own run on race day, the one nearest the distance, for the route.
   useEffect(() => {
@@ -59,60 +70,103 @@ export default function Finish({ races }) {
       });
   }, [user, day, dist]);
 
+  // A results link, a Strava link of their own, or the copied page. Only what it says is filled in.
+  const fill = (r) => {
+    const known = r.event && races.find((q) => sameRace(r.event, q.name));
+    if (known) choose(known.slug); else if (r.event) { choose(''); setOther({ name: r.event, city: r.city || '' }); }
+    // What it does not say is left empty, not carried over from another race.
+    setDay(r.date || ''); setDist(r.dist || ''); setTime(showTime(r.net)); setBib(r.bib || '');
+    if (r.name) setName(r.name);
+    setFound({ splits: r.splits, gun: r.gun, ranks: r.ranks, by: r.by, strava: r.strava });
+    setLook('receipt');
+  };
+  const read = async () => {
+    const link = resultLink(paste);
+    setSaid(''); setBusy(true);
+    try {
+      if (!link) {
+        const r = readResult(paste);
+        if (!r.net) setSaid('No finish time in that. Copy the whole page of your own result and paste it here.');
+        else { fill(r); setSaid('Filled in. Check it against your result.'); }
+      } else if (link.from === 'strava') {
+        const { data } = user ? await supabase.from('runner_activities').select('name, started_at, distance_m, moving_time_s').eq('strava_activity_id', link.id).maybeSingle() : {};
+        if (data?.moving_time_s) { fill({ event: data.name, date: istDay(data.started_at), dist: data.distance_m ? `${Number((data.distance_m / 1000).toFixed(2))}K` : '', net: data.moving_time_s, strava: true }); setSaid('Filled in from your run.'); }
+        else setSaid(user ? 'That is not one of your synced runs.' : 'Sign in to use your own Strava run.');
+      } else if (link.from === 'other') {
+        const known = link.event && races.find((q) => sameRace(link.event, q.name));
+        if (known) choose(known.slug); else if (link.event) { choose(''); setOther({ name: link.event.replace(/\s*\b20\d\d\b/, ''), city: '' }); }
+        setTime(''); setBib('');
+        setSaid('That site keeps its results to itself. Open your result there, copy the whole page and paste it here.');
+      } else {
+        const r = await fetchResult(link);
+        if (r) { fill(r); setSaid(`Filled in from ${r.by}.`); } else setSaid('No finish time at that link.');
+      }
+    } catch { setSaid('Could not reach the results site. Copy the page of your result and paste it here.'); }
+    setBusy(false);
+  };
+
   const secs = parseTime(time);
   const have = gpx || run;
   const pts = (lines && have) || NONE;
 
   useEffect(() => {
-    if (!race || !secs) { canvas.current = null; if (shown.current) shown.current.replaceChildren(); return; }
+    if (!race.name || !secs) { canvas.current = null; if (shown.current) shown.current.replaceChildren(); return; }
     let gone = false;
     const sans = `${getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() || 'system-ui'}, system-ui, sans-serif`;
     const f = { body: sans, cond: `${barlow.style.fontFamily}, ${sans}`, serif: `${serif.style.fontFamily}, Georgia, serif`, wide: `${wide.style.fontFamily}, ${sans}` };
     Promise.all([`800 100px ${f.cond}`, `400 100px ${f.serif}`, `italic 400 100px ${f.serif}`, `800 100px ${f.wide}`, `500 30px ${f.wide}`, `600 40px ${sans}`, `700 40px ${sans}`].map((q) => document.fonts.load(q))).catch(() => {}).then(() => {
       if (gone) return;
       const p = day ? parts(day) : null;
-      const cv = finishCard({ race: race.name, city: race.city, dist, km: km(dist), date: p ? `${p.day} ${p.mon} ${p.year}` : '', time: secs, bib: bib.trim(), pts, photo }, look, size, clear, f);
+      const c = { race: race.name, city: race.city, dist, km: km(dist), date: p ? `${p.day} ${p.mon} ${p.year}` : '', time: secs, bib: bib.trim(), pts, photo };
+      const cv = look === 'receipt' ? receiptCard({ ...c, ...found, name: name.trim(), url: `https://runcal.link/${race.slug ? `race/${race.slug}/` : ''}` }) : finishCard(c, look, size, clear, f);
       canvas.current = cv;
-      cv.className = 'finish-canvas';
+      cv.className = `finish-canvas${look === 'receipt' ? ' is-receipt' : ''}`;
       cv.setAttribute('role', 'img');
       cv.setAttribute('aria-label', `${race.name}, ${dist}, ${time}`);
       shown.current?.replaceChildren(cv);
     });
     return () => { gone = true; };
-  }, [race, dist, day, secs, bib, pts, photo, look, size, clear, time]);
+  }, [race, dist, day, secs, bib, pts, photo, look, size, clear, time, name, found]);
 
   const pick = (file, then) => { if (file) then(file); };
   const onPhoto = (file) => { const img = new Image(); img.onload = () => setPhoto(img); img.src = URL.createObjectURL(file); };
   const onGpx = async (file) => { const p = gpxPoints(await file.text()); setGpx(p.length > 1 ? p : null); setNote(p.length > 1 ? '' : 'No route in that file.'); };
 
   const save = () => canvas.current?.toBlob(async (blob) => {
-    const file = new File([blob], `${race.slug}-${look}${clear ? '-clear' : ''}.png`, { type: 'image/png' });
+    const file = new File([blob], `${race.slug || 'race'}-${look}${clear && look !== 'receipt' ? '-clear' : ''}.png`, { type: 'image/png' });
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   }, 'image/png');
 
-  if (!race) return <p className="muted">No race has finished yet this season.</p>;
   return (
     <div className="finish">
       <form className="card card-pad form" onSubmit={(e) => e.preventDefault()}>
+        <label className="field"><span>Your result <small>paste its link, or the page itself</small></span>
+          <textarea rows={2} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="https://" />
+        </label>
+        <div className="btn-row"><button type="button" className="btn" disabled={!paste.trim() || busy} onClick={read}>{busy ? 'Reading' : 'Fill it in'}</button></div>
+        <p className="muted small" role="status">{said}</p>
         <div className="form-grid">
           <label className="field"><span>Race</span>
-            <select value={slug} onChange={(e) => setSlug(e.target.value)}>
+            <select value={slug} onChange={(e) => choose(e.target.value)}>
               {races.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}
+              <option value="">Another race</option>
             </select>
           </label>
+          {!slug && <label className="field"><span>Name of the race</span><input maxLength={80} value={other.name} onChange={(e) => setOther({ ...other, name: e.target.value })} /></label>}
           <label className="field"><span>Race day</span>
             <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
           </label>
           <label className="field"><span>Distance</span>
-            <select value={dist} onChange={(e) => setDist(e.target.value)}>{race.dists.map((d) => <option key={d}>{d}</option>)}</select>
+            <select value={dist} onChange={(e) => { setDist(e.target.value); setFound(null); }}>{!dist && <option value="">Choose</option>}{[...new Set([...race.dists, dist])].filter(Boolean).map((d) => <option key={d}>{d}</option>)}</select>
           </label>
           <label className="field"><span>Official time <small>as the results show it</small></span>
-            <input inputMode="numeric" placeholder="1:52:08" value={time} onChange={(e) => setTime(e.target.value)} aria-invalid={time && !secs ? 'true' : undefined} />
+            <input inputMode="numeric" placeholder="1:52:08" value={time} onChange={(e) => { setTime(e.target.value); setFound(null); }} aria-invalid={time && !secs ? 'true' : undefined} />
           </label>
           <label className="field"><span>Bib <small>optional</small></span>
             <input maxLength={8} value={bib} onChange={(e) => setBib(e.target.value.replace(/[^0-9A-Za-z-]/g, ''))} />
           </label>
+          {look === 'receipt' && <label className="field"><span>Your name <small>optional</small></span><input maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>}
         </div>
         {race.results && <p className="small"><a href={race.results} target="_blank" rel="noopener">Find your time in the official results{race.timing ? ` by ${race.timing}` : ''} ↗</a></p>}
         <div className="btn-row">
@@ -130,16 +184,16 @@ export default function Finish({ races }) {
         <div className="chips" role="radiogroup" aria-label="Look">
           {FINISH_LOOKS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={look === k} className={look === k ? 'on' : ''} onClick={() => setLook(k)}>{label}</button>)}
         </div>
-        <div className="chips" role="radiogroup" aria-label="Size">
+        {look !== 'receipt' && <div className="chips" role="radiogroup" aria-label="Size">
           {[['story', 'Story'], ['post', 'Post']].map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={size === k} className={size === k ? 'on' : ''} onClick={() => setSize(k)}>{label}</button>)}
-        </div>
+        </div>}
       </div>
       {have && <label className="check small"><input type="checkbox" checked={lines} onChange={(e) => setLines(e.target.checked)} /><span>Show the route</span></label>}
-      <label className="check small"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} /><span>See-through, to lay over a photo in Instagram or any editor</span></label>
+      {look !== 'receipt' && <label className="check small"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} /><span>See-through, to lay over a photo in Instagram or any editor</span></label>}
 
-      <div className={`finish-preview${clear ? ' see-through' : ''}`} ref={shown} />
-      {!secs && <p className="muted finish-empty">{time ? 'Type the time like 1:52:08 or 52:08.' : 'Type your official time to see your card.'}</p>}
-      {secs && <div className="btn-row"><button type="button" className="btn primary" onClick={save}>Save or share</button></div>}
+      <div className={`finish-preview${clear && look !== 'receipt' ? ' see-through' : ''}`} ref={shown} />
+      {!secs && <p className="muted finish-empty">{time ? 'Type the time like 1:52:08 or 52:08.' : 'Type your official time to see your card or receipt.'}</p>}
+      {secs && race.name && <div className="btn-row">{look === 'receipt' && <button type="button" className="btn primary" onClick={() => window.print()}>Print</button>}<button type="button" className={look === 'receipt' ? 'btn' : 'btn primary'} onClick={save}>Save or share</button></div>}
     </div>
   );
 }

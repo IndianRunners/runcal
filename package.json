@@ -7,7 +7,7 @@
     "build": "node scripts/build-data.mjs && next build",
     "start": "npx serve out",
     "seed:sql": "node scripts/seed-sql.mjs",
-    "test:db": "node tests/watch.mjs && node tests/plan.mjs && node tests/week.mjs && node tests/recap.mjs && node tests/wrap.mjs && node tests/routes.mjs && node tests/clubs.mjs && node tests/extension.mjs && node tests/pets.mjs && node tests/ground.mjs && node tests/birthday.mjs && node tests/connect.mjs && node tests/checks.mjs && node tests/db.mjs && node tests/reminders.mjs && node tests/runs.mjs && node tests/strava.mjs"
+    "test:db": "node tests/watch.mjs && node tests/plan.mjs && node tests/week.mjs && node tests/recap.mjs && node tests/wrap.mjs && node tests/routes.mjs && node tests/clubs.mjs && node tests/extension.mjs && node tests/pets.mjs && node tests/ground.mjs && node tests/birthday.mjs && node tests/connect.mjs && node tests/checks.mjs && node tests/result.mjs && node tests/db.mjs && node tests/reminders.mjs && node tests/runs.mjs && node tests/strava.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

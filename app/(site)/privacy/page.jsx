@@ -92,7 +92,9 @@ export default function Privacy() {
           </li>
           <li>
             <b>Finish cards.</b> The card is drawn in your browser. Your photo, a GPX file you add and the time
-            you type never leave your device; the route from your own run is read from your account.
+            you type never leave your device; the route from your own run is read from your account. If you
+            paste a link to your result on MyRace India or Alpha Racing Solution, your browser reads that one
+            result from their site, and RunCal keeps none of it.
           </li>
           <li>
             <b>Runs you join or host.</b> The host sees your first name and whether you run or help. Your
