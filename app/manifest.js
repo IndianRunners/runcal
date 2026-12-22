@@ -8,6 +8,6 @@ export default function manifest() {
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
     ],
-    shortcuts: [{ name: 'Connect', url: '/connect/' }, { name: 'Daily runs', url: '/runs/' }, { name: 'Add a run', url: '/runs/?tab=mine' }],
+    shortcuts: [{ name: 'Daily runs', url: '/runs/' }, { name: 'Add a run', url: '/runs/?tab=mine' }],
   };
 }
