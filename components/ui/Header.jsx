@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/components/account/Session';
-import Cat from '@/components/ui/Cat';
+import Pets from '@/components/ui/Pets';
 import { SignInForm, Sheet } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 import { openSearch } from '@/components/ui/Palette';
@@ -57,7 +57,7 @@ export default function Header() {
             <Link key={href} href={href} className={(href === '/' ? path === '/' : path.startsWith(href)) ? 'on' : ''}>{label}</Link>
           ))}
         </nav>
-        <Cat />
+        <Pets />
         <div className="top-actions">
           <button className="btn small ghost search-btn" onClick={openSearch} aria-label="Search races, cities and distances" title="Search ( / )">
             <Icon name="search" /><span className="hide-sm">Search</span><kbd className="hide-sm">/</kbd>
