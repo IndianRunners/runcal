@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 // What shipped lately: one quiet line on every runner's dashboard until they close it.
 // Change NOW when the links change, and the line shows again once.
 const SEEN_KEY = 'runcal:new-seen';
-const NOW = '2026-12-dog';
+const NOW = '2026-12-ground';
 
 export default function WhatsNew() {
   const [open, setOpen] = useState(false);
@@ -15,7 +15,7 @@ export default function WhatsNew() {
   return (
     <p className="whats-new">
       <b>New</b>
-      <span><Link href="/routes/">Your running dog</Link> · <Link href="/stravawrap2026/#month">Your month as a wrap</Link> · <Link href="/routes/">Your routes, drawn</Link></span>
+      <span><Link href="/routes/">Your running dog</Link> · <Link href="/stravawrap2026/#month">Your month as a wrap</Link> · <Link href="/routes/">Ground you’ve covered</Link></span>
       <button type="button" aria-label="Close" onClick={close}>×</button>
     </p>
   );
