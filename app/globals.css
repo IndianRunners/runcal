@@ -1043,7 +1043,14 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .finish { display: grid; gap: 14px; }
 .finish-own > * + * { margin-top: 14px; }
 .finish-own > summary { cursor: pointer; }
-.finish-opts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+/* The looks as small previews. Always on dark, since the words are white. */
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.look { height: 104px; padding: 12px; border: 0; border-radius: 12px; background: #1d1f22; cursor: pointer; display: grid; place-items: center; overflow: hidden; min-width: 0; }
+.look canvas { width: 100%; height: 80px; object-fit: contain; }
+.look-receipt { padding-bottom: 0; }
+.look-receipt canvas { width: 64px; height: 92px; object-fit: cover; object-position: top; border-radius: 2px 2px 0 0; background: #fff; }
+.look.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+.finish-opts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .finish-preview { display: grid; justify-items: center; }
 .finish-canvas { width: min(100%, 360px); height: auto; border-radius: 14px; box-shadow: var(--shadow); }
 .finish-preview.see-through .finish-canvas { background: repeating-conic-gradient(#4a4a50 0 25%, #5c5c63 0 50%) 0 0 / 24px 24px; }

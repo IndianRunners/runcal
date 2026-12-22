@@ -1,3 +1,4 @@
+import { legs, looksFor } from '../lib/finishcard.js';
 import assert from 'node:assert/strict';
 import { distIn, distOf, forward, runResult, myRaceResult, readResult, resultLink } from '../lib/result.js';
 import { lookUp, timeKeeper } from '../supabase/functions/result/sites.js';
@@ -53,4 +54,12 @@ const ran = runResult(act(21)), short = runResult(act(3, { source: 'garmin', spl
 assert.deepEqual([ran.plain, ran.date, ran.dist, ran.net, ran.synced, ran.splits.map((s) => [s.km, s.time])], [true, '2026-01-18', '21.3K', 6390, 'Strava', [[5, 1500], [10, 3000], [15, 4500], [20, 6000]]]);
 assert.deepEqual([short.event, short.plain, short.splits, short.synced], ['A Marathon', false, [], 'Garmin']);
 assert.deepEqual(runResult(act(3)).splits.map((s) => s.km), [1, 2, 3]);
+assert.deepEqual([ran.at, runResult(act(3, { elevation_m: '41.6' })).elev, ran.elev], ['4:40 am', 42, null]);
+const last = readResult('A Hill Run 2026\nSplits\n15 KM\n1:21:26\n20 KM\n1:48:00\nFinish\n1:53:11');
+assert.deepEqual([last.net, last.splits.at(-1)], [6791, { km: 20, time: 6480 }]);
+// Pace between splits, and no look offered that the result has nothing for.
+assert.deepEqual(legs([{ km: 5, time: 1500 }, { km: 10, time: 2900 }]), [{ km: 5, pace: 300 }, { km: 10, pace: 280 }]);
+const keys = (c) => looksFor(c).map(([k]) => k);
+assert.ok(!keys({ km: null, pts: [], splits: [] }).some((k) => ['bars', 'route', 'tally'].includes(k)));
+assert.ok(['bars', 'route', 'tally'].every((k) => keys({ km: 10, pts: [[1, 1], [2, 2]], splits: [{}, {}] }).includes(k)));
 console.log('pass  result: links, pasted pages, only what they say');
