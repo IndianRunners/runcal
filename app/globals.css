@@ -1318,3 +1318,12 @@ video.connect-code { aspect-ratio: 1; object-fit: cover; background: #000; }
 .met li > div { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .met-ways { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
 .met-ways a { text-decoration: underline; padding: 4px 0; }
+
+/* Race checklist */
+.checklist ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px 20px; }
+.checklist li { display: flex; gap: 10px; }
+.checklist li svg { flex: none; margin-top: 2px; color: var(--accent); }
+.checklist li.warn svg { color: var(--hot); }
+.checklist li span { display: grid; align-content: start; min-width: 0; font-size: 14px; }
+.checklist li a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--line-2); overflow-wrap: anywhere; }
+.checklist-ask { display: grid; gap: 8px; justify-items: start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }

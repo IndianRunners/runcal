@@ -6,6 +6,7 @@ import { km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
 import { Countdown, DaysToGo, EntryFacts, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
 import RegBadge from '@/components/calendar/RegBadge';
+import Checklist from '@/components/race/Checklist';
 import Conditions from '@/components/race/Conditions';
 import Shakeouts from '@/components/runs/Shakeouts';
 import RoadToRace from '@/components/runs/RoadToRace';
@@ -134,6 +135,8 @@ export default async function RacePage({ params }) {
               </div>
             </section>
           )}
+
+          <Checklist r={r} show={show} />
 
           {e?.date && <Conditions city={r.city} coords={cities[r.city] || null} date={e.date} startTimes={e.start_times} />}
 

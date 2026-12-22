@@ -292,6 +292,17 @@ r = await anon.from('open_runs').select('joined, volunteers').eq('id', sk.id).si
 ok(r.data.joined === 3 && r.data.volunteers === 1, 'leaving lowers both counts');
 r = await host.c.from('runs').update({ volunteers: 50 }).eq('id', sk.id);
 ok(!!r.error, 'hosts cannot write the volunteer count');
+// Breakfast after the race: on race day only, and "coming alone" reaches the others.
+r = await host.c.from('runs').insert({ ...shake, title: 'Breakfast', kind: 'breakfast', race_slug: soon, starts_at: inDays(5) });
+ok(/race day/.test(r.error?.message || ''), 'breakfast is on race day, not before');
+r = await host.c.from('runs').insert({ ...shake, title: 'Breakfast', kind: 'breakfast', distance_km: null, race_slug: soon, starts_at: `${day(6)}T04:30:00Z` }).select().single();
+ok(!r.error && r.data.city === 'Leh', `breakfast is hosted in the race city ${r.error?.message || ''}`);
+const eat = r.data;
+await ann.c.from('profiles').update({ show_me: true }).eq('user_id', ann.id);
+r = await ann.c.from('run_joins').insert({ run_id: eat.id, solo: true });
+ok(!r.error, `a runner joins alone ${r.error?.message || ''}`);
+r = await host.c.rpc('run_people', { p_run: eat.id });
+ok(r.data?.find((p) => p.name === 'Ann')?.solo === true && r.data.find((p) => p.is_host)?.solo === false, 'the others see who comes alone');
 await admin.from('races').delete().in('slug', [soon, far, local]);
 r = await admin.from('runs').select('id').eq('id', sk.id);
 ok(r.data.length === 0, 'removing a race removes its shakeouts');
@@ -333,6 +344,22 @@ await admin.auth.admin.deleteUser(dee.id);
   const h = (await admin.from('profiles').select('handle').eq('user_id', ann.id).single()).data.handle;
   q = await anon.rpc('runner_page', { p_handle: h });
   ok(q.data?.ran_together === 1, `the runner page counts runs the host ticked (${q.data?.ran_together})`);
+
+  // People you have run with: ticked together, shown by choice, reachable.
+  q = await ann.c.rpc('run_met');
+  ok(q.data?.length === 1 && q.data[0].instagram === 'meera.runs' && q.data[0].together === 1 && q.data[0].last_run === 'Club tempo', `a ticked runner finds the host again ${JSON.stringify(q.data)} ${q.error?.message || ''}`);
+  ok(!Object.keys(q.data?.[0] || {}).some((k) => /user_id|email|city/.test(k)), 'with no id, email or city');
+  await ann.c.from('profiles').update({ show_me: true, instagram: 'ann.runs' }).eq('user_id', ann.id);
+  q = await host.c.rpc('run_met');
+  ok(q.data?.some((p) => p.instagram === 'ann.runs'), 'and the host finds the runner');
+  await ann.c.from('profiles').update({ show_me: false }).eq('user_id', ann.id);
+  q = await host.c.rpc('run_met');
+  ok(q.data?.length === 0, 'not once they stop showing themselves');
+  await bob.c.from('run_joins').insert({ run_id: club.id });
+  q = await bob.c.rpc('run_met');
+  ok(q.data?.length === 0, 'joining without being ticked finds nobody');
+  q = await anon.rpc('run_met');
+  ok(!!q.error, 'visitors cannot ask');
 }
 
 // Rides and birthday runs are kinds of hosted outing; nothing else is.

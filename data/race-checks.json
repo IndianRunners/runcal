@@ -1,0 +1,870 @@
+{
+ "adani-ahmedabad-marathon": {
+  "police": {
+   "note": "500+ police deployed along route",
+   "quote": "Ahmedabad Police will deploy more than 500 personnel along the route",
+   "url": "https://www.republicworld.com/sports/adani-ahmedabad-marathon-2025-32000-runners-expected-for-10th-edition-police-deploy-500-personnel-2026-11-27-141978",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Riverfront roads closed 1am to 11:30am",
+   "quote": "both the eastern and western sides of the Sabarmati Riverfront Road will remain completely closed",
+   "url": "https://deshgujarat.com/2026/11/27/sabarmati-riverfront-roads-to-remain-shut-on-nov-29-traffic-diversions-announced/",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Water and hydration stations on route",
+   "quote": "Water and hydration stations will be available at designated intervals along the race route.",
+   "url": "https://online.flippingbook.com/view/268747124",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Medical teams and ambulances on course",
+   "quote": "medical teams, emergency personnel and ambulances will be stationed at strategic points along the course",
+   "url": "https://www.republicworld.com/sports/adani-ahmedabad-marathon-2025-32000-runners-expected-for-10th-edition-police-deploy-500-personnel-2026-11-27-141978",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route maps in runners' guide",
+   "quote": "ROUTES, ELEVATIONS & FACILITIES",
+   "url": "https://online.flippingbook.com/view/268747124",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Certified by AIMS and AFI",
+   "quote": "AAM is certified by the Athletics Federation of India (AFI) and the Association of International Marathons",
+   "url": "https://www.tribuneindia.com/news/sports/top-notch-security-traffic-coordination-and-medical-arrangements-in-place-for-the-9th-adani-ahmedabad-marathon",
+   "edition": 2025
+  }
+ },
+ "au-jaipur-marathon": {
+  "water": {
+   "note": "Hydration stations along the course",
+   "quote": "Medical teams, ambulances and hydration stations will be available throughout the course.",
+   "url": "https://marathonjaipur.com/42k-run",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical teams and ambulances on course",
+   "quote": "Medical teams, ambulances and hydration stations will be available throughout the course.",
+   "url": "https://marathonjaipur.com/42k-run",
+   "edition": 2027
+  },
+  "insurance": {
+   "note": "Not provided, per the terms",
+   "quote": "The organisers do not provide insurance coverage unless specifically stated otherwise.",
+   "url": "https://marathonjaipur.com/terms-condition",
+   "edition": 2027,
+   "warn": true
+  }
+ },
+ "bajaj-pune-marathon": {
+  "water": {
+   "note": "Hydration along route, start and finish",
+   "quote": "Hydration, electrolyte and energy drinks along the route and at start/finish point",
+   "url": "https://bajajpunemarathon.com/",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Medical support listed",
+   "quote": "at start/finish point Medical Support Post race refreshments",
+   "url": "https://bajajpunemarathon.com/",
+   "edition": 2026
+  }
+ },
+ "bharat-midnight-marathon": {
+  "water": {
+   "note": "Water stations every 1.2 km",
+   "quote": "Every 1.2 km. i.e. 4 stations on the Race route/loop including at the Start/Finish line.",
+   "url": "https://bharatmidnightmarathon.run/bengaluru/faqs/",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "2 medical tents, 65+ medics, 4 ambulances",
+   "quote": "There will be 2 large medical tents with over 20 beds each, attended by over 65 doctors and paramedics.",
+   "url": "https://bharatmidnightmarathon.run/bengaluru/faqs/",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Traffic restrictions 2 pm Dec 5 to 5 am Dec 6",
+   "quote": "traffic restrictions will be in place from 2 pm on 5 December to 5 am on 6 December",
+   "url": "https://www.constructionworld.in/amp/resources-company-news/bharat-midnight-marathon-unveils---run-for-swasth-bharat---theme/100332",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route map PDF on the race site",
+   "quote": "Race Route Map",
+   "url": "https://bharatmidnightmarathon.run/bangalore/wp-content/uploads/sites/10/2025/11/Route-Map_v2.pdf",
+   "edition": 2025
+  },
+  "course": {
+   "note": "Route measured and certified by AIMS",
+   "quote": "The route is measured and certified by AIMS",
+   "url": "https://bharatmidnightmarathon.run/bengaluru/faqs/",
+   "edition": 2026
+  }
+ },
+ "chase-delhi-half-marathon": {
+  "water": {
+   "note": "Water stations listed",
+   "quote": "Facilities at the event Free parking available Free water stations available",
+   "url": "https://www.district.in/events/chase-delhi-half-marathon-2027-mar14-2027-buy-tickets",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "On-site medical and physiotherapy help",
+   "quote": "Exclusive Chaser finisher medal On-site medical and physiotherapy assistance",
+   "url": "https://www.district.in/events/chase-delhi-half-marathon-2027-mar14-2027-buy-tickets",
+   "edition": 2027
+  }
+ },
+ "cognizant-new-delhi-marathon": {
+  "police": {
+   "note": "Delhi Traffic Police issued an advisory",
+   "quote": "Delhi Traffic Police on Friday issued a traffic advisory for February 22 in view of the New Delhi Marathon",
+   "url": "https://inshorts.com/en/news/traffic-advisory-issued-for-sunday-over-new-delhi-marathon-1771607875723",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Roads closed 3:15am to 10:30am",
+   "quote": "Below mentioned roads closed between 3:15AM TO 10:30AM",
+   "url": "https://www.newdelhimarathon.com/assets/docs/Booklet_2026.pdf",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Aid stations every km",
+   "quote": "Well Equipped aid stations every kilometer all along the route",
+   "url": "https://www.newdelhimarathon.com/assets/docs/Booklet_2026.pdf",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Ambulances and bike paramedics on route",
+   "quote": "enroute there are bike paramedics patrolling the route.",
+   "url": "https://www.newdelhimarathon.com/assets/docs/Booklet_2026.pdf",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route maps in 2026 booklet",
+   "quote": "Marathon Route Map",
+   "url": "https://www.newdelhimarathon.com/assets/docs/Booklet_2026.pdf",
+   "edition": 2026
+  }
+ },
+ "freshworks-chennai-marathon": {
+  "police": {
+   "note": "Chennai Traffic Police announced diversions",
+   "quote": "the Greater Chennai Traffic Police have announced traffic diversions from 3 am to 8 am.",
+   "url": "https://www.dtnext.in/news/chennai/traffic-diversions-for-chennai-marathon-on-january-5-check-details-here-817931",
+   "edition": 2025
+  },
+  "roads": {
+   "note": "Traffic diversions, 3am to 8am",
+   "quote": "Vehicles will not be allowed from War Memorial to Gandhi Statue in incoming and outgoing directions.",
+   "url": "https://www.dtnext.in/news/chennai/traffic-diversions-for-chennai-marathon-on-january-5-check-details-here-817931",
+   "edition": 2025
+  }
+ },
+ "goa-marathon": {
+  "water": {
+   "note": "Aid stations along the course",
+   "quote": "Water and medical TBA Aid station and medical points along the course.",
+   "url": "https://goamarathon.org/races",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical points along the course",
+   "quote": "Aid station and medical points along the course.",
+   "url": "https://goamarathon.org/races",
+   "edition": 2027
+  },
+  "route": {
+   "note": "Route map for each distance",
+   "quote": "Every race starts and finishes at SAG Ground, Campal. Open a map to see the full course for your distance.",
+   "url": "https://goamarathon.org/races",
+   "edition": 2027
+  }
+ },
+ "iem-uem-kolkata-marathon": {
+  "police": {
+   "note": "Bidhannagar Police handled safety and traffic",
+   "quote": "appreciation to the Bidhannagar Police Commission for ensuring flawless safety and traffic management.",
+   "url": "https://www.aims-worldrunning.org/races/10498.html",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Water at each aid station",
+   "quote": "Each aid station has water, energy drinks, fruits, biscuits and pain relief sprays.",
+   "url": "https://iemuemkolkatamarathon.org/",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical staff at every aid station",
+   "quote": "Medical professionals are also stationed at every aid station to handle emergencies.",
+   "url": "https://iemuemkolkatamarathon.org/",
+   "edition": 2027
+  },
+  "course": {
+   "note": "AIMS certified course, per organiser",
+   "quote": "Its certified course meets rigorous global standards for accuracy and safety",
+   "url": "https://iemuemkolkatamarathon.org/",
+   "edition": 2027
+  }
+ },
+ "indian-navy-half-marathon-delhi": {
+  "roads": {
+   "note": "Delhi Traffic Police advisory with diversions",
+   "quote": "Traffic movement will be regulated and diversions imposed on several key roads",
+   "url": "https://www.devdiscourse.com/article/business/3788136-traffic-curbs-diversions-in-parts-of-central-delhi-for-indian-navy-half-marathon-on-feb-1",
+   "edition": 2026
+  }
+ },
+ "indianoil-wnc-navy-half-marathon": {
+  "water": {
+   "note": "Water and energy drinks along the route",
+   "quote": "Hydration, electrolyte & energy drinks along the route, start and finish points.",
+   "url": "https://wncnavyhalfmarathon.com/",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Medical support and ambulances along the route",
+   "quote": "Medical support, well-equipped ambulances along the route",
+   "url": "https://wncnavyhalfmarathon.com/",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Nine South Mumbai roads closed for the race",
+   "quote": "Authorities closed nine key roads and altered over 30 BEST bus routes",
+   "url": "https://www.freepressjournal.in/mumbai/attention-mumbaikars-mumbai-navy-marathon-causes-major-traffic-disruptions-30-best-bus-routes-take-hit",
+   "edition": 2025
+  },
+  "course": {
+   "note": "Certified by AIMS, per the organiser",
+   "quote": "Certified By Association of International Marathons and Distance Races",
+   "url": "https://wncnavyhalfmarathon.com/",
+   "edition": 2026
+  }
+ },
+ "jammu-half-marathon": {
+  "water": {
+   "note": "Aid stations at regular intervals",
+   "quote": "aid stations providing water, energy drinks, and medical assistance will be located at regular intervals",
+   "url": "https://jammumarathon.jk.gov.in/",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical teams on route and at start/finish",
+   "quote": "medical teams will be stationed along the route and at the start/finish area",
+   "url": "https://jammumarathon.jk.gov.in/",
+   "edition": 2027
+  },
+  "route": {
+   "note": "Route described on site",
+   "quote": "MA Stadium > Vivekananda Chowk via Gumat > Raghunath Mandir > City Chowk",
+   "url": "https://jammumarathon.jk.gov.in/",
+   "edition": 2027
+  },
+  "course": {
+   "note": "AIMS certified; 21K, 10K, 5K measured",
+   "quote": "The Jammu Marathon is certified by AIMS (Association of International Marathons and Distance Races).",
+   "url": "https://jammumarathon.jk.gov.in/",
+   "edition": 2027
+  }
+ },
+ "jbg-kolkata-marathon": {
+  "water": {
+   "note": "Aid stations with water about every 1-2 km (full)",
+   "quote": "AID STATIONS AVAILABLE AT: 1 KM | 2 KM | 2.8 KM | 3.8 KM | 4.8 KM | 6 KM | 7 KM | 8.5 KM",
+   "url": "https://jbgkolkatamarathon.com/Race_Day_Guide_Book_2026.pdf",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "11 medical stations and 8 ambulances on route",
+   "quote": "11 MEDICAL STATIONS & 8 AMBULANCES ON ROUTE MANNED BY TRAINED PROFESSIONALS.",
+   "url": "https://jbgkolkatamarathon.com/Race_Day_Guide_Book_2026.pdf",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route maps in the race day guide book",
+   "quote": "FULL MARATHON ROUTE MAP",
+   "url": "https://jbgkolkatamarathon.com/Race_Day_Guide_Book_2026.pdf",
+   "edition": 2026
+  },
+  "course": {
+   "note": "World Athletics certified measured course",
+   "quote": "CERTIFIED MEASURED COURSE WORLD ATHLETICS",
+   "url": "https://jbgkolkatamarathon.com/Race_Day_Guide_Book_2026.pdf",
+   "edition": 2026
+  }
+ },
+ "k10k-cancer-awareness-run": {
+  "water": {
+   "note": "On-course hydration",
+   "quote": "Amenities for Runners? On-Course Hydration Medical Support Water Bottle",
+   "url": "https://k10k.run/event-info.html",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical support",
+   "quote": "Amenities for Runners? On-Course Hydration Medical Support",
+   "url": "https://k10k.run/event-info.html",
+   "edition": 2027
+  }
+ },
+ "kashmir-marathon": {
+  "roads": {
+   "note": "Traffic restrictions and diversions on city roads",
+   "quote": "traffic movement will remain restricted from 5:00 AM to 1:30 PM on major city roads including Residency Road, M.A. Road",
+   "url": "https://kashmirlife.net/traffic-advisory-issued-for-kashmir-marathon-2025-in-srinagar-on-november-2-411105/",
+   "edition": 2025
+  }
+ },
+ "kd-amdavad-marathon": {
+  "police": {
+   "note": "Police deputed at venue and on route",
+   "quote": "Participants are requested to cooperate with the police and security personnel deputed at the event venue and on route.",
+   "url": "https://kdamdavadmarathon.com/rules-regulations.html",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Aid stations along the route",
+   "quote": "The route will have adequate aid stations, loaded with hydration, energy and medical facilities along the route.",
+   "url": "https://kdamdavadmarathon.com/faq.html",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Aid stations and mobile healthcare units",
+   "quote": "medical facilities along the route. Mobile healthcare units are also available.",
+   "url": "https://kdamdavadmarathon.com/faq.html",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route maps page",
+   "quote": "32 km 21 km 10 km 5 km",
+   "url": "https://kdamdavadmarathon.com/race-routes.html",
+   "edition": 2026
+  }
+ },
+ "ladakh-marathon": {
+  "roads": {
+   "note": "Partial road closure in Leh town",
+   "quote": "there will be partial road closure of Leh town along the course of the Ladakh Marathon races",
+   "url": "https://ladakhmarathon.com/race-day/",
+   "edition": 2026
+  },
+  "water": {
+   "note": "14 hydration and aid stations (marathon)",
+   "quote": "14 Hydration & Aid stations providing with: Water",
+   "url": "https://ladakhmarathon.com/races/marathon/",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Ambulances and medical aid stations",
+   "quote": "Mobile ambulances with emergency first aid will ply along the route besides medical aid stations",
+   "url": "https://ladakhmarathon.com/faqs/",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Course map and description",
+   "quote": "A Closer Look At The Course",
+   "url": "https://ladakhmarathon.com/races/marathon/",
+   "edition": 2026
+  },
+  "course": {
+   "note": "AIMS-certified",
+   "quote": "An AIMS-certified event, it is home to some of the world",
+   "url": "https://ladakhmarathon.com/race-information/",
+   "edition": 2026
+  }
+ },
+ "mumbai-half-marathon": {
+  "police": {
+   "note": "Police deputed at venues and on route",
+   "quote": "co-operate with the police and security personnel deputed at the event venues and on route",
+   "url": "https://www.mumbaihalfmarathon.com/rules",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Water points and aid stations along the route",
+   "quote": "Aid stations, water points, and medical support will be available along the route.",
+   "url": "https://www.mumbaihalfmarathon.com/route-map",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Medical support along the route",
+   "quote": "water points, and medical support will be available along the route.",
+   "url": "https://www.mumbaihalfmarathon.com/route-map",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route maps for half, 10K and 5K",
+   "quote": "Explore the race routes for all categories",
+   "url": "https://www.mumbaihalfmarathon.com/route-map",
+   "edition": 2026
+  }
+ },
+ "namma-hejje-bengaluru-half-marathon": {
+  "water": {
+   "note": "On-route hydration",
+   "quote": "premium finisher medals, event T-shirts, on-route hydration and refreshments",
+   "url": "https://www.district.in/events/namma-hejje-bengaluru-half-marathon-2027-first-edition-feb20-2027-buy-tickets",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical support listed",
+   "quote": "Medical Support Throughout the Event",
+   "url": "https://www.district.in/events/namma-hejje-bengaluru-half-marathon-2027-first-edition-feb20-2027-buy-tickets",
+   "edition": 2027
+  }
+ },
+ "nitrrothon-pune": {
+  "water": {
+   "note": "Hydration stations along the route",
+   "quote": "Hydration stations will be available along the route to keep you energized and safe.",
+   "url": "https://alpharacingsolution.com/e/nitrrothon-2026",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Medical assistance along the route",
+   "quote": "Medical assistance will be available along the route for emergencies.",
+   "url": "https://www.district.in/pune-nitrrothon-2025-mar23-2025/event",
+   "edition": 2025
+  }
+ },
+ "nmdc-hyderabad-marathon": {
+  "police": {
+   "note": "Hyderabad Traffic Police announced diversions",
+   "quote": "Hyderabad traffic police have announced diversions at several key junctions on Sunday",
+   "url": "https://telanganatoday.com/hyderabad-traffic-police-announce-diversions-for-sunday-marathon",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Restrictions 4:30am to 9:30am",
+   "quote": "The traffic restrictions will be implemented on a need basis from 4.30 am.",
+   "url": "https://telanganatoday.com/hyderabad-traffic-police-announce-diversions-for-sunday-marathon",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Aid stations with water every 2 km",
+   "quote": "fully equipped aid stations will be located every 2km along the route, offering water",
+   "url": "https://www.nmdchyderabadmarathon.com/faqs",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Apollo partner; medical teams and ambulances",
+   "quote": "Apollo Hospitals will serve as the Medical Partner for the event",
+   "url": "https://www.nmdchyderabadmarathon.com/medical-advisory",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Interactive route map",
+   "quote": "Marathon interactive route map",
+   "url": "https://www.nmdchyderabadmarathon.com/marathon",
+   "edition": 2026
+  }
+ },
+ "pangong-frozen-lake-marathon": {
+  "water": {
+   "note": "Energy stations every 4 to 5 km, lukewarm water",
+   "quote": "There will be an energy station every 4 kilometers along with a medical first aid facility and ambulances.",
+   "url": "https://pangongfrozenlakemarathon.com/full-marathon/",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical team, oxygen and ambulances at stations",
+   "quote": "We will set up Energy stations each with a medical team equipped with oxygen and ambulances.",
+   "url": "https://pangongfrozenlakemarathon.com/full-marathon/",
+   "edition": 2027
+  }
+ },
+ "pune-international-marathon": {
+  "police": {
+   "note": "Organisers work with police on race day",
+   "quote": "We work closely with the police and other organisations and have a range of measures in place",
+   "url": "https://www.marathonpune.com/pdf/PIM_Event-Guide.pdf",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Traffic-free route, planned with Traffic Police",
+   "quote": "Route closure is planned after intense consultation with the Traffic Police",
+   "url": "https://www.marathonpune.com/faq.html",
+   "edition": 2026
+  },
+  "water": {
+   "note": "20 water stations on the full marathon",
+   "quote": "WATER STATIONS...20 MEDICAL AIDS.......20",
+   "url": "https://www.marathonpune.com/pdf/PIM_Event-Guide.pdf",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "20 medical aid points and 20 ambulances",
+   "quote": "WATER STATIONS...20 MEDICAL AIDS.......20 ENERGY DRINK......10",
+   "url": "https://www.marathonpune.com/pdf/PIM_Event-Guide.pdf",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route maps in the event guide",
+   "quote": "ROUTE MAP 42.195 KM",
+   "url": "https://www.marathonpune.com/pdf/PIM_Event-Guide.pdf",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Measured and certified course",
+   "quote": "its route is measured and certified by IAAF Route measurer",
+   "url": "https://www.marathonpune.com/faq.html",
+   "edition": 2026
+  }
+ },
+ "pune-womens-half-marathon": {
+  "water": {
+   "note": "Hydration and electrolytes along the route",
+   "quote": "Hydration, electrolytes and energy support along the route",
+   "url": "https://alpharacingsolution.com/e/pwhm-2027",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical support and emergency care",
+   "quote": "Dedicated medical support and emergency care",
+   "url": "https://alpharacingsolution.com/e/pwhm-2027",
+   "edition": 2027
+  }
+ },
+ "punekar-half-marathon": {
+  "water": {
+   "note": "Hydration listed",
+   "quote": "Fresh Breakfast, 7) Route Support, 8) Hydration, 9) Medical Support",
+   "url": "https://alpharacingsolution.com/e/punekar-half-marathon-2025",
+   "edition": 2025
+  },
+  "medical": {
+   "note": "Medical support and ambulance listed",
+   "quote": "8) Hydration, 9) Medical Support, 10) Ambulance, 11) Goodies Bag",
+   "url": "https://alpharacingsolution.com/e/punekar-half-marathon-2025",
+   "edition": 2025
+  }
+ },
+ "sbi-green-marathon-ahmedabad": {
+  "course": {
+   "note": "Organiser lists half and 10K as AIMS certified",
+   "quote": "Timed Race Half Marathon (AIMS Certified) Age Category",
+   "url": "https://www.greenmarathon.in/cities/ahmedabad",
+   "edition": 2027
+  }
+ },
+ "sbi-green-marathon-bengaluru": {
+  "course": {
+   "note": "Organiser lists half and 10K as AIMS certified",
+   "quote": "Timed Race Half Marathon(AIMS Certified) Age Category",
+   "url": "https://www.greenmarathon.in/cities/bengaluru",
+   "edition": 2027
+  }
+ },
+ "sbi-green-marathon-delhi": {
+  "course": {
+   "note": "Organiser lists half and 10K as AIMS certified",
+   "quote": "Timed Race Half Marathon (AIMS Certified) Age Category",
+   "url": "https://www.greenmarathon.in/cities/delhi",
+   "edition": 2027
+  }
+ },
+ "sbi-green-marathon-pune": {
+  "course": {
+   "note": "Organiser lists half and 10K as AIMS certified",
+   "quote": "Timed Race Half Marathon (AIMS Certified) Age Category",
+   "url": "https://www.greenmarathon.in/cities/pune",
+   "edition": 2027
+  }
+ },
+ "sekhon-indian-air-force-marathon": {
+  "water": {
+   "note": "Every 2 km",
+   "quote": "Hydration point at every 2 KM",
+   "url": "https://sekhoniafmarathon.in/",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Full medical support; Yashoda Medicity is medical partner",
+   "quote": "each equipped with electronic timing and full medical support",
+   "url": "https://sekhoniafmarathon.in/",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Delhi Traffic Police advisory, roads restricted",
+   "quote": "दिल्ली ट्रैफिक पुलिस ने रविवार को हो रहे ‘सेखों मैराथन 2026’ को लेकर ट्रैफिक एडवाइजरी जारी की है।",
+   "url": "https://ddnews.gov.in/several-roads-in-delhi-closed-today-due-to-the-sekhon-indian-air-force-marathon-2026-traffic-advisory-issued/",
+   "edition": 2026
+  },
+  "course": {
+   "note": "AIMS certified route, per the organiser",
+   "quote": "Customized dry-fit running tee AIMS Certified Route",
+   "url": "https://sekhoniafmarathon.in/",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route maps for 21K, 10K and 5K",
+   "quote": "Race Categories & Route Maps",
+   "url": "https://sekhoniafmarathon.in/",
+   "edition": 2026
+  }
+ },
+ "skf-goa-river-marathon": {
+  "roads": {
+   "note": "Course closed to vehicles start to cut-off",
+   "quote": "The entire course is closed to vehicles from start gun to cut-off.",
+   "url": "https://www.skfgoarivermarathon.com",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Every 1-1.5 km",
+   "quote": "Water, electrolytes, and fruit at regular stations.",
+   "url": "https://www.skfgoarivermarathon.com",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Medical crew on route",
+   "quote": "Medical crew and washroom facilities on route.",
+   "url": "https://www.skfgoarivermarathon.com",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Out-and-back route map along the Zuari River",
+   "quote": "an AIMS-certified out-and-back route hugging the banks of the Zuari River in Chicalim, Goa.",
+   "url": "https://www.skfgoarivermarathon.com",
+   "edition": 2026
+  },
+  "course": {
+   "note": "AIMS certified, per organiser",
+   "quote": "an AIMS-certified out-and-back route hugging the banks of the Zuari River",
+   "url": "https://www.skfgoarivermarathon.com",
+   "edition": 2026
+  }
+ },
+ "tata-mumbai-marathon": {
+  "police": {
+   "note": "Mumbai Traffic Police issued an advisory",
+   "quote": "Mumbai Traffic Police have released an advisory for the upcoming Marathon on Sunday.",
+   "url": "https://www.freepressjournal.in/sports/tata-mumbai-marathon-2026-major-road-closures-during-race-hours-police-issue-traffic-advisory",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Road closures and diversions on race day",
+   "quote": "several roads in and around the city will be closed and diverted",
+   "url": "https://www.freepressjournal.in/sports/tata-mumbai-marathon-2026-major-road-closures-during-race-hours-police-issue-traffic-advisory",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Water and electrolyte stations",
+   "quote": "Use water and electrolyte stations as required, but avoid overhydration.",
+   "url": "https://tatamumbaimarathon.procam.in/event-medical-advisory",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical stations, ambulances, bike paramedics",
+   "quote": "Medical base camps, on-course medical stations, ambulances with doctors and paramedics, bike paramedics",
+   "url": "https://tatamumbaimarathon.procam.in/event-medical-advisory",
+   "edition": 2027
+  },
+  "course": {
+   "note": "Measured and certified (World Athletics/AIMS)",
+   "quote": "the race courses have been measured and certified in accordance with globally recognised standards",
+   "url": "https://tatamumbaimarathon.procam.in/world-athletics-resource",
+   "edition": 2027
+  }
+ },
+ "tata-steel-world-25k-kolkata": {
+  "police": {
+   "note": "New route set with Kolkata Police",
+   "quote": "we have introduced a new route in collaboration with Kolkata Police",
+   "url": "https://tatasteelworld25k.procam.in/latest-news/tata-steel-world-25-k-kolkata-2026-11th-edition-gears-up-with-medal-of-steel-and-new-route",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Fortis is medical partner",
+   "quote": "Medical Partner – Fortis Philanthropy Partner – Impact 360",
+   "url": "https://tatasteelworld25k.procam.in/latest-news/tata-steel-world-25-k-kolkata-2026-11th-edition-gears-up-with-medal-of-steel-and-new-route",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Measured and certified (World Athletics/AIMS)",
+   "quote": "the race courses have been measured and certified in accordance with globally recognised standards",
+   "url": "https://tatasteelworld25k.procam.in/world-athletics-resource",
+   "edition": 2026
+  }
+ },
+ "tata-ultra-marathon": {
+  "water": {
+   "note": "28 water points on the route",
+   "quote": "How many water points on the route? 28 Stations",
+   "url": "https://tataultra.com/faqs.html",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Cardiac ambulances and aid stations along the route",
+   "quote": "Cardiac ambulances equipped with doctors and paramedic staff will be stationed at the venue and along the route.",
+   "url": "https://tataultra.com/race.html",
+   "edition": 2027
+  },
+  "route": {
+   "note": "Route map in the Runner's Handbook (2026 map)",
+   "quote": "Event Route Map TATA ULTRA MARATHON 2026 - ROUTE MAP",
+   "url": "https://tataultra.com/Handbook-5.pdf",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Course certified by AIMS",
+   "quote": "It is certified by the Athletics Federation of India, course certified by AIMS.",
+   "url": "https://tataultra.com/",
+   "edition": 2027
+  }
+ },
+ "tcs-world-10k-bengaluru": {
+  "police": {
+   "note": "Bengaluru Traffic Police issued an advisory",
+   "quote": "the Bengaluru Traffic Police have issued an advisory on road closures, diversions and no-parking zones",
+   "url": "https://www.deccanherald.com/india/karnataka/bengaluru/tcs-world-10k-run-avoid-these-roads-today-3981139",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Closures and diversions, 5am to 11am",
+   "quote": "an advisory on road closures, diversions and no-parking zones effective from 5 am to 11 am",
+   "url": "https://www.deccanherald.com/india/karnataka/bengaluru/tcs-world-10k-run-avoid-these-roads-today-3981139",
+   "edition": 2026
+  },
+  "water": {
+   "note": "Hydration stations along the route",
+   "quote": "Use hydration stations along the race route",
+   "url": "https://tcsworld10k.procam.in/medical-advisory",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Ambulances on the course, medical centre at the finish",
+   "quote": "Ambulances stationed strategically along the course A fully equipped finish-line medical facility",
+   "url": "https://tcsworld10k.procam.in/medical-advisory",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Measured and certified (World Athletics/AIMS)",
+   "quote": "the race course has been measured and certified in accordance with globally recognised standards",
+   "url": "https://tcsworld10k.procam.in/world-athletics-resource",
+   "edition": 2027
+  }
+ },
+ "telangana-half-marathon": {
+  "water": {
+   "note": "Hydration along the route",
+   "quote": "Medical Support Throughout the Event Hydration Support Along the Route",
+   "url": "https://www.district.in/events/telangana-half-marathon-2k27-jan23-2027-buy-tickets",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical support throughout",
+   "quote": "Medical Support Throughout the Event Hydration Support Along the Route",
+   "url": "https://www.district.in/events/telangana-half-marathon-2k27-jan23-2027-buy-tickets",
+   "edition": 2027
+  }
+ },
+ "tuffman-bengaluru-half-marathon": {
+  "water": {
+   "note": "Aid stations; hydration before, during, after",
+   "quote": "There will be enough aid stations along with the medical support to keep you ever hydrated & medically supported.",
+   "url": "https://tuffmanindia.com/races/bengaluru-half-marathon.html",
+   "edition": 2027
+  },
+  "medical": {
+   "note": "Medical and physiotherapy support",
+   "quote": "Medical & Physiotherapy Support, Post Race Sumptuous Refreshment",
+   "url": "https://tuffmanindia.com/races/bengaluru-half-marathon.html",
+   "edition": 2027
+  },
+  "route": {
+   "note": "Route map",
+   "quote": "RACE ROUTE MAP",
+   "url": "https://tuffmanindia.com/races/bengaluru-half-marathon.html",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Certified by AIMS and World Athletics",
+   "quote": "run course is now certified by the AIMS & World Athletics",
+   "url": "https://tuffmanindia.com/races/bengaluru-half-marathon.html",
+   "edition": 2027
+  }
+ },
+ "vedanta-delhi-half-marathon": {
+  "police": {
+   "note": "Delhi Police deployed about 200 personnel",
+   "quote": "Our deployment will include around 200 police personnel, along with 70–80 traffic police personnel",
+   "url": "https://thenewsmill.com/2026/10/record-41000-runners-to-participate-in-delhi-half-marathon-2026-with-extensive-safety-measures/",
+   "edition": 2026
+  },
+  "roads": {
+   "note": "Traffic restrictions 4:45am to 11am",
+   "quote": "Traffic regulations will be in force from 4:45 AM to 11:00 AM.",
+   "url": "https://www.thedailyjagran.com/india/news/delhi-half-marathon-on-october-18-traffic-diversions-near-jln-stadium-india-gate-check-alternative-routes-timings-10333101",
+   "edition": 2026
+  },
+  "water": {
+   "note": "12 water and 9 rehydration stations",
+   "quote": "12 water stations, nine rehydration points, and three mist zones",
+   "url": "https://thenewsmill.com/2026/10/record-41000-runners-to-participate-in-delhi-half-marathon-2026-with-extensive-safety-measures/",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "11 medical stations, 12 ACLS ambulances",
+   "quote": "11 medical stations along the course, one base camp with ICU setup post-finish",
+   "url": "https://thenewsmill.com/2026/10/record-41000-runners-to-participate-in-delhi-half-marathon-2026-with-extensive-safety-measures/",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Measured and certified (World Athletics/AIMS)",
+   "quote": "the race courses have been measured and certified in accordance with globally recognised standards",
+   "url": "https://vedantadelhihalfmarathon.procam.in/world-athletics-resource",
+   "edition": 2026
+  }
+ },
+ "vedanta-pink-city-half-marathon": {
+  "water": {
+   "note": "Water, electrolytes and gels at regular intervals",
+   "quote": "Water, electrolytes and energy gels at regular intervals.",
+   "url": "https://pinkcitymarathon.com/race-info",
+   "edition": 2026
+  },
+  "medical": {
+   "note": "Medical team, ambulances; first aid every 5 km",
+   "quote": "A dedicated medical team with ambulances will be stationed throughout the course. First aid posts are located every 5 km.",
+   "url": "https://pinkcitymarathon.com/race-info",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Published route maps for 21K, 10K and 5K",
+   "quote": "All three published route maps show Albert Hall Museum, Jaipur, as the starting and finishing point.",
+   "url": "https://pinkcitymarathon.com/pink-city-half-marathon-2026-route-map-timings",
+   "edition": 2026
+  },
+  "course": {
+   "note": "Half marathon course AIMS certified",
+   "quote": "The Half Marathon course is AIMS (Association of International Marathons and Distance Races) certified",
+   "url": "https://pinkcitymarathon.com/race-info",
+   "edition": 2026
+  }
+ },
+ "wipro-bengaluru-marathon": {
+  "water": {
+   "note": "Some runners reported no water between km 6 and km 16–17",
+   "quote": "claiming that there was no water available at hydration stations between the 6 km and 16–17 km marks.",
+   "url": "https://www.afaqs.com/news/brands/wipro-bengaluru-marathon-draws-flak-when-event-execution-becomes-a-brand-problem-12585663",
+   "edition": 2026,
+   "warn": true
+  },
+  "medical": {
+   "note": "Medical stations and ambulances on course map",
+   "quote": "Medical stations are marked near the High Court on Dr. Ambedkar Road, on MG Road",
+   "url": "https://geeksonfeet.com/posts/bengaluru-marathon-2026-route-preview/",
+   "edition": 2026
+  },
+  "route": {
+   "note": "Route map in third-party preview",
+   "quote": "Route map — the full marathon, both loops",
+   "url": "https://geeksonfeet.com/posts/bengaluru-marathon-2026-route-preview/",
+   "edition": 2026
+  }
+ }
+}
