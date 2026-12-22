@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Barlow_Condensed, Instrument_Serif, Unbounded } from 'next/font/google';
+import localFont from 'next/font/local';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { parts } from '@/lib/dates';
@@ -9,9 +9,12 @@ import { RUN_TYPES } from '@/lib/plan';
 import { decodePolyline } from '@/components/runs/RoadToRace';
 import { FINISH_LOOKS, exactKm, finishCard, gpxPoints, parseTime } from '@/lib/finishcard';
 
-const barlow = Barlow_Condensed({ weight: ['800'], subsets: ['latin'] });
-const serif = Instrument_Serif({ weight: '400', style: ['normal', 'italic'], subsets: ['latin'] });
-const wide = Unbounded({ weight: ['500', '800'], subsets: ['latin'] });
+const barlow = localFont({ src: '../../fonts/barlow-condensed-800-latin.woff2', weight: '800', style: 'normal' });
+const serif = localFont({ src: [
+  { path: '../../fonts/instrument-serif-400-latin.woff2', weight: '400', style: 'normal' },
+  { path: '../../fonts/instrument-serif-400-italic-latin.woff2', weight: '400', style: 'italic' },
+] });
+const wide = localFont({ src: '../../fonts/unbounded-latin.woff2', weight: '500 800', style: 'normal' });
 const NONE = [];
 
 // races: [{ slug, name, city, date (last edition, or null), dists, results, timing }].
