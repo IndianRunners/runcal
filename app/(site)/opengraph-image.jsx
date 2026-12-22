@@ -12,15 +12,15 @@ export default function Image() {
   const next = upcoming.filter((r) => r.flagship && r.next.date).slice(0, 3);
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '52px 64px', background: '#121417', color: '#f6f5f1', fontFamily: 'sans-serif' }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '52px 64px', background: '#121417', color: '#f7f8f6', fontFamily: 'sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 36, fontWeight: 800 }}>
-            <div style={{ width: 44, height: 44, borderRadius: 11, background: '#ff6b3d', display: 'flex' }} />RunCal
+            <div style={{ width: 44, height: 44, borderRadius: 11, background: '#5fc69b', display: 'flex' }} />RunCal
           </div>
           <div style={{ display: 'flex', fontSize: 26, color: '#bcc0c6' }}>runcal.link</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', fontSize: 30, fontWeight: 700, color: '#ff6b3d', letterSpacing: 2 }}>{`INDIA · ${SEASON}`}</div>
+          <div style={{ display: 'flex', fontSize: 30, fontWeight: 700, color: '#5fc69b', letterSpacing: 2 }}>{`INDIA · ${SEASON}`}</div>
           <div style={{ display: 'flex', flexDirection: 'column', fontSize: 76, fontWeight: 800, letterSpacing: -2, lineHeight: 1.04, marginTop: 6 }}>
             <span>Marathon & Race</span><span>Calendar</span>
           </div>
@@ -29,7 +29,7 @@ export default function Image() {
         <div style={{ display: 'flex', gap: 14 }}>
           {next.map((r) => (
             <div key={r.slug} style={{ display: 'flex', flexDirection: 'column', flex: 1, padding: '16px 20px', borderRadius: 14, background: '#1d2025', border: '1px solid #3a3e45' }}>
-              <div style={{ display: 'flex', fontSize: 22, fontWeight: 700, color: '#ff6b3d' }}>{shortDate(r.next.date)}</div>
+              <div style={{ display: 'flex', fontSize: 22, fontWeight: 700, color: '#5fc69b' }}>{shortDate(r.next.date)}</div>
               <div style={{ display: 'flex', fontSize: 24, fontWeight: 700, marginTop: 4, whiteSpace: 'nowrap' }}>{r.name.length > 23 ? `${r.name.slice(0, 22).trim()}…` : r.name}</div>
               <div style={{ display: 'flex', fontSize: 21, color: '#8a9098', marginTop: 2 }}>{r.city}</div>
             </div>

@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { medDate, todayIST } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { RunList } from '@/components/runs/Runs';
+import { band } from '@/lib/band';
 import Icon from '@/components/ui/Icon';
 import { StravaRuns } from '@/components/runs/Strava';
 
@@ -118,7 +119,7 @@ export default function Runner({ races }) {
               <li key={g.slug}>
                 <Link href={`/race/${g.slug}/`}>
                   <span><b>{g.race.name}</b><small>{g.race.city}</small></span>
-                  <span className="runner-when">{g.distance && <span className="dist">{g.distance}</span>}{g.date ? medDate(g.date) : 'Date not announced'}</span>
+                  <span className="runner-when">{g.distance && <span className="dist" data-band={band(g.distance)}>{g.distance}</span>}{g.date ? medDate(g.date) : 'Date not announced'}</span>
                 </Link>
               </li>
             ))}

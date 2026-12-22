@@ -11,6 +11,7 @@ import { celebrate } from '@/lib/fx';
 import { useSession } from '@/components/account/Session';
 import { useToday } from '@/components/calendar/RegBadge';
 import { SignInForm, Sheet } from '@/components/account/SignIn';
+import { band } from '@/lib/band';
 import Icon from '@/components/ui/Icon';
 
 // Keyed by its value, so a number that changes is new on the page and drops in.
@@ -86,7 +87,7 @@ export function PaceCalc({ distances, cutoffs }) {
           const spare = cut === null ? null : Math.round(cut - t / 60);
           return (
             <li key={d}>
-              <span className="dist">{d}</span>
+              <span className="dist" data-band={band(d)}>{d}</span>
               <b>{hms(t)}</b>
               {spare !== null && (spare >= 0
                 ? <span className="reg reg-open">{spare} min inside the cut-off</span>

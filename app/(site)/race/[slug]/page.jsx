@@ -11,6 +11,7 @@ import Shakeouts from '@/components/runs/Shakeouts';
 import RoadToRace from '@/components/runs/RoadToRace';
 import cities from '@/data/cities.json';
 import { RaceRow } from '@/components/calendar/Calendar';
+import { band } from '@/lib/band';
 import Icon from '@/components/ui/Icon';
 import { row } from '@/lib/catalog';
 import { eventLd, crumbs, ld } from '@/lib/seo';
@@ -123,7 +124,7 @@ export default async function RacePage({ params }) {
                   <tbody>
                     {dists.filter((d) => show.start_times?.[d] || show.cutoffs?.[d]).map((d) => (
                       <tr key={d}>
-                        <td>{d}</td>
+                        <td><span className="dist" data-band={band(d)}>{d}</span></td>
                         {hasStarts && <td>{show.start_times?.[d] || ''}</td>}
                         {hasCutoffs && <td>{show.cutoffs?.[d] || ''}</td>}
                       </tr>

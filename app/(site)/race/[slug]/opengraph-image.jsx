@@ -16,13 +16,13 @@ export default async function Image({ params }) {
   const dists = (e || r.last)?.distances || [];
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 72, background: '#f6f5f1', color: '#121417', fontFamily: 'sans-serif' }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 72, background: '#f7f8f6', color: '#121417', fontFamily: 'sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 34, fontWeight: 800 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: '#df4f25', display: 'flex' }} />RunCal
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: '#17694c', display: 'flex' }} />RunCal
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'flex', fontSize: r.name.length > 34 ? 62 : 80, fontWeight: 800, letterSpacing: -2.5, lineHeight: 1.04 }}>{r.name}</div>
-          <div style={{ display: 'flex', fontSize: 40, color: '#df4f25', fontWeight: 700 }}>{e?.date ? longDate(e.date) : 'Date to be announced'}</div>
+          <div style={{ display: 'flex', fontSize: 40, color: '#17694c', fontWeight: 700 }}>{e?.date ? longDate(e.date) : 'Date to be announced'}</div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 32, color: '#444a52' }}>
           <span>{`${r.city}, ${r.state}`}</span>
