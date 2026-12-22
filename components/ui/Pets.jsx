@@ -1,0 +1,201 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { buzz } from '@/lib/fx';
+import { PETS, NEEDS, wake, asker, wants, giveUp, turnsDown } from '@/lib/pets';
+
+// Three pixel cats and a golden retriever on the header's bottom line, in the gap before Search.
+// Each has its own character, asks for its own things, and is fed, petted and played with alone.
+const KEY = 'runcal:pets';
+const CAT_BODY = ['..............o..o', '.o............oooo', 'o............ooeoe', 'o............oowwn', 'oo...oodoodoooow..', '.ooooooodoodoooo..', '..oooooodoodoooo..', '..oooooooooooooo..', '..owwwwwwwwwwwoo..'];
+const DOG_BODY = ['..............oooo....', '.............ooooooo..', 'w............ddooeoo..', 'ww...........ddoooooon', '.ow..........ddoowwwww', '.oooooooooooooooowt...', '..oooooooooooooowww...', '..ooooooooooooowwww...', '..oooooooooooooowww...', '..ooowwwwwwwwooooww...'];
+const DOG_SIT = ['.........oooo.........', '........ooooooo.......', '........ddooeoo.......', '........ddoooooon.....', '........ddoowwww......', '........oooowwt.......', '.......oooooww........', '......oooooowww.......', '.....ooooooowww.......'];
+// A pose is one frame, or two that take turns.
+const POSES = {
+  cat: {
+    walk: [[...CAT_BODY, '...oo........oo...', '...oo........oo...'], [...CAT_BODY, '..oo.oo.....oo.oo.', '..o...o.....o...o.']],
+    sit: [
+      ['.........o..o.....', '.........oooo.....', '........ooeoe.....', '........oowwn.....', '.........oow......', '........ooww......', '.......odoww......', '......oodoww......', '......ooooww......', '.o....oooooo......', '..oooooooowwo.....'],
+      ['.........o..o.....', '.........oooo.....', '........oodod.....', '........oowwn.....', '.........oow......', '........ooww......', '.......odoww......', '.o....oodoww......', 'o.....ooooww......', 'o.....oooooo......', '.ooooooooowwo.....'],
+    ],
+    loaf: [
+      ['', '', '', '', '............o..o..', '............oooo..', '...ooooooo.ooeoe..', '..oodoodoooooowwn.', '.oodoodooooooooww.', '.oooooooooooooooo.', '..oowwwwwwwwwwoo..'],
+      ['', '', '', '', '............o..o..', '............oooo..', '...ooooooo.oodod..', '..oodoodoooooowwn.', '.oodoodooooooooww.', '.oooooooooooooooo.', '..oowwwwwwwwwwoo..'],
+    ],
+    eat: [['', '.o................', 'o.................', 'o.................', 'oo...oodoodoo.....', '.oooooodoodooo.o.o', '..oooooodoodoooooo', '..ooooooooooooeooe', '..owwwwwwwwoooowwn', '...oo......oo.ooww', '...oo......oo.....']],
+    nap: [['', '', '', '', '', '............o..o..', '.....oodoodooooo..', '...ooodoodoooooooo', '..oooodoodooodoodo', '..ooooooooooooowwn', '...oooooooooowww..']],
+  },
+  dog: {
+    walk: [[...DOG_BODY, '..ooo........ooo......', '..oo..........oo......', '..ww..........ww......'], [...DOG_BODY, '..ooo........oooo.....', '.oo.oo......oo..oo....', '.w...w......w....w....']],
+    sit: [[...DOG_SIT, '....oooooooowww.......', '....ooooooooowo.......', 'ww..oooooooo.oo.......', '.wwooooooooo.www......'], [...DOG_SIT, 'w...oooooooowww.......', 'ww..ooooooooowo.......', '.wwooooooooo.oo.......', '....oooooooo.www......']],
+    eat: [['', '', 'w.....................', 'ww....................', '.ow...................', '.ooooooooooooo........', '..ooooooooooooooo.....', '..ooooooooooooddooo...', '..ooooooooooooddoeoo..', '..ooowwwwwwwooddoooon.', '..ooo.......ooo.owww..', '..oo.........oo.......', '..ww.........ww.......']],
+    nap: [['', '', '', '', '', '', '', '', '......oooooooo........', '...ooooooooooooooo....', '..oooooooooooooddooo..', '..oooooooooooooddoooon', '.wwoooowwwwwwoooowwww.']],
+  },
+};
+const squares = (rows, c) => rows.map((r, y) => [...r].map((k, x) => (k === c ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');
+const Frame = ({ rows, pet: { coat, eye, kind }, className }) => (
+  <g className={className}>{[['o', coat[0]], ['d', coat[1]], ['w', coat[2]], ['e', eye], ['n', kind === 'dog' ? eye : '#e87a8b'], ['t', '#ee6f86']].map(([c, fill]) => <path key={c} d={squares(rows, c)} fill={fill} />)}</g>
+);
+// What a pet asks for, drawn in its thought bubble.
+const ICON = {
+  food: <><path d="M3 5h6v2H3z" fill="#a8683a" /><path d="M1 7h10l-1 4H2z" fill="#3b7dd8" /></>,
+  water: <path d="M6 1c2 3 4 4.5 4 7a4 4 0 0 1-8 0c0-2.500 2-4 4-7z" fill="#3f9be0" />,
+  pet: <path d="M6 11 1.500 6.300a2.600 2.600 0 0 1 4.500-3 2.600 2.600 0 0 1 4.500 3z" fill="#ee4f7b" />,
+  play: <><circle cx="6" cy="6" r="4.500" fill="#d9486e" /><path d="M2.500 4.500c3 0 5 2 5.500 5.500M5 2c3 .5 5 2.500 5.500 5" stroke="#f6a5ba" fill="none" /></>,
+};
+const Ball = (p) => <svg viewBox="0 0 12 12" aria-hidden="true" {...p}>{ICON.play}</svg>;
+
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const between = ([a, b]) => a + Math.random() * (b - a);
+const keepIn = (x) => Math.min(1, Math.max(0, x));
+
+// x runs 0 to 1, from the first to the last place it fits. todo: a list of steps, each a walk
+// { to, run, carry } or a pose held in place { mode, secs, item, back }.
+function Pet({ pet, home, room, where, nap, held, want, todo, hearts, onTap }) {
+  const [a, setA] = useState({ x: home, secs: 0, back: home > 0.5, mode: pet.rest, next: [] });
+  where.current[pet.name] = a.x;
+  const step = useCallback((p, [s, ...next]) => {
+    if (!s) return { ...p, mode: pet.rest, secs: 0, item: null, carry: false, run: false, next: [] };
+    if (s.to === undefined) return { ...p, secs: 0, carry: false, run: false, item: null, ...s, hold: s.secs, next };
+    const x = keepIn(s.to), secs = still() ? 0 : Math.max(0.3, (Math.abs(x - p.x) * room) / (pet.speed * (s.run || 1)));
+    return { x, back: x === p.x ? p.back : x < p.x, secs, run: s.run > 1, carry: s.carry, mode: 'walk', next };
+  }, [pet, room]);
+  useEffect(() => { if (todo) setA((p) => step(p, todo)); }, [todo]); // eslint-disable-line
+  // Left alone, each does what is in its nature.
+  useEffect(() => {
+    const resting = a.mode === pet.rest && !a.next.length;
+    if (resting && (nap || held || want || still())) return undefined;
+    const t = setTimeout(() => setA((p) => {
+      if (!resting) return step(p, p.next);
+      if (Math.random() < pet.doze) return step(p, [{ mode: 'nap', secs: between([15, 40]) }]);
+      if (Math.random() < (pet.zooms || 0)) return step(p, [{ to: p.x < 0.5 ? 1 : 0, run: 3 }, { to: p.x, run: 3 }]);
+      const friends = Object.entries(where.current).filter(([n]) => n !== pet.name);
+      if (pet.follows && Math.random() < 0.5) return step(p, [{ to: friends[Math.floor(Math.random() * friends.length)][1] + (p.x < 0.5 ? 0.08 : -0.08) }]);
+      return step(p, [{ to: p.x + (Math.random() - 0.5) * 0.7 }]);
+    }), (resting ? between(pet.idle) : a.mode === 'walk' ? a.secs : a.hold) * 1000);
+    return () => clearTimeout(t);
+  }, [a, nap, held, want]); // eslint-disable-line
+  // Tapped on the move, it stops where it is.
+  const tap = (e) => {
+    const x = keepIn((e.currentTarget.getBoundingClientRect().left - e.currentTarget.closest('.cat').getBoundingClientRect().left) / room);
+    if (a.mode === 'walk') setA((p) => ({ ...step(p, []), x }));
+    onTap(a.mode === 'walk' ? x : a.x);
+  };
+  const pose = nap ? 'nap' : want && a.mode === 'nap' ? pet.rest : a.mode, frames = POSES[pet.kind][pose], rows = POSES[pet.kind].walk[0], happy = want || hearts.length > 0;
+  return (
+    <div className="cat-lane" style={{ right: pet.w, '--blink': `${4 + pet.w / 20 + pet.speed / 30}s`, '--gait': `${(12 / pet.speed).toFixed(2)}s`, transform: `translateX(${(a.x * 100).toFixed(1)}%)`, transitionDuration: `${a.mode === 'walk' ? a.secs : 0}s` }}>
+      <button type="button" style={{ width: pet.w }} onClick={tap} aria-expanded={held} aria-label={`${pet.name}, ${pet.about}${want ? `. ${pet.says[want]}` : ''}`}>
+        <span className={`cat-body cat-${pose} is-${pet.kind}${a.run ? ' is-fast' : ''}${happy ? ' is-happy' : ''}`} style={a.back ? { transform: 'scaleX(-1)' } : undefined}>
+          <svg viewBox={`0 0 ${rows[0].length} ${rows.length}`} width={pet.w} height={rows.length * 2} shapeRendering="crispEdges" aria-hidden="true">
+            {frames.length > 1 ? <><Frame rows={frames[0]} pet={pet} className="step-a" /><Frame rows={frames[1]} pet={pet} className="step-b" /></> : <Frame rows={frames[0]} pet={pet} />}
+          </svg>
+          {a.carry && <Ball className="cat-mouth" />}
+          {pose === 'eat' && a.item && <svg className="cat-bowl" viewBox="0 0 8 4" shapeRendering="crispEdges" aria-hidden="true"><path className="cat-food" d="M2 0h4v1h1v1H1V1h1z" fill={a.item === 'water' ? '#8fd0f5' : '#a8683a'} /><path d="M0 2h8v1H7v1H1V3H0z" fill="#3b7dd8" /></svg>}
+        </span>
+        {want && !held && <span className="cat-want" aria-hidden="true"><svg viewBox="0 0 12 12">{ICON[want]}</svg></span>}
+        {pose === 'nap' && <span className="cat-z" aria-hidden="true">z</span>}
+        {hearts.map((h) => <i key={h.id} style={{ '--x': `${h.x}px` }} aria-hidden="true">♥</i>)}
+      </button>
+    </div>
+  );
+}
+
+export default function Pets() {
+  const bar = useRef(null), where = useRef({}), pats = useRef(0);
+  const [state, setState] = useState(null); // what each one last had, and whether it naps
+  const [width, setWidth] = useState(0);
+  const [now, setNow] = useState(0);
+  const [menu, setMenu] = useState(null); // { name, x, line }
+  const [todo, setTodo] = useState({});
+  const [hearts, setHearts] = useState([]);
+  const [ball, setBall] = useState(null);
+
+  useEffect(() => {
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+      // The old single switch: whoever had the cats asleep finds everyone asleep.
+      if (!saved && localStorage.getItem('runcal:cat-nap') === '1') saved = Object.fromEntries(PETS.map((p) => [p.name, { nap: true }]));
+    } catch {}
+    setState(wake(saved, Date.now())); setNow(Date.now());
+    const t = setInterval(() => setNow(Date.now()), 3000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => { if (state) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }, [state]);
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(bar.current);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!menu) return undefined;
+    const shut = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : !bar.current?.contains(e.target)) setMenu(null); };
+    document.addEventListener('pointerdown', shut); document.addEventListener('keydown', shut);
+    return () => { document.removeEventListener('pointerdown', shut); document.removeEventListener('keydown', shut); };
+  }, [menu]);
+  useEffect(() => { if (!hearts.length) return undefined; const t = setTimeout(setHearts, 1500, []); return () => clearTimeout(t); }, [hearts]);
+  useEffect(() => { if (!ball) return undefined; const t = setTimeout(setBall, ball.secs * 1000, null); return () => clearTimeout(t); }, [ball]);
+
+  const skip = state && still() ? ['play'] : [];
+  // As many as the gap holds: all four, or two on the smallest phones.
+  const pets = state && width ? PETS.slice(0, width < 100 ? 2 : width < 130 ? 3 : 4) : [];
+  const ask = pets.length && !menu ? asker(pets, state, now, skip) : null;
+  const asking = ask && `${ask.name} ${ask.need}`;
+  useEffect(() => {
+    if (!asking) return undefined;
+    const [name, need] = asking.split(' '), p = PETS.find((q) => q.name === name);
+    const t = setTimeout(() => setState((s) => ({ ...s, [name]: giveUp(p, s[name], need, Date.now()) })), 30000);
+    return () => clearTimeout(t);
+  }, [asking]);
+
+  const pet = menu && PETS.find((p) => p.name === menu.name), mine = pet && state[pet.name];
+  const send = (steps) => setTodo((t) => ({ ...t, [pet.name]: steps }));
+  const had = (need) => setState((s) => ({ ...s, [pet.name]: { ...s[pet.name], [need]: Date.now(), nap: false } }));
+  const bump = (away) => keepIn(menu.x + (menu.x < 0.5 ? away : -away));
+  const serve = (item) => {
+    if (turnsDown(pet, mine, item, Date.now())) return setMenu({ ...menu, line: pet.says.full });
+    had(item); setMenu(null);
+    send([{ mode: 'eat', secs: item === 'food' ? 5 : 3.5, item, back: menu.x > 0.5 }]);
+    return undefined;
+  };
+  const stroke = () => {
+    buzz(); pats.current += 1;
+    if (pats.current > (pet.patience || Infinity)) { setMenu({ ...menu, line: pet.says.enough }); setTimeout(() => { setMenu(null); send([{ to: bump(0.5) }]); }, 1100); return; }
+    had('pet'); setMenu({ ...menu, line: pet.says.petted });
+    setHearts((h) => [...h.slice(-7), { id: Math.random(), name: pet.name, x: Math.random() * 40 - 20 }]);
+  };
+  const play = () => {
+    const room = width - pet.w, right = menu.x < 0.5, to = right ? width - 12 : 0, spot = right ? (room - 14) / room : 14 / room;
+    had('play'); setMenu(null);
+    const secs = Math.max(0.3, (Math.abs(spot - menu.x) * room) / (pet.speed * 2));
+    // A dog brings it back. A cat considers the matter closed.
+    setBall({ id: Math.random(), from: menu.x * room + pet.w / 2, to, secs: pet.kind === 'dog' ? secs : secs + 3 });
+    send(pet.kind === 'dog' ? [{ to: spot, run: 2 }, { to: menu.x, run: 1.5, carry: true }] : [{ to: spot, run: 2 }, { mode: 'eat', secs: 0.8 }, { mode: 'sit', secs: 2 }]);
+  };
+  const tap = (p, x) => { pats.current = 0; setMenu(menu?.name === p.name ? null : { name: p.name, x }); };
+  const need = pet && wants(pet, mine, now, skip);
+  // Under its pet, but always wholly on the screen.
+  const left = () => {
+    const box = bar.current.getBoundingClientRect(), half = 150;
+    return Math.max(half, Math.min(box.left + menu.x * (width - pet.w) + pet.w / 2, document.documentElement.clientWidth - half)) - box.left;
+  };
+  return (
+    <div className="cat" ref={bar}>
+      {pets.map((p, i) => (
+        <Pet key={p.name} pet={p} home={[0.02, 0.98, 0.34, 0.66][i]} room={width - p.w} where={where} nap={state[p.name].nap} held={menu?.name === p.name}
+          want={ask?.name === p.name ? ask.need : null} todo={todo[p.name]} hearts={hearts.filter((h) => h.name === p.name)} onTap={(x) => tap(p, x)} />
+      ))}
+      {ball && <Ball key={ball.id} className="cat-yarn" style={{ '--from': `${ball.from}px`, '--to': `${ball.to}px` }} />}
+      {menu && (
+        <div className="cat-menu" role="group" aria-label={pet.name} style={{ left: left() }}>
+          <p aria-live="polite"><b>{pet.name}</b> {menu.line || (mine.nap ? pet.says.nap : pet.says[need || 'ok'])}</p>
+          {NEEDS.filter((n) => !skip.includes(n)).map((n) => (
+            <button key={n} type="button" className={need === n ? 'on' : ''} onClick={{ food: () => serve('food'), water: () => serve('water'), pet: stroke, play }[n]}>
+              <svg viewBox="0 0 12 12" aria-hidden="true">{ICON[n]}</svg>{{ food: 'Food', water: 'Water', pet: 'Pet', play: 'Play' }[n]}
+            </button>
+          ))}
+          <button type="button" onClick={() => { setState((s) => ({ ...s, [pet.name]: { ...mine, nap: !mine.nap } })); setMenu(null); }}><span aria-hidden="true">{mine.nap ? '☀' : 'z'}</span>{mine.nap ? 'Wake' : 'Nap'}</button>
+        </div>
+      )}
+    </div>
+  );
+}
