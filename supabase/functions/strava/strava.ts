@@ -144,6 +144,7 @@ export type RoadBlockInput = {
   goal?: string | null;   // "112 of 150 km this month", when he has set one
   weather?: string | null; // "29°C · humid 78% · AQI 142"
   sky?: string | null;     // "🌅 Done 12 min before sunrise", "🌕 Full-moon run"
+  raceDay?: string[] | null; // on the race itself: its own lines, in place of the week, the goal and the quote
 };
 // The milestone and the squares explored, under the moment, for every kind.
 type Extra = { milestone?: string | null; explore?: string | null; art?: string | null };
@@ -219,6 +220,10 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   const lines: string[] = [];
   if (input.moment) lines.push(`${MARK.moment} ${input.moment}`);
   if (input.pb) lines.push(`${MARK.pb} ${input.pb}`);
+  if (input.raceDay) {
+    lines.push(...input.raceDay, ...extraLines({ milestone: input.milestone }), ...weatherLines({ weather: input.weather }));
+    return [...lines, ...(input.art ? [input.art] : []), CREDIT].join('\n');
+  }
   lines.push(...extraLines(input));
   lines.push(`${MARK.run} ${[input.week, input.distance, input.streak].filter(Boolean).join(' · ')}`);
   lines.push(...weatherLines(input));
@@ -272,13 +277,13 @@ export const SPORTS = {
   swim: ['Swim'],
 } as const;
 export type Kind = keyof typeof SPORTS;
-// His switches. A switch he has never touched is on.
+// His switches. A switch he has never touched is on, except the weather.
 type Switch = 'run' | 'ride' | 'walk' | 'swim' | 'quotes' | 'countdown' | 'moment_names' | 'goal_line' | 'weather' | 'aqi' | 'pb' | 'milestone' | 'explore' | 'sunrise';
 export type QuoteKind = 'grit' | 'calm';
 // smart_names is off until he turns it on: it renames every activity that still has Strava's own name.
 // multisport (bricks, duathlon sessions) and gear are off until he turns them on, the same way.
 export type Prefs = Partial<Record<Switch, boolean>> & { quote_kind?: 'any' | QuoteKind; art?: boolean; smart_names?: boolean; multisport?: boolean; gear?: boolean };
-export const isOn = (p: Prefs | null | undefined, k: Switch) => p?.[k] !== false;
+export const isOn = (p: Prefs | null | undefined, k: Switch) => (k === 'weather' ? p?.[k] === true : p?.[k] !== false);
 
 // Strava's request allowance is the app's, shared by every runner, so the calls
 // a runner can set off by hand are counted: at most max in each window.

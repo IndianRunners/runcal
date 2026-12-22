@@ -11,13 +11,13 @@ const istDay = (iso: string) => new Date(Date.parse(iso) + IST_MS).toISOString()
 export const MILESTONES = [100, 50, 30, 21, 14, 7, 3, 2, 1];
 export const isMilestone = (days: number | null) => days !== null && MILESTONES.includes(days);
 
-export type Going = { name: string; date: string | null; distance: string | null; since: string | null };
+export type Going = { slug?: string | null; name: string; date: string | null; distance: string | null; since: string | null };
 
 // "Marathon day · Tata Mumbai Marathon". The word comes from the distance he
 // signed up for, and falls back to "Race day".
 // The race he is going to on that day, if this activity can be it: a warm-up
 // or a shakeout under half the race distance is not the race.
-function raceOn(startedAt: string, going: Going[], distanceM?: number): Going | null {
+export function raceOn(startedAt: string, going: Going[], distanceM?: number): Going | null {
   const day = istDay(startedAt);
   const race = going.find((g) => g.date === day);
   if (!race) return null;

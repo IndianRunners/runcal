@@ -141,11 +141,11 @@ const BLOCK_EXAMPLE = `\u{1F3C3} 24.5 km this week \u00b7 3 runs of 10K this mon
 \u{1F4AC} \u201cWell done is better than well said.\u201d \u2014 Benjamin Franklin
 \u21b3 RunCal.link`;
 
-// One switch per thing RunCal writes. A switch never touched is on, the same
+// One switch per thing RunCal writes. A switch never touched is on, but for OPT_IN, the same
 // rule the strava function reads them by. Each saves the moment it changes.
 const SWITCHES = [
   ['run', 'Runs'], ['ride', 'Rides'], ['walk', 'Walks'], ['swim', 'Swims'],
-  ['goal_line', '🎯 Goal progress'], ['pb', '🥇 Personal bests Strava marks on a run'], ['milestone', '◆ Round totals for the year, like 1,000 km of riding in 2026, each Everest climbed, and each city from Srinagar to Kanyakumari'], ['explore', '🧭 New map squares (about 2 km) explored within 20 km of your city'], ['weather', '🌡️ Weather'], ['sunrise', '🌅 Minutes before sunrise, on an early start, and 🌕 full-moon nights'], ['aqi', '🌫️ Air quality (AQI) in the weather line'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to a race you are going to'],
+  ['goal_line', '🎯 Goal progress'], ['pb', '🥇 Personal bests Strava marks on a run'], ['milestone', '◆ Round totals for the year, like 1,000 km of riding in 2026, each Everest climbed, and each city from Srinagar to Kanyakumari'], ['explore', '🧭 New map squares (about 2 km) explored within 20 km of your city'], ['weather', '🌡️ Temperature'], ['sunrise', '🌅 Minutes before sunrise, on an early start, and 🌕 full-moon nights'], ['aqi', '🌫️ Air quality (AQI) in the temperature line'], ['quotes', '💬 A short quote'], ['countdown', '🗓️ Days to a race you are going to'],
   ['moment_names', 'Name an activity after its moment, like First half marathon, while it still has Strava’s own name'],
   ['smart_names', 'Otherwise, a short name from what the run was, like Negative split 10K, Humid dawn 8K or Long 21K'],
   ['race_title_opt_in', 'Name race-day runs after the race, and mark them a race'],
@@ -153,7 +153,7 @@ const SWITCHES = [
   ['multisport', 'I train for triathlon or duathlon: name bricks and duathlon sessions, and show my build on race pages'],
 ];
 // Off until turned on: they rename a lot, or are only for some athletes.
-const OPT_IN = new Set(['smart_names', 'multisport', 'art', 'aqi']);
+const OPT_IN = new Set(['smart_names', 'multisport', 'art', 'weather', 'aqi']);
 const GAP = new Set(['goal_line', 'moment_names', 'art', 'multisport']);
 const PLAN_WEEKS = [12, 16, 20, 24];
 const QUOTE_KINDS = [['any', 'Any'], ['grit', 'Grit'], ['calm', 'Calm']];

@@ -781,3 +781,59 @@ Deno.test('the road from Srinagar to Kanyakumari', () => {
   assertEquals(yearMarks(495000, 505000, 2026), '500 km of running in 2026');
   assertEquals(yearMarks(100, 200, 2026), null);
 });
+
+import { raceDayLines, roadLine, finishLine } from './race.ts';
+import RACE_FACTS from './race-facts.json' with { type: 'json' };
+import RACES from '../../../data/races.json' with { type: 'json' };
+{
+  const start = '2027-01-17T00:10:00Z', ago = (d: number, km: number) => ({ started_at: new Date(Date.parse(start) - d * 86400000).toISOString(), distance_m: km * 1000 });
+  const kms = (...t: number[]) => t.map((x) => ({ distance: 1000, elapsed_time: x }));
+  const race = { slug: 'x', name: 'Tata Mumbai Marathon', date: '2027-01-17', distance: '42.2K', since: '2026-10-13T06:00:00Z' };
+  const f = { startedAt: start, distanceM: 42400, splits: null, before: null, runs: null };
+
+  Deno.test('the road to a race counts from the day they said yes', () => {
+    const runs = [ago(120, 30), ago(90, 10), ago(40, 32), ago(10, 12), ago(0.02, 2), ago(5, 0.4)];
+    assertEquals(roadLine(start, race.since, runs), '3 runs and 54 km in the 96 days since saying yes, longest 32 km');
+    // Said yes last week, or no day known: twelve weeks.
+    assertEquals(roadLine(start, '2027-01-12T06:00:00Z', [...runs, ago(80, 20)]), '3 runs and 64 km in the 12 weeks before, longest 32 km');
+    assertEquals(roadLine(start, null, [ago(3, 10), ago(5, 10)]), null);
+  });
+  Deno.test('the finish line is only said when the splits show it', () => {
+    assertEquals(finishLine(kms(360, 360, 350, 340, 330)), 'Last 2 km 0:50 faster than the first 2');
+    assertEquals(finishLine(kms(295, 310, 310, 310, 310, 310, 310, 310, 310, 290)), 'Fastest km of the day was km 10 of 10');
+    assertEquals(finishLine(kms(300, 310, 320, 330, 340)), null);
+    assertEquals(finishLine(kms(300, 310)), null);
+    assertEquals(finishLine([...kms(300, 310, 320, 330), { distance: 1000 }]), null);
+    assertEquals(finishLine(undefined), null);
+  });
+  Deno.test('a race day tells of the race and the runner, and only what is known', () => {
+    assertEquals(raceDayLines(race, {}, f), []);
+    assertEquals(raceDayLines(race, { x: { t: 'A fact.' } }, { ...f, before: 2 }), ['📍 A fact.', '🏁 3rd run of 42.2 km or more']);
+    assertEquals(raceDayLines(race, {}, { ...f, before: 0 }), []);  // the first is the moment's to tell
+    assertEquals(raceDayLines(race, {}, { ...f, before: 10 }), ['🏁 11th run of 42.2 km or more']);
+    // A route fact is only for the distances that run it.
+    const route = { x: { t: 'Past the lake.', km: 21 } };
+    assertEquals(raceDayLines({ ...race, distance: '21.1K' }, route, f), ['📍 Past the lake.']);
+    assertEquals(raceDayLines({ ...race, distance: '10K' }, route, f), []);
+    assertEquals(raceDayLines({ ...race, distance: null }, route, f), []);
+    // Stopped short: nothing about a finish.
+    assertEquals(raceDayLines(race, {}, { ...f, distanceM: 30000, before: 2, splits: kms(360, 360, 350, 340, 330) }), []);
+    assertEquals(raceDayLines({ ...race, distance: 'Dream Run' }, {}, { ...f, distanceM: 5900, before: null }), []);
+  });
+  Deno.test('on the race the block drops the totals, the goal and the quote', () => {
+    const input = { days: null, raceName: null, moment: 'First marathon · Tata Mumbai Marathon', distance: '5 runs this month', week: '50 km this week', streak: '9 days', goal: '1 of 2', explore: '+3', sky: 'x', pb: 'PB · Marathon 4:05:10', raceDay: ['📍 A fact.'] };
+    assertEquals(roadBlock(input, { t: 'q', a: 'a' }), `🏅 First marathon · Tata Mumbai Marathon\n🥇 PB · Marathon 4:05:10\n📍 A fact.\n${CREDIT}`);
+    assert(roadBlock({ ...input, raceDay: null }, null).includes('50 km this week'));
+  });
+  Deno.test('every race fact is short, has its page, and belongs to a race on the calendar', () => {
+    const slugs = new Set(RACES.races.map((r) => r.slug));
+    for (const [slug, x] of Object.entries(RACE_FACTS as Record<string, { t: string; src: string }>)) {
+      assert(slugs.has(slug), slug);
+      assert(x.t.length >= 15 && x.t.length <= 120 && /\.$/.test(x.t) && !/[!—]/.test(x.t), `${slug}: ${x.t}`);
+      assert(/^https?:\/\//.test(x.src), slug);
+    }
+  });
+  Deno.test('the weather is off until ticked', () => {
+    assert(!isOn({}, 'weather') && !isOn(null, 'weather') && isOn({ weather: true }, 'weather') && isOn({}, 'sunrise'));
+  });
+}
