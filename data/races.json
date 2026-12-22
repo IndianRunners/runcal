@@ -2641,6 +2641,50 @@
         "last_edition": "https://jammumarathon.jk.gov.in/raceinfo — \"29 March 2026 Half Marathon\"",
         "organiser": "https://jammumarathon.jk.gov.in/howtoregister — \"The event is organized by the Tourism Department\"; footer \"Content owned by Department of Tourism (Jammu)\""
       }
+    },
+    {
+      "slug": "ironman-70-3-goa",
+      "name": "IRONMAN 70.3 Goa",
+      "city": "Panaji",
+      "state": "Goa",
+      "organiser": null,
+      "official_url": "https://www.ironman.com/races/im703-goa",
+      "results_archive_url": "https://sportstats.one/event/ironman-70-3-goa",
+      "discipline": "triathlon",
+      "editions": [
+        {
+          "date": "2026-11-01",
+          "status": "completed",
+          "distances": [],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://sportstats.one/event/ironman-70-3-goa/tracker",
+          "source_label": "Sportstats, IRONMAN 70.3 Goa"
+        },
+        {
+          "date": null,
+          "date_status": "tba",
+          "status": "scheduled",
+          "distances": [],
+          "entry_price": {},
+          "cutoffs": {},
+          "start_times": {},
+          "venue": null,
+          "registration_opens": null,
+          "registration_closes": null,
+          "registration_note": null,
+          "source_url": "https://www.ironman.com/races/im703-goa",
+          "source_label": "IRONMAN 70.3 Goa official page"
+        }
+      ],
+      "sources": {
+        "all": "https://www.ironman.com/races/im703-goa — \"REGISTRATION OPENING SOON\", date \"TBC\"; swim at Miramar Beach; https://sportstats.one/event/ironman-70-3-goa/tracker — last edition 1 November 2026"
+      }
     }
   ]
 }

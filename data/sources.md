@@ -398,3 +398,9 @@ If a date moves, the organiser's page is right, not this file. A blank on the si
 - registration: https://newsonair.gov.in/jammu-half-marathon-2027-cm-omar-abdullah-launches-registration-merchandise-and-teaser/ — "opened the 70-day registration window"; https://risingkashmir.com/top-stories/cm-launches-jammu-half-marathon-2027-12881949 — "Jammu, Dec 09: Chief Minister Omar Abdullah on Wednesday unveiled the curtain raiser of the second edition"
 - last_edition: https://jammumarathon.jk.gov.in/raceinfo — "29 March 2026 Half Marathon"
 - organiser: https://jammumarathon.jk.gov.in/howtoregister — "The event is organized by the Tourism Department"; footer "Content owned by Department of Tourism (Jammu)"
+
+## IRONMAN 70.3 Goa
+
+- 2026-11-01 (completed): Sportstats, IRONMAN 70.3 Goa https://sportstats.one/event/ironman-70-3-goa/tracker
+- Next edition, date to be announced (scheduled): IRONMAN 70.3 Goa official page https://www.ironman.com/races/im703-goa
+- all: https://www.ironman.com/races/im703-goa — "REGISTRATION OPENING SOON", date "TBC"; swim at Miramar Beach; https://sportstats.one/event/ironman-70-3-goa/tracker — last edition 1 November 2026

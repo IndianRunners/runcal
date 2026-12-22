@@ -15,6 +15,7 @@ const ITEMS = [
   ['route', 'Route map', 'Where is the route map?'],
   ['cutoff', 'Cut-off times', 'What are the cut-off times?'],
   ['timing', 'Timing', 'Who times the race?'],
+  ['tracking', 'Live tracking', 'Can family follow a runner live?'],
   ['insurance', 'Runner insurance', 'Are runners insured?'],
 ];
 
@@ -35,13 +36,12 @@ export function checklist(r, show) {
   return { yes: all.filter((x) => x.ok), no: all.filter((x) => !x.ok) };
 }
 
-export default function Checklist({ r, show }) {
+// The found lines, then what to ask. Used on the race page and on /checklist/.
+export function Findings({ r, show }) {
   const { yes, no } = checklist(r, show);
   const ask = `Hi, I’m planning to run ${r.name}. Could you tell me:\n${no.map((x) => `• ${x.ask}`).join('\n')}\n\n${SITE}/race/${r.slug}/`;
   return (
-    <section className="card card-pad checklist">
-      <h2>Race checklist</h2>
-      <p className="muted small">What we found published about this race. Tap a line for its source.</p>
+    <>
       {yes.length > 0 && (
         <ul>
           {yes.map((x) => (
@@ -58,6 +58,16 @@ export default function Checklist({ r, show }) {
           <a className="btn small" href={`https://wa.me/?text=${encodeURIComponent(ask)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" size={14} />Ask the organiser</a>
         </div>
       )}
+    </>
+  );
+}
+
+export default function Checklist({ r, show }) {
+  return (
+    <section className="card card-pad checklist">
+      <h2>Race checklist</h2>
+      <p className="muted small">What we found published about this race. Tap a line for its source.</p>
+      <Findings r={r} show={show} />
     </section>
   );
 }

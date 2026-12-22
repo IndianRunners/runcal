@@ -13,6 +13,7 @@ export default function sitemap() {
     { url: `${SITE}/guide/`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE}/stravawrap2026/`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE}/about/`, lastModified, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE}/checklist/`, lastModified, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE}/shakeout-runs/`, lastModified, changeFrequency: 'weekly', priority: 0.7 },
     ...CLUBS.map((c) => ({ url: `${SITE}/clubs/${c.slug}/`, lastModified, changeFrequency: 'daily', priority: 0.7 })),
     ...RUN_CITIES.map((c) => ({ url: `${SITE}/runs/${slugify(c)}/`, lastModified, changeFrequency: 'daily', priority: 0.7 })),
