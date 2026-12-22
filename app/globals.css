@@ -1041,6 +1041,8 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 
 /* The finish card maker: the card shown at phone size, a checkerboard behind the see-through one. */
 .finish { display: grid; gap: 14px; }
+.finish-own > * + * { margin-top: 14px; }
+.finish-own > summary { cursor: pointer; }
 .finish-opts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .finish-preview { display: grid; justify-items: center; }
 .finish-canvas { width: min(100%, 360px); height: auto; border-radius: 14px; box-shadow: var(--shadow); }
