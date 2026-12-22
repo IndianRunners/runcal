@@ -4,15 +4,19 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { fromExport, fromZip, spansIn, wrapOf, cards, yearsIn, wrapText, crewFile, readCrew, fkm, nf, zipOf } from '@/lib/wrap';
-import { Anton, Barlow_Condensed, Big_Shoulders, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { wrapCard, wrapVideo } from '@/lib/wrapcard';
 import { shareCard } from '@/lib/card';
 
 const YEAR = 2026;
-const anton = Anton({ weight: '400', subsets: ['latin'] });
-const barlow = Barlow_Condensed({ weight: ['500', '700', '800'], subsets: ['latin'] });
-const shoulders = Big_Shoulders({ subsets: ['latin'], adjustFontFallback: false });
-const mono = JetBrains_Mono({ subsets: ['latin'] });
+const anton = localFont({ src: '../../fonts/anton-400-latin.woff2', weight: '400', style: 'normal' });
+const barlow = localFont({ src: [
+  { path: '../../fonts/barlow-condensed-500-latin.woff2', weight: '500', style: 'normal' },
+  { path: '../../fonts/barlow-condensed-700-latin.woff2', weight: '700', style: 'normal' },
+  { path: '../../fonts/barlow-condensed-800-latin.woff2', weight: '800', style: 'normal' },
+] });
+const shoulders = localFont({ src: '../../fonts/big-shoulders-latin.woff2', weight: '100 900', style: 'normal', adjustFontFallback: false });
+const mono = localFont({ src: '../../fonts/jetbrains-mono-latin.woff2', weight: '100 800', style: 'normal' });
 const FONTS = { anton: anton.style.fontFamily, condensed: barlow.style.fontFamily, shoulders: shoulders.style.fontFamily, mono: mono.style.fontFamily };
 const KEEP = 'runcal:wrap-export';
 const LOOKS = [['runcal', 'RunCal', '#000', '#ff6b3d'], ['prc', 'PuneRunners', '#7A1F2B', '#F28C28'], ['riso', 'Riso', '#f2ebdd', '#0a6fb8'], ['bold', 'Bold', '#c6ff3d', '#000'], ['receipt', 'Receipt', '#f4f1ea', '#111']];

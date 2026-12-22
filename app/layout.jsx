@@ -1,12 +1,14 @@
 import './globals.css';
-import { Inter_Tight, Bricolage_Grotesque } from 'next/font/google';
+import localFont from 'next/font/local';
 import { SessionProvider } from '@/components/account/Session';
 import { SITE } from '@/lib/catalog';
 import { siteLd, ld } from '@/lib/seo';
 
-const sans = Inter_Tight({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+// The same woff2 files Google served for these two faces, kept in the repo so the build
+// never reaches fonts.googleapis.com. See fonts/README.md.
+const sans = localFont({ src: '../fonts/inter-tight-latin.woff2', weight: '100 900', style: 'normal', variable: '--font-sans', display: 'swap' });
 // Display face: Bricolage Grotesque (SIL Open Font License), for headings and numbers.
-const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display', display: 'swap', axes: ['opsz', 'wdth'] });
+const display = localFont({ src: '../fonts/bricolage-grotesque-latin.woff2', weight: '200 800', style: 'normal', variable: '--font-display', display: 'swap' });
 
 export const metadata = {
   metadataBase: new URL(SITE),
