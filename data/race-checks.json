@@ -116,6 +116,12 @@
    "quote": "Exclusive Chaser finisher medal On-site medical and physiotherapy assistance",
    "url": "https://www.district.in/events/chase-delhi-half-marathon-2027-mar14-2027-buy-tickets",
    "edition": 2027
+  },
+  "tracking": {
+   "note": "Timing bib with live tracking",
+   "quote": "Timing bib with live tracking",
+   "url": "https://www.district.in/events/chase-delhi-half-marathon-2027-mar14-2027-buy-tickets",
+   "edition": 2027
   }
  },
  "cognizant-new-delhi-marathon": {
@@ -241,6 +247,20 @@
    "note": "Certified by AIMS, per the organiser",
    "quote": "Certified By Association of International Marathons and Distance Races",
    "url": "https://wncnavyhalfmarathon.com/",
+   "edition": 2026
+  }
+ },
+ "ironman-70-3-goa": {
+  "route": {
+   "note": "Swim, bike and run maps on the race site",
+   "quote": "Downloads Swim map Bike map Run map",
+   "url": "https://www.ironman.com/races/im703-goa/course",
+   "edition": 2026
+  },
+  "tracking": {
+   "note": "Follow athletes in the IRONMAN Tracker app",
+   "quote": "Download our IRONMAN Tracker app to track your athlete.",
+   "url": "https://www.ironman.com/races/im703-goa/faqs",
    "edition": 2026
   }
  },
@@ -668,6 +688,12 @@
    "quote": "the race courses have been measured and certified in accordance with globally recognised standards",
    "url": "https://tatamumbaimarathon.procam.in/world-athletics-resource",
    "edition": 2027
+  },
+  "tracking": {
+   "note": "Follow runners in the official TMM app",
+   "quote": "Users can now track both physical and virtual runners at once.",
+   "url": "https://tatamumbaimarathon.procam.in/news-media/latest-news/over-69-000-runners-confirm-participation-for-the-tata-mumbai-marathon-2026",
+   "edition": 2026
   }
  },
  "tata-steel-world-25k-kolkata": {

@@ -8,7 +8,7 @@ for (const [slug, facts] of Object.entries(read('race-checks.json'))) {
   assert.ok(slugs.has(slug), `${slug} is not a race`);
   for (const [key, f] of Object.entries(facts)) {
     const at = `${slug}.${key}`;
-    assert.ok(['permission', 'police', 'roads', 'water', 'medical', 'route', 'insurance', 'course'].includes(key), at);
+    assert.ok(['permission', 'police', 'roads', 'water', 'medical', 'route', 'insurance', 'course', 'tracking'].includes(key), at);
     assert.ok(f.note && f.quote && /^https:\/\//.test(f.url) && Number.isInteger(f.edition), at);
     assert.ok(!/₹|\bRs\b/.test(f.note), `${at}: no prices`);
   }

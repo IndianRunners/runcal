@@ -26,6 +26,7 @@ export default function Home() {
       <nav className="start" aria-label="Start here">
         <a href="#races"><Icon name="users" size={20} /><span><b>I’m going</b><small>Pick a race, see who else is in</small></span></a>
         <Link href="/runs/?new=1"><Icon name="route" size={20} /><span><b>Host a run</b><small>Group run or race-week shakeout</small></span></Link>
+        <Link href="/checklist/"><Icon name="badge" size={20} /><span><b>Check a race</b><small>Certified, roads, water, medical</small></span></Link>
         <Link href="/account/"><Icon name="share" size={20} /><span><b>Your page</b><small>One link to your races and runs</small></span></Link>
       </nav>
       <HomeRuns />

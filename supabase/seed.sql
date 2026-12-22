@@ -1755,5 +1755,44 @@ on conflict (race_id, date) do update set distances = excluded.distances, entry_
   source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
   updated_at = now();
 
+insert into public.races (slug, name, city, state, organiser, official_url, results_archive_url, certifications, flagship, discipline, legs, timing_partner)
+values ('ironman-70-3-goa', 'IRONMAN 70.3 Goa', 'Panaji', 'Goa', null, 'https://www.ironman.com/races/im703-goa', 'https://sportstats.one/event/ironman-70-3-goa', '[]'::jsonb, true, 'triathlon', null, null)
+on conflict (slug) do update set name = excluded.name, city = excluded.city, state = excluded.state,
+  organiser = excluded.organiser, official_url = excluded.official_url,
+  results_archive_url = excluded.results_archive_url, certifications = excluded.certifications, flagship = excluded.flagship,
+  discipline = excluded.discipline, legs = excluded.legs, timing_partner = excluded.timing_partner, updated_at = now();
+
+update public.race_editions e set date = '2026-11-01', date_status = 'confirmed', updated_at = now()
+from public.races r
+where r.id = e.race_id and r.slug = 'ironman-70-3-goa' and e.date is null
+  and '2026-11-01'::date >= (now() at time zone 'Asia/Kolkata')::date
+  and not exists (select 1 from public.race_editions x where x.race_id = r.id and x.date = '2026-11-01');
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, '2026-11-01', 'confirmed', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, null, null,
+  'completed', 'https://sportstats.one/event/ironman-70-3-goa/tracker', 'Sportstats, IRONMAN 70.3 Goa', '2026-12-14'
+from public.races where slug = 'ironman-70-3-goa'
+on conflict (race_id, date) do update set distances = excluded.distances, entry_price = case when 'entry_price' = any (race_editions.organiser_set) then race_editions.entry_price else excluded.entry_price end,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = case when 'venue' = any (race_editions.organiser_set) then race_editions.venue else excluded.venue end,
+  registration_opens = case when 'registration_opens' = any (race_editions.organiser_set) then race_editions.registration_opens else excluded.registration_opens end, registration_closes = case when 'registration_closes' = any (race_editions.organiser_set) then race_editions.registration_closes else excluded.registration_closes end,
+  registration_note = excluded.registration_note, results_url = case when 'results_url' = any (race_editions.organiser_set) then race_editions.results_url else excluded.results_url end, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
+insert into public.race_editions (race_id, date, date_status, distances, entry_price, cutoffs, start_times, venue,
+  registration_opens, registration_closes, registration_note, results_url, status, source_url, source_label, verified_on)
+select id, null, 'tba', array[]::text[], '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, null,
+  null, null, null, null,
+  'scheduled', 'https://www.ironman.com/races/im703-goa', 'IRONMAN 70.3 Goa official page', '2026-12-14'
+from public.races where slug = 'ironman-70-3-goa'
+on conflict (race_id) where date is null do update set distances = excluded.distances, entry_price = case when 'entry_price' = any (race_editions.organiser_set) then race_editions.entry_price else excluded.entry_price end,
+  cutoffs = excluded.cutoffs, start_times = excluded.start_times, venue = case when 'venue' = any (race_editions.organiser_set) then race_editions.venue else excluded.venue end,
+  registration_opens = case when 'registration_opens' = any (race_editions.organiser_set) then race_editions.registration_opens else excluded.registration_opens end, registration_closes = case when 'registration_closes' = any (race_editions.organiser_set) then race_editions.registration_closes else excluded.registration_closes end,
+  registration_note = excluded.registration_note, results_url = case when 'results_url' = any (race_editions.organiser_set) then race_editions.results_url else excluded.results_url end, status = excluded.status,
+  source_url = excluded.source_url, source_label = excluded.source_label, verified_on = excluded.verified_on,
+  updated_at = now();
+
 commit;
 
