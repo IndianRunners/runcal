@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "RunCal: race countdown",
+  "version": "1.0.0",
+  "description": "Days to your race on the toolbar, and the next races in your city in India.",
+  "icons": { "128": "icon.png" },
+  "action": { "default_title": "RunCal", "default_popup": "popup.html", "default_icon": "icon.png" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["https://runcal.link/*"]
+}
