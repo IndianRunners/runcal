@@ -89,7 +89,7 @@ export function decodePolyline(str) {
 // The card is drawn in the site's own light palette, whatever the reader's
 // device is set to: a shared image should not depend on the viewer's theme.
 const CARD = {
-  bg: '#f6f5f1', ink: '#121417', muted: '#737981', line: '#e3e2dc', accent: '#df4f25',
+  bg: '#f7f8f6', ink: '#121417', muted: '#737981', line: '#e3e2dc', accent: '#17694c',
 };
 
 function wrap(ctx, text, maxWidth, maxLines) {

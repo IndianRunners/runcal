@@ -21,7 +21,7 @@ export async function races() {
 export async function paintBadge() {
   const { mine } = await chrome.storage.local.get('mine');
   const race = mine && (await races())?.find((r) => r.slug === mine);
-  await chrome.action.setBadgeBackgroundColor({ color: '#df4f25' });
+  await chrome.action.setBadgeBackgroundColor({ color: '#17694c' });
   await chrome.action.setBadgeTextColor({ color: '#ffffff' });
   await chrome.action.setBadgeText({ text: badge(race?.date) });
 }
