@@ -97,7 +97,9 @@ export default function Privacy() {
           <li>
             <b>Runs you join or host.</b> The host sees your first name and whether you run or help. Your
             full name, Strava and Instagram reach the host and the others who joined only if you tick “Show me
-            to others going”. A host is always shown. Hosting an open run needs Strava connected and an
+            to others going”. A host is always shown. After a run, the same choice lets
+            people the host ticked at that run find you under “People you’ve run with”. If you tick “I’m coming alone”, it
+            shows beside your name on that run. Hosting an open run needs Strava connected and an
             Instagram name.
           </li>
           <li>

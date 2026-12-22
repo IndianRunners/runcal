@@ -1,5 +1,5 @@
 'use client';
-// Shakeout runs for one race, on its page. Shown only in the two weeks
+// Shakeout runs and breakfasts for one race, on its page. Shown only in the two weeks
 // before race day, when hosting one is open.
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -38,14 +38,14 @@ export default function Shakeouts({ slug, name, date }) {
         raceNames={{ [slug]: name }} onClose={() => show(null)} onChanged={load} />}
     </Sheet>
   );
-  if (early) return <p className="src">Shakeout runs for {name} open on {medDate(shakeoutFrom(date))}, two weeks before race day.</p>;
+  if (early) return <p className="src">Shakeout runs and after-race breakfasts for {name} open on {medDate(shakeoutFrom(date))}, two weeks before race day.</p>;
   if (!on || !supabase || runs === null) return sheet;
 
   return (
     <section className="card shakeouts">
-      <header className="rail-head"><h2>Shakeout runs</h2><Link className="btn small primary" href={`/runs/?new=1&race=${slug}`}><Icon name="plus" size={14} />Host one</Link></header>
+      <header className="rail-head" style={{ flexWrap: 'wrap', gap: 8 }}><h2>Meet runners</h2><span className="btn-row"><Link className="btn small" href={`/runs/?new=1&race=${slug}`}><Icon name="plus" size={14} />Shakeout run</Link><Link className="btn small" href={`/runs/?new=1&race=${slug}&eat=1`}><Icon name="plus" size={14} />Breakfast after</Link></span></header>
       {runs.length === 0
-        ? <p className="muted pad">No shakeout run yet for {name}. Host one: pick a meeting spot and the rest is filled in. Then invite the runners you know.</p>
+        ? <p className="muted pad">Nothing planned yet. Host an easy run before {name}, or breakfast after it. Pick a spot and the rest is filled in.</p>
         : runs.map((r) => {
           const at = Date.parse(r.next_at);
           return (
