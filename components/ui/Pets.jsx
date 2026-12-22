@@ -6,7 +6,7 @@ import { useSession } from '@/components/account/Session';
 import { todayIST } from '@/lib/dates';
 import { MOODS, thoughts, quiet, fresh } from '@/lib/feel';
 import { RUN_TYPES } from '@/lib/plan';
-import { PETS, NEEDS, wake, asker, wants, turnsDown, alone, pastime, together, favourite, sleepy, begs } from '@/lib/pets';
+import { PETS, NEEDS, wake, asker, wants, turnsDown, alone, pastime, together, favourite, sleepy, begs, races, dayKind } from '@/lib/pets';
 
 // Three pixel cats and a golden retriever on the header's bottom line, in the gap before Search.
 // Each has its own character and gets on with its own day, or with the others. Now and then one asks
@@ -45,8 +45,10 @@ const POSES = {
     nap: [['', '', '', '', '', '', '', '', '......oooooooo........', '...ooooooooooooooo....', '..oooooooooooooddooo..', '..oooooooooooooddoooon', '.wwoooowwwwwwoooowwww.']],
   },
 };
-// A trot is a walk on the spot. A dog neither loafs nor washes: it sits.
-for (const k of Object.values(POSES)) { k.trot = k.walk; k.loaf ||= k.sit; k.groom ||= k.sit; }
+// A trot is a walk on the spot, and a roll is one upside down. A swat is a wash with the eyes open.
+// A dog neither loafs nor washes: it sits.
+POSES.cat.swat = [POSES.cat.sit[0], POSES.cat.groom[0].map((r) => r.replace('oodod', 'ooeoe'))];
+for (const k of Object.values(POSES)) { k.trot = k.walk; k.loaf ||= k.sit; k.groom ||= k.sit; k.swat ||= k.walk; k.roll = k.walk.map((f) => [...f].reverse()); }
 const squares = (rows, c) => rows.map((r, y) => [...r].map((k, x) => (k === c ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');
 const Frame = ({ rows, pet: { coat, eye, kind }, className }) => (
   <g className={className}>{[['o', coat[0]], ['d', coat[1]], ['w', coat[2]], ['e', eye], ['n', kind === 'dog' ? eye : '#e87a8b'], ['t', '#ee6f86']].map(([c, fill]) => <path key={c} d={squares(rows, c)} fill={fill} />)}</g>
@@ -65,7 +67,7 @@ const between = ([a, b]) => a + Math.random() * (b - a);
 const keepIn = (x) => Math.min(1, Math.max(0, x));
 
 // x runs 0 to 1, from the first to the last place it fits. todo: a list of steps, each a walk
-// { to, run, carry } or a pose held in place { mode, secs, item, back, hop, heart }.
+// { to, run, carry, back } or a pose held in place { mode, secs, item, back, hop, heart }.
 function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTap }) {
   const [a, setA] = useState({ x: home, secs: 0, back: home > 0.5, mode: pet.rest, next: [] });
   // Free to join in: at rest or dozing, not asked to sleep, not asking, not being looked after.
@@ -74,7 +76,7 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
     if (!s) return { ...p, mode: pet.rest, secs: 0, item: null, carry: false, run: false, hop: false, heart: false, next: [] };
     if (s.to === undefined) return { ...p, secs: 0, carry: false, run: false, hop: false, heart: false, item: null, ...s, hold: s.secs, next };
     const x = keepIn(s.to), secs = still() ? 0 : s.secs || Math.max(0.3, (Math.abs(x - p.x) * room) / (pet.speed * (s.run || 1)));
-    return { x, back: x === p.x ? p.back : x < p.x, secs, run: s.run > 1, carry: s.carry, mode: 'walk', hop: false, heart: false, item: null, next };
+    return { x, back: s.back ?? (x === p.x ? p.back : x < p.x), secs, run: s.run > 1, carry: s.carry, mode: 'walk', hop: false, heart: false, item: null, next };
   }, [pet, room]);
   const lane = useRef(null);
   const here = () => { const el = lane.current; return keepIn((el.firstChild.getBoundingClientRect().left - el.parentNode.getBoundingClientRect().left) / room); };
@@ -86,7 +88,7 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
     if (resting && (nap || held || want || still())) return undefined;
     const t = setTimeout(() => setA((p) => {
       if (!resting) return step(p, p.next);
-      if (Math.random() < sleepy(pet, new Date().getHours())) return step(p, [{ mode: 'nap', secs: between([15, 40]) }]);
+      if (Math.random() < sleepy(pet, new Date().getHours(), dayKind(todayIST()))) return step(p, [{ mode: 'nap', secs: between([15, 40]) }]);
       if (Math.random() < (pet.zooms || 0)) return step(p, [{ to: p.x < 0.5 ? 1 : 0, run: 3 }, { to: p.x, run: 3 }]);
       if (Math.random() < 0.5) return step(p, pastime(pet, p.x));
       return step(p, [{ to: p.x + (Math.random() - 0.5) * 0.7 }]);
@@ -244,17 +246,18 @@ export default function Pets() {
     }).catch(() => {});
     return () => { gone = true; clearTimeout(t); setSpoken((s) => s && { ...s, up: false }); };
   }, [user, rsvps, pets.length]); // eslint-disable-line
-  // Now and then two who are free do something together.
+  // Now and then those who are free do something together, more often on a feisty day.
   const busy = !!menu || !!ball || !!spoken?.up;
   useEffect(() => {
     if (!width || busy || still()) return undefined;
+    const day = dayKind(todayIST());
     const t = setInterval(() => {
       if (document.hidden) return;
-      const s = together(free(), touch, calm);
+      const s = together(free(), touch, { calm, day });
       if (!s) return;
       setTodo((q) => ({ ...q, ...s.plans }));
       if (s.ball) setTimeout(() => setBall({ id: Math.random(), rally: true, from: s.ball[0] * (width - 40) + 20, to: s.ball[1] * (width - 40) + 20, secs: 5.4 }), s.ball[2] * 1000);
-    }, between([16, 30]) * 1000);
+    }, between(day === 'feisty' ? [10, 18] : [16, 30]) * 1000);
     return () => clearInterval(t);
   }, [width, busy, calm]); // eslint-disable-line
 
@@ -282,6 +285,8 @@ export default function Pets() {
     // A dog brings it back. A cat considers the matter closed.
     setBall({ id: Math.random(), from: menu.x * room + pet.w / 2, to, secs: pet.kind === 'dog' ? secs : secs + 3 });
     send(pet.kind === 'dog' ? [{ to: spot, run: 2 }, { to: menu.x, run: 1.5, carry: true }] : [{ to: spot, run: 2 }, { mode: 'eat', secs: 0.8 }, { mode: 'sit', secs: 2 }]);
+    const rival = races(free(), pet.name, spot, touch);
+    if (rival) setTodo((t) => ({ ...t, [rival.name]: rival.plan }));
   };
   const tap = (p, x) => { pats.current = 0; setMenu(menu?.name === p.name ? null : { name: p.name, x }); };
   // Told how the runner feels, the one who understands comes close. Tapped again, it is taken back.

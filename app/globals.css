@@ -1232,6 +1232,7 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
   .cat .step-a { animation: step var(--gait) step-end infinite; }
   .cat .step-b { animation: step var(--gait) step-end calc(var(--gait) / -2) infinite; }
   .cat .is-fast { --gait: .16s; }
+  .cat .cat-swat, .cat .cat-roll { --gait: .3s; }
   .cat .cat-sit .step-a, .cat .cat-loaf .step-a { animation: blink-a var(--blink) step-end infinite; }
   .cat .cat-sit .step-b, .cat .cat-loaf .step-b { animation: blink-b var(--blink) step-end infinite; }
   /* A dog's tail tells you. */

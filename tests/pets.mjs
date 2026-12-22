@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { thoughts, quiet, fresh, MOODS } from '../lib/feel.js';
-import { PETS, NEEDS, SCENES, wake, wants, asker, turnsDown, together, pastime, alone, favourite, sleepy, begs } from '../lib/pets.js';
+import { PETS, NEEDS, SCENES, wake, wants, asker, turnsDown, together, pastime, alone, favourite, sleepy, begs, races, dayKind } from '../lib/pets.js';
 
 const now = Date.UTC(2026, 11, 22), MIN = 6e4, by = (n) => PETS.find((p) => p.name === n);
 // Quiet on arrival, then one at a time and well apart: first visit, or back after a week.
@@ -26,8 +26,10 @@ assert.ok(NEEDS.every((n) => Number.isFinite(wake({ Adrak: { [n]: 'x' } }, now).
 // Every plan stays inside the gap, wide or narrow, wherever the two begin, and every pose has a length.
 const good = (plan) => plan.every((x) => (x.to === undefined ? x.mode && x.secs > 0 : x.to >= -1e-9 && x.to <= 1 + 1e-9));
 for (const [id, scene] of Object.entries(SCENES)) for (const touch of [0.06, 0.4, 0.7]) for (const a of [0, 0.3, 0.5, 1]) for (const b of [0, 0.5, 0.52, 1]) {
-  const [pa, pb] = scene.plan(a, b, touch);
-  assert.ok(good(pa) && good(pb), `${id} ${touch} ${a} ${b}`);
+  for (const who of scene.who) {
+    const plans = scene.plan(...[a, b, 0.3, 0.9].slice(0, who.length), touch);
+    assert.ok(plans.length === who.length && plans.every(good), `${id} ${touch} ${a} ${b}`);
+  }
 }
 for (const p of PETS) for (const r of [0, 0.4, 0.99]) for (const x of [0, 0.5, 1]) assert.ok(good(pastime(p, x, () => r)));
 for (const p of PETS) for (const n of NEEDS) assert.ok(good(alone[n](p)));
@@ -42,9 +44,16 @@ assert.equal(cared([-1, 0, 0, 'x']).Mirch.care + cared([-1, 0, 0, 0]).Adrak.care
 assert.ok(sleepy(by('Mirch'), 23) > 0.5 && sleepy(by('Mirch'), 12) === by('Mirch').doze && sleepy(by('Elaichi'), 2) < 1);
 for (const x of [0, 0.5, 1]) for (const touch of [0.06, 0.7]) assert.ok(good(begs({ Laddoo: 0.3, Adrak: 0.9 }, 'Laddoo', x, touch).plan));
 assert.equal(begs({ Laddoo: 0.3 }, 'Adrak', 0, 0.1).name, 'Laddoo');
+for (const x of [0, 0.5, 1]) for (const touch of [0.06, 0.7]) assert.ok(good(races({ Laddoo: 0.3, Mirch: 0.9 }, 'Mirch', x, touch).plan));
+assert.equal(races({ Mirch: 0.3, Adrak: 0.5 }, 'Mirch', 0, 0.1), null);
 assert.equal(begs({ Mirch: 0.3 }, 'Adrak', 0, 0.1), null);
+// Each kind of day comes round, holds till midnight, and has its own games, for all four or for two.
+const all4 = { Adrak: 0, Laddoo: 0.3, Elaichi: 0.6, Mirch: 1 }, week8 = Array.from({ length: 56 }, (_, i) => dayKind(new Date(now + i * 864e5).toISOString().slice(0, 10)));
+for (const day of [null, 'lazy', 'feisty', 'friends']) assert.ok(week8.filter((d) => d === day).length >= 7, `${day}`);
+for (const day of ['lazy', 'feisty', 'friends']) for (let i = 0; i < 30; i++) { let n = 0; assert.equal(SCENES[together(all4, 0.1, { day }, () => (n++ ? Math.random() : 0)).id].day, day); }
+assert.ok(together({ Laddoo: 0, Elaichi: 1 }, 0.1, { calm: true, day: 'feisty' }));
 // A calm day has no romping.
-for (let i = 0; i < 50; i++) assert.ok(['hello', 'cuddle'].includes(together({ Adrak: 0, Laddoo: 0.3, Elaichi: 0.6, Mirch: 1 }, 0.1, true).id));
+for (let i = 0; i < 50; i++) assert.ok(['hello', 'cuddle', 'wash', 'supper', 'heap'].includes(together({ Adrak: 0, Laddoo: 0.3, Elaichi: 0.6, Mirch: 1 }, 0.1, { calm: true }).id));
 
 // What they say is only ever what is known.
 const noon = Date.UTC(2026, 11, 22, 7), day = (n) => new Date(noon + n * 864e5).toISOString(), date = (n) => day(n).slice(0, 10);
