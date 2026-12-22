@@ -1288,3 +1288,12 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .regs-trend circle { fill: var(--accent); }
 @media (max-width: 420px) { .regs li { grid-template-columns: 44px minmax(0, 1fr) 64px; gap: 10px; } }
 @media (max-width: 360px) { .regs li { grid-template-columns: 44px minmax(0, 1fr); } .regs-trend { display: none; } }
+
+/* Connect: the code a stranger's camera keeps */
+.connect-form { display: grid; gap: 14px; max-width: 440px; }
+.connect { display: grid; gap: 12px; justify-items: center; text-align: center; max-width: 440px; }
+.connect .field { width: 100%; text-align: left; }
+.connect-code, .connect-none { width: 100%; max-width: 340px; border-radius: 12px; }
+.connect-none { padding: 60px 0; }
+.connect .btn-row { justify-content: center; }
+.connect [role='status']:empty { display: none; }
