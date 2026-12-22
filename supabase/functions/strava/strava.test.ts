@@ -782,6 +782,7 @@ Deno.test('the road from Srinagar to Kanyakumari', () => {
   assertEquals(yearMarks(100, 200, 2026), null);
 });
 
+import { sessionOf, sessionLine } from './workout.ts';
 import { raceDayLines, roadLine, finishLine } from './race.ts';
 import RACE_FACTS from './race-facts.json' with { type: 'json' };
 import RACES from '../../../data/races.json' with { type: 'json' };
@@ -835,5 +836,34 @@ import RACES from '../../../data/races.json' with { type: 'json' };
   });
   Deno.test('the weather is off until ticked', () => {
     assert(!isOn({}, 'weather') && !isOn(null, 'weather') && isOn({ weather: true }, 'weather') && isOn({}, 'sunrise'));
+  });
+  const lap = (distance: number, elapsed_time: number, moving_time = elapsed_time) => ({ distance, elapsed_time, moving_time });
+  const reps = (m: number, times: number[], rest = lap(200, 90)) => [lap(2000, 720), ...times.flatMap((t) => [lap(m, t), rest]), lap(1500, 560)];
+  const said = (laps: unknown) => { const s = sessionOf(laps); return s && sessionLine(s); };
+  Deno.test('a speed session is told from its laps', () => {
+    assertEquals(said(reps(800, [195, 193, 194, 192, 193, 190])), '⏱️ 6 × 800 m · 3:13 average · the last one fastest');
+    assertEquals(said(reps(403, [92, 90, 93, 91])), '⏱️ 4 × 400 m · 1:32 average');
+    assertEquals(said(reps(1000, [250, 252, 249, 251], lap(20, 120, 15))), '⏱️ 4 × 1 km · 4:11 average · all within 3 s'); // standing rests
+    assertEquals(said(reps(400, [96, 94, 92], lap(400, 180))), '⏱️ 3 × 400 m · 1:34 average · each one faster than the last'); // jogs as long as the reps
+    const timed = [lap(2000, 720), lap(480, 120), lap(150, 60), lap(500, 120), lap(150, 60), lap(490, 121), lap(150, 60), lap(495, 120)];
+    assertEquals(said(timed), '⏱️ 4 × 2 min · 4:05/km average');
+  });
+  Deno.test('laps that are not a session say nothing', () => {
+    assertEquals(said(null), null);
+    assertEquals(said([lap(10000, 3600)]), null);
+    assertEquals(said(Array.from({ length: 10 }, (_, i) => lap(1000, 330 + i))), null);           // the watch's own km laps
+    assertEquals(said([300, 420, 300, 430, 300, 410].map((t) => lap(1000, t))), null);            // the same, with stops at the lights
+    assertEquals(said(reps(800, [190, 192])), null);                                               // two is not a set
+    assertEquals(said([lap(400, 90), lap(200, 90), lap(800, 190), lap(200, 90), lap(1200, 290)]), null); // a ladder
+  });
+  Deno.test('the same session is set against the last time, only when it was quicker', () => {
+    const s = sessionOf(reps(800, [195, 193, 194, 192, 193, 190]))!;
+    const last = (t: string) => ({ line: `🏅 x\n⏱️ 6 × 800 m · ${t} average · the last one fastest\n${CREDIT}`, startedAt: '2026-12-08T20:00:00Z' });
+    assertEquals(sessionLine(s, last('3:20')), '⏱️ 6 × 800 m · 3:13 average · 7 s a rep quicker than on 9 Dec');
+    assert(sessionLine(s, last('3:10')).endsWith('the last one fastest'));
+  });
+  Deno.test('a session takes the place of the quote', () => {
+    const b = roadBlock({ days: null, raceName: null, moment: null, distance: '5 runs this month', week: null, streak: null, session: '⏱️ x' }, { t: 'q', a: 'a' });
+    assertEquals(b, `⏱️ x\n🏃 5 runs this month\n${CREDIT}`);
   });
 }

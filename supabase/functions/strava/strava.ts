@@ -144,6 +144,7 @@ export type RoadBlockInput = {
   goal?: string | null;   // "112 of 150 km this month", when he has set one
   weather?: string | null; // "29°C · humid 78% · AQI 142"
   sky?: string | null;     // "🌅 Done 12 min before sunrise", "🌕 Full-moon run"
+  session?: string | null; // a speed session's own line, in place of the quote
   raceDay?: string[] | null; // on the race itself: its own lines, in place of the week, the goal and the quote
 };
 // The milestone and the squares explored, under the moment, for every kind.
@@ -224,6 +225,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
     lines.push(...input.raceDay, ...extraLines({ milestone: input.milestone }), ...weatherLines({ weather: input.weather }));
     return [...lines, ...(input.art ? [input.art] : []), CREDIT].join('\n');
   }
+  if (input.session) lines.push(input.session);
   lines.push(...extraLines(input));
   lines.push(`${MARK.run} ${[input.week, input.distance, input.streak].filter(Boolean).join(' · ')}`);
   lines.push(...weatherLines(input));
@@ -231,7 +233,7 @@ export function roadBlock(input: RoadBlockInput, quote: Quote | null): string {
   if (input.raceName && input.days !== null && input.days >= 0) {
     // Race day itself and the days between milestones carry the numbers alone.
     if (input.days > 0 && input.countdown !== false) lines.push(`${MARK.countdown} T-${input.days} · ${input.raceName}`);
-  } else {
+  } else if (!input.session) {
     const q = quoteLine(quote);
     if (q) lines.push(q);
   }

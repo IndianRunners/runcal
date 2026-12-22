@@ -15,6 +15,7 @@ import { distanceStat, streakStat, daysUnbroken, startOfMonth, goalStat, type Go
 import { squaresOf, cityAt, exploreStat, routeArt, paceBars, decodePolyline } from './art.ts';
 import CITIES from './cities.json' with { type: 'json' };
 import RACE_FACTS from './race-facts.json' with { type: 'json' };
+import { sessionOf, sessionHead, sessionLine } from './workout.ts';
 import { raceDayLines, raceReachM, type Facts } from './race.ts';
 import { isMilestone, raceOn, raceDayLine, raceTitle, titleDecision, nameFor, firstMoment, firstFloorM, smartTitle, brickLine, feelOf, type Leg, matchRun, groupRunLine, rideMoment, longestMoment, type Going, type GroupRun } from './moments.ts';
 import quotesCore from './quotes-core.json' with { type: 'json' };
@@ -352,8 +353,15 @@ async function stampActivity(ownerId: number, activityId: number): Promise<strin
     }) : null;
     // Named after the race already: under it only a first is news, unless there is nothing else to tell.
     const named = raceName !== null && (call === 'write' || name === wanted);
+    // A speed session, next to the last time they ran the same one.
+    const session = today ? null : sessionOf(act.laps);
+    const { data: last } = session
+      ? await db.from('strava_activities').select('road_line, started_at').eq('user_id', conn.user_id).lt('started_at', act.start_date)
+        .like('road_line', `%${sessionHead(session)}%`).order('started_at', { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
     const block = roadBlock({
       raceDay: told,
+      session: session ? sessionLine(session, last ? { line: last.road_line, startedAt: last.started_at } : null) : null,
       explore, art,
       days: race ? daysUntil(race.date) : null,
       raceName: race?.name ?? null,
