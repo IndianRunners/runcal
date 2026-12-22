@@ -403,6 +403,9 @@ export function StravaRuns() {
 // a dot, a stored one is a plain uuid.
 export function StravaReturn() {
   const [note, setNote] = useState(null);
+  // Set when a sign-in came back to a browser that did not start it: the provider
+  // to start again from here, so the runner always has something to tap.
+  const [again, setAgain] = useState(null);
 
   useEffect(() => {
     if (!supabase || !FN) return;
@@ -446,7 +449,9 @@ export function StravaReturn() {
     const via = done === 'signed' ? 'Strava' : q.get('coros') === 'signed' ? 'COROS' : q.get('garmin') === 'signed' ? 'Garmin' : null;
     const foreign = (browser) => {
       if (browser && browser === ownNonce()) return false;
-      setNote(`${via || 'Strava'} came back to a different browser. Open RunCal here and sign in again.`);
+      const who = via || 'Strava';
+      setNote(`${who} came back to a different browser, so this one is not signed in. Start again here and it finishes here.`);
+      setAgain(who);
       return true;
     };
     if (code && state.includes('.')) {
@@ -489,6 +494,37 @@ export function StravaReturn() {
     if (done === 'connected') connected();
   }, []);
 
+  // A sign-in that landed in the wrong browser used to end in a sentence and no
+  // way on. This starts the same provider again from this browser, which is where
+  // the callback will now come back to.
+  const restart = async (who) => {
+    setAgain(null);
+    setNote(`Opening ${who}...`);
+    try {
+      if (who === 'Strava') {
+        const r = await startStrava('signup');
+        window.location.href = r.mobile && r.web ? r.web : r.url;
+        return;
+      }
+      const res = await fetch(`/${who.toLowerCase()}/?action=connect&mode=signin&nonce=${browserNonce()}`);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.url) throw new Error(body.error || `${who} did not answer`);
+      window.location.href = body.url;
+    } catch (e) {
+      setNote(readable(e));
+      setAgain(who);
+    }
+  };
+
   if (!note) return null;
-  return <p className="card card-pad" style={{ marginBottom: 16 }} role="status">{note}</p>;
+  return (
+    <div className="card card-pad" style={{ marginBottom: 16 }} role="status">
+      <p style={{ margin: 0 }}>{note}</p>
+      {again && (
+        <button type="button" className="btn primary" style={{ marginTop: 12 }} onClick={() => restart(again)}>
+          Continue with {again} here
+        </button>
+      )}
+    </div>
+  );
 }
