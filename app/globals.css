@@ -1165,7 +1165,7 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
   .dog-breath { transform-origin: 100px 134px; animation: dog-breathe 3s ease-in-out infinite alternate; }
   .dog-z text { animation: dog-doze 3s ease-in-out infinite; } .dog-z text:nth-child(2) { animation-delay: .5s; } .dog-z text:nth-child(3) { animation-delay: 1s; }
 }
-@keyframes dog-heart { 0% { opacity: 0; transform: translate(-50%, 0) scale(.4); } 25% { opacity: 1; } to { opacity: 0; transform: translate(calc(-50% + var(--x)), -70px) scale(1.2); } }
+@keyframes dog-heart { 0% { opacity: 0; transform: translate(-50%, 0) scale(.4); } 25% { opacity: 1; } to { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--up, -70px)) scale(1.2); } }
 @keyframes dog-wag { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
 @keyframes dog-step { from { transform: rotate(26deg); } to { transform: rotate(-26deg); } }
 @keyframes dog-bob { to { transform: translateY(-4px); } }
@@ -1176,25 +1176,23 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 /* The wrap's year, month or week */
 .wrap-unit { justify-self: center; margin: 0 auto 12px; }
 
-/* The cat on the edge of the tab bar, or of the footer on a wide screen. */
-.cat { position: absolute; inset: auto 0 100%; overflow-x: clip; pointer-events: none; }
-.cat { height: 0; }
-.cat-lane { position: absolute; z-index: 6; inset: auto 0 0; transition: transform linear; }
-.cat-lane button { position: relative; display: block; padding: 10px 6px 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+/* The cats on the header's bottom line. */
+.cat { position: relative; flex: 1; align-self: stretch; min-width: 0; margin: 0 -8px; pointer-events: none; }
+.top { overflow-x: clip; } /* a lane is as wide as its cat can walk, and moves with it */
+@media (max-width: 340px) { .cat-lane:nth-child(3) { display: none; } }
+.cat-lane { position: absolute; z-index: 6; inset: auto 36px 0 0; transition: transform linear; }
+.cat-lane button { position: relative; display: block; padding: 10px 0 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .cat-lane button svg { display: block; width: 36px; height: 22px; }
-.cat-lane i { position: absolute; left: 50%; top: 0; color: #ee4f7b; font-size: 16px; font-style: normal; opacity: 0; pointer-events: none; }
-.cat-bowl { position: absolute; left: 44px; bottom: 0; width: 16px; height: 8px; }
+.cat-lane i { position: absolute; left: 50%; top: 0; color: #ee4f7b; font-size: 14px; font-style: normal; --up: -26px; opacity: 0; pointer-events: none; }
+.cat-bowl { position: absolute; left: 36px; bottom: 0; width: 16px; height: 8px; }
 .cat-yarn { position: absolute; left: 0; bottom: 0; width: 14px; height: 14px; transform: translateX(var(--to)); }
-.cat-menu { position: absolute; bottom: 38px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); box-shadow: 0 6px 20px rgba(0,0,0,.14); transform: translateX(-50%); pointer-events: auto; font-size: 13px; }
+.cat-menu { position: absolute; top: calc(100% + 8px); z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); box-shadow: 0 6px 20px rgba(0,0,0,.14); transform: translateX(-50%); pointer-events: auto; font-size: 13px; }
 .cat-menu b { margin-right: 4px; }
 .cat-menu button { height: 36px; padding: 0 9px; border: 0; border-radius: 99px; background: none; color: var(--ink-2); font-weight: 600; cursor: pointer; }
 .cat-menu button:hover { background: var(--sunk); color: var(--ink); }
 .cat .step-b { opacity: 0; }
-footer.foot { position: relative; }
-@media (max-width: 720px) { footer.foot .cat { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .cat .step-a { animation: step .36s step-end infinite; } .cat .step-b { animation: step .36s step-end -.18s infinite; } }
 @keyframes step { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
-@media (max-width: 720px) { body:has(.mobile-bar) .cat { display: none; } }
 
 /* Motion that answers: to a scroll, a tap, a pointer. The layout never moves for it. */
 .scope button { position: relative; }
