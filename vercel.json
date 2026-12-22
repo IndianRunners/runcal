@@ -67,6 +67,10 @@
   ],
   "rewrites": [
     {
+      "source": "/result/",
+      "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/result"
+    },
+    {
       "source": "/strava/",
       "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/strava"
     },

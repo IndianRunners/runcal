@@ -9,7 +9,7 @@ import { RUN_TYPES } from '@/lib/plan';
 import { decodePolyline } from '@/components/runs/RoadToRace';
 import { FINISH_LOOKS, exactKm, finishCard, gpxPoints, parseTime, showTime } from '@/lib/finishcard';
 import { receiptCard } from '@/lib/receipt';
-import { fetchResult, readResult, resultLink } from '@/lib/result';
+import { distIn, fetchResult, readResult, resultLink } from '@/lib/result';
 import { sameRace } from '@/lib/watch';
 
 const barlow = localFont({ src: '../../fonts/barlow-condensed-800-latin.woff2', weight: '800', style: 'normal' });
@@ -19,6 +19,8 @@ const serif = localFont({ src: [
 ] });
 const wide = localFont({ src: '../../fonts/unbounded-latin.woff2', weight: '500 800', style: 'normal' });
 const NONE = [];
+// Run by the runner on the results page they have open: hands its words to this page, after the #, which no server sees.
+const TAP = "javascript:void(location.href='https://runcal.link/finish/#page='+encodeURIComponent((String(getSelection())||document.body.innerText).slice(0,20000)))";
 const OTHER = { slug: '', city: '', date: null, dists: ['42.2K', '21.1K', '10K', '5K'], results: null, timing: null };
 const firstDist = (r) => r?.dists.find((d) => km(d)) || r?.dists[0] || '';
 
@@ -35,6 +37,7 @@ export default function Finish({ races }) {
   const [found, setFound] = useState(null); // what a results page said beyond the fields: { splits, gun, ranks, by, strava }
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [time, setTime] = useState('');
   const [bib, setBib] = useState('');
   const [run, setRun] = useState(null);
@@ -53,6 +56,13 @@ export default function Finish({ races }) {
   useEffect(() => {
     const s = new URLSearchParams(location.search).get('race');
     if (s && races.some((r) => r.slug === s)) choose(s);
+    if (!location.hash.startsWith('#page=')) return;
+    try {
+      const r = readResult(decodeURIComponent(location.hash.slice(6)));
+      if (r.net) fill(r);
+      setSaid(r.net ? 'Filled in. Check it against your result.' : 'No finish time on that page. Open your own result first, then tap the bookmark.');
+    } catch { /* a cut-off link */ }
+    history.replaceState(null, '', location.pathname);
   }, [races]); // eslint-disable-line
 
   // Their own run on race day, the one nearest the distance, for the route.
@@ -75,13 +85,15 @@ export default function Finish({ races }) {
     const known = r.event && races.find((q) => sameRace(r.event, q.name));
     if (known) choose(known.slug); else if (r.event) { choose(''); setOther({ name: r.event, city: r.city || '' }); }
     // What it does not say is left empty, not carried over from another race.
-    setDay(r.date || ''); setDist(r.dist || ''); setTime(showTime(r.net)); setBib(r.bib || '');
+    setDay(r.date || ''); setDist(r.dist || ''); setTime(r.net ? showTime(r.net) : ''); setBib(r.bib || '');
     if (r.name) setName(r.name);
     setFound({ splits: r.splits, gun: r.gun, ranks: r.ranks, by: r.by, strava: r.strava });
     setLook('receipt');
   };
+  const wants = resultLink(paste)?.bib === false; // a whole race's link: which runner?
   const read = async () => {
     const link = resultLink(paste);
+    if (link && wants) link.bib = bib.trim();
     setSaid(''); setBusy(true);
     try {
       if (!link) {
@@ -93,13 +105,12 @@ export default function Finish({ races }) {
         if (data?.moving_time_s) { fill({ event: data.name, date: istDay(data.started_at), dist: data.distance_m ? `${Number((data.distance_m / 1000).toFixed(2))}K` : '', net: data.moving_time_s, strava: true }); setSaid('Filled in from your run.'); }
         else setSaid(user ? 'That is not one of your synced runs.' : 'Sign in to use your own Strava run.');
       } else if (link.from === 'other') {
-        const known = link.event && races.find((q) => sameRace(link.event, q.name));
-        if (known) choose(known.slug); else if (link.event) { choose(''); setOther({ name: link.event.replace(/\s*\b20\d\d\b/, ''), city: '' }); }
+        if (link.event) fill({ event: link.event.replace(/\s*\b20\d\d\b/, ''), dist: distIn(link.event), net: null, splits: [] });
         setTime(''); setBib('');
-        setSaid('That site keeps its results to itself. Open your result there, copy the whole page and paste it here.');
+        setSaid('That site keeps its results to its own page. Open your result there and use the one-tap button below, or copy the page and paste it here.');
       } else {
         const r = await fetchResult(link);
-        if (r) { fill(r); setSaid(`Filled in from ${r.by}.`); } else setSaid('No finish time at that link.');
+        if (r) { fill(r); setSaid(`Filled in from ${r.by}.`); } else setSaid(wants ? 'No finish time for that bib.' : 'No finish time at that link.');
       }
     } catch { setSaid('Could not reach the results site. Copy the page of your result and paste it here.'); }
     setBusy(false);
@@ -144,8 +155,14 @@ export default function Finish({ races }) {
         <label className="field"><span>Your result <small>paste its link, or the page itself</small></span>
           <textarea rows={2} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="https://" />
         </label>
-        <div className="btn-row"><button type="button" className="btn" disabled={!paste.trim() || busy} onClick={read}>{busy ? 'Reading' : 'Fill it in'}</button></div>
+        {wants && <label className="field"><span>Your bib</span><input maxLength={8} value={bib} onChange={(e) => setBib(e.target.value.replace(/[^0-9A-Za-z-]/g, ''))} /></label>}
+        <div className="btn-row"><button type="button" className="btn" disabled={!paste.trim() || busy || (wants && !bib)} onClick={read}>{busy ? 'Reading' : 'Fill it in'}</button></div>
         <p className="muted small" role="status">{said}</p>
+        <details>
+          <summary>One tap from any results site</summary>
+          <div className="btn-row"><a className="btn" ref={(a) => a?.setAttribute('href', TAP)} onClick={(e) => e.preventDefault()}>RunCal receipt</a><button type="button" className="btn ghost" onClick={() => navigator.clipboard.writeText(TAP).then(() => setCopied(true), () => {})}>{copied ? 'Copied' : 'Copy it'}</button></div>
+          <p className="muted small">Computer: drag the first button to your bookmarks bar. Phone: copy it, bookmark any page, then edit that bookmark and paste this as its address. Open your own result, tap the bookmark, and the receipt is made here. In Chrome on a phone, type the bookmark’s name in the address bar to tap it.</p>
+        </details>
         <div className="form-grid">
           <label className="field"><span>Race</span>
             <select value={slug} onChange={(e) => choose(e.target.value)}>

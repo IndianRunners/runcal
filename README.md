@@ -187,7 +187,8 @@ ones in `.env.production`.
 | Function tests | changes to `supabase/functions/` | Type-checks and tests the Strava function. |
 | keep-warm | every three days | One small read so the database is not paused. |
 
-The edge function is deployed by hand: `supabase functions deploy strava --no-verify-jwt`.
+The edge functions are deployed by hand: `supabase functions deploy strava --no-verify-jwt`, and
+`supabase functions deploy result --no-verify-jwt` for the race receipt's result lookup.
 JWT verification is off at the gateway because the webhook path authenticates with the Strava
 subscription instead; every other action checks the caller's own session or the service key.
 

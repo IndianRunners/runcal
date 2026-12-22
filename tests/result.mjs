@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { distOf, myRaceResult, readResult, resultLink } from '../lib/result.js';
+import { distIn, distOf, forward, myRaceResult, readResult, resultLink } from '../lib/result.js';
+import { lookUp, timeKeeper } from '../supabase/functions/result/sites.js';
 import { receiptLines } from '../lib/receipt.js';
 
 assert.deepEqual(['HALF MARATHON', '21 KM : 36 to 55 Male', 'Full Marathon', '42K', '10K', '5 km', 'Vedanta Delhi Half Marathon', ''].map(distOf), ['21.1K', '21.1K', '42.2K', '42.2K', '10K', '5K', '', '']);
@@ -7,7 +8,6 @@ assert.deepEqual(['HALF MARATHON', '21 KM : 36 to 55 Male', 'Full Marathon', '42
 assert.deepEqual(resultLink('https://www.myraceindia.com/individuals/A%20Run%202026/2026/Some%20One%20-%20123'), { from: 'myrace', event: 'A Run 2026', bib: '123' });
 assert.equal(resultLink('http://alpharacingsolution.com/event/res/2caf-1/?bibno=7').url, 'https://alpharacingsolution.com/event/res/2caf-1/?bibno=7');
 assert.equal(resultLink('https://alpharacingsolution.com.evil.test/event/res/2caf-1/?bibno=7').from, 'other');
-assert.equal(resultLink('https://alpharacingsolution.com/result/display/1407').from, 'other');
 assert.equal(resultLink('https://www.strava.com/activities/99/overview').id, '99');
 assert.equal(resultLink(`https://sportstimingsolutions.in/results?q=${btoa('{"e_name":"A Run 2026"}')}`).event, 'A Run 2026');
 for (const no of ['javascript:alert(1)', 'Net time 1:52:08', '']) assert.equal(resultLink(no), null);
@@ -27,4 +27,24 @@ const mine = myRaceResult({ Name: 'Some One', Bib: '9', Event_Name: 'A Run 2026'
 assert.ok(!/98765|"x"|2979/.test(JSON.stringify(mine)) && mine.city === 'Chennai' && mine.net === 7498);
 // Unknown lines are left off, and a place is never shown out of a total.
 assert.deepEqual(receiptLines({ dist: '10K', km: 10, time: 3000 }), [[['Distance', '10 km']], [['Pace', '5:00 /km']]]);
+// Whole-race links ask for a bib; an unknown address is never fetched.
+for (const [u, from, event] of [['https://mysamay.in/race/results/4fbe-1', 'mysamay', '4fbe-1'], ['https://www.mysamay.in/e/a-run-26/results', 'mysamay', 'a-run-26'], ['https://timekeeper.co.in/web/result/search_result/2026/A%2010K%20RUN', 'timekeeper', 'A 10K RUN'], ['https://alpharacingsolution.com/result/display/1407', 'alpha', undefined]]) { const l = resultLink(u); assert.deepEqual([l.from, l.event, l.bib], [from, event, false]); }
+assert.deepEqual(['MARATHON ELITES', 'OPEN 10K', 'Timed Half Marathon', 'WALK'].map(distIn), ['42.2K', '10K', '21.1K', '']);
+assert.deepEqual(forward([{ km: 27, time: 90 }, { km: 29, time: 40 }, { km: 33, time: 95 }, { km: 42, time: 100 }], 100).map((s) => s.km), [27, 33]);
+// Sports Timing Solutions' layout: labels first, gun and chip side by side in the splits.
+const sts = readResult('Some One\nBIB No\n77\nHalf Marathon\nTimings\nGun Finish Time\n01:53:00\nFinish Time\n01:52:08\nRank\nGender\n12\nOF 340\nOverall\n15\nOF 500\nA Hill Run 2026\nSeptember 6, 2026\nInterval\tGun Time\tChip Time\tChip Pace\n10 Km\t00:53:52\t00:53:00\t05:18\n');
+assert.deepEqual(sts, { event: 'A Hill Run', dist: '21.1K', net: 6728, gun: 6780, splits: [{ km: 10, time: 3180 }], bib: '77', date: '2026-09-06', ranks: { overall: 15, gender: 12, category: null } });
+
+// The function: exact bib only, nothing personal, and only its own two sites.
+const row = { bibNumber: '55', fullName: 'Some One', raceCategory: 'MARATHON', gunTime: 7994, chipTime: 7990, status: 'Finished', overallRank: 1, genderRank: 1, overAllCount: 29, mobile: '98765', age: 30, splits: [{ distanceKm: '2.7 km', cumulativeSeconds: 505 }] };
+const asked = [], json = (o) => new Response(JSON.stringify(o)), q = (o) => new URLSearchParams(o);
+const samay = async (url, init) => { asked.push(url); return json({ data: init ? [{ ...row, bibNumber: '155' }, row] : { _id: 'id-1', name: 'A Run 26', city: 'Pune', eventDate: '2026-02-22T12:00:00.000Z' } }); };
+const got = await lookUp(q({ site: 'mysamay', event: 'a-run-26', bib: '55' }), samay);
+assert.deepEqual([got.net, got.gun, got.date, got.splits, got.ranks.overall], [7990, 7994, '2026-02-22', [{ km: 2.7, time: 505 }], 1]);
+assert.ok(!/98765|"age"|29/.test(JSON.stringify(got)) && asked.every((u) => u.startsWith('https://mysamay.in/events-srv/')));
+assert.equal(await lookUp(q({ site: 'mysamay', event: 'a-run-26', bib: '5' }), samay), null);
+for (const bad of [{ site: 'mysamay', event: '../x', bib: '5' }, { site: 'https://evil.test', event: 'a-run', bib: '5' }, { site: 'mysamay', event: 'a-run', bib: '5&x=1' }, {}]) assert.equal(await lookUp(q(bad), () => assert.fail('fetched')), null);
+const tk = timeKeeper('<h5>December 06, 2026</h5><h2>A 10K RUN</h2><p>Race : 10KM </p><p>GS</p><p>SOME ONE</p><a>Share &amp; Download Certificate</a><p>BIB</p><p>12</p><p>4</p><sup>th</sup><p>of</p><p>171</p><p>Overall</p><p>3</p><sup>rd</sup><p>of</p><p>150</p><p>Gender</p><p>2</p><sup>nd</sup><p>of</p><p>9</p><p>Category</p><p>Rank</p><p>00:35:13</p><p>Finished Time</p><p>2.2KM</p><p>0:06:32</p><p>Full Course</p><p>4KM</p><p>0:09:00</p>', '12');
+assert.deepEqual(tk, { event: 'A 10K RUN', city: '', date: '2026-12-06', by: 'Time Keeper', name: 'SOME ONE', bib: '12', category: '10KM', net: 2113, gun: null, splits: [{ km: 2.2, time: 392 }], ranks: { overall: 4, gender: 3, category: 2 } });
+assert.equal(timeKeeper('<p class="message">Sorry, no results were found.</p>', '12'), null);
 console.log('pass  result: links, pasted pages, only what they say');
