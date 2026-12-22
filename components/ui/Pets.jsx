@@ -1,12 +1,19 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { buzz } from '@/lib/fx';
+import { buzz, celebrate } from '@/lib/fx';
+import { supabase } from '@/lib/supabase';
+import { useSession } from '@/components/account/Session';
+import { todayIST } from '@/lib/dates';
+import { MOODS, thoughts, quiet, fresh } from '@/lib/feel';
+import { RUN_TYPES } from '@/lib/plan';
 import { PETS, NEEDS, wake, asker, wants, turnsDown, alone, pastime, together, favourite, sleepy, begs } from '@/lib/pets';
 
 // Three pixel cats and a golden retriever on the header's bottom line, in the gap before Search.
 // Each has its own character and gets on with its own day, or with the others. Now and then one asks
 // for something; if nobody comes, it sees to itself.
-const KEY = 'runcal:pets';
+const KEY = 'runcal:pets', SAID = 'runcal:pets-said', MOOD = 'runcal:mood';
+const stored = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const CAT_BODY = ['..............o..o', '.o............oooo', 'o............ooeoe', 'o............oowwn', 'oo...oodoodoooow..', '.ooooooodoodoooo..', '..oooooodoodoooo..', '..oooooooooooooo..', '..owwwwwwwwwwwoo..'];
 const DOG_BODY = ['..............oooo....', '.............ooooooo..', 'w............ddooeoo..', 'ww...........ddoooooon', '.ow..........ddoowwwww', '.oooooooooooooooowt...', '..oooooooooooooowww...', '..ooooooooooooowwww...', '..oooooooooooooowww...', '..ooowwwwwwwwooooww...'];
 const DOG_SIT = ['.........oooo.........', '........ooooooo.......', '........ddooeoo.......', '........ddoooooon.....', '........ddoowwww......', '........oooowwt.......', '.......oooooww........', '......oooooowww.......', '.....ooooooowww.......'];
@@ -69,7 +76,10 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
     const x = keepIn(s.to), secs = still() ? 0 : s.secs || Math.max(0.3, (Math.abs(x - p.x) * room) / (pet.speed * (s.run || 1)));
     return { x, back: x === p.x ? p.back : x < p.x, secs, run: s.run > 1, carry: s.carry, mode: 'walk', hop: false, heart: false, item: null, next };
   }, [pet, room]);
-  useEffect(() => { if (todo) setA((p) => step(p, todo)); }, [todo]); // eslint-disable-line
+  const lane = useRef(null);
+  const here = () => { const el = lane.current; return keepIn((el.firstChild.getBoundingClientRect().left - el.parentNode.getBoundingClientRect().left) / room); };
+  // Called away in the middle of a walk, it sets off from where it is.
+  useEffect(() => { if (todo) { const x = here(); setA((p) => step(p.mode === 'walk' ? { ...p, x } : p, todo)); } }, [todo]); // eslint-disable-line
   // Left alone, each does what is in its nature.
   useEffect(() => {
     const resting = a.mode === pet.rest && !a.next.length;
@@ -84,8 +94,8 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
     return () => clearTimeout(t);
   }, [a, nap, held, want]); // eslint-disable-line
   // Tapped on the move, it stops where it is.
-  const tap = (e) => {
-    const x = keepIn((e.currentTarget.getBoundingClientRect().left - e.currentTarget.closest('.cat').getBoundingClientRect().left) / room);
+  const tap = () => {
+    const x = here();
     setA((p) => (p.mode === 'walk' ? { ...step(p, []), x } : { ...p, next: [] }));
     onTap(a.mode === 'walk' ? x : a.x);
   };
@@ -93,7 +103,7 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
   // At rest, it turns to face the pointer.
   const back = look !== null && !pet.aloof && a.mode === pet.rest && !a.next.length ? look < a.x : a.back;
   return (
-    <div className="cat-lane" style={{ right: pet.w, '--blink': `${4 + pet.w / 20 + pet.speed / 30}s`, '--gait': `${(12 / pet.speed).toFixed(2)}s`, transform: `translateX(${(a.x * 100).toFixed(1)}%)`, transitionDuration: `${a.mode === 'walk' ? a.secs : 0}s` }}>
+    <div className="cat-lane" ref={lane} style={{ right: pet.w, '--blink': `${4 + pet.w / 20 + pet.speed / 30}s`, '--gait': `${(12 / pet.speed).toFixed(2)}s`, transform: `translateX(${(a.x * 100).toFixed(1)}%)`, transitionDuration: `${a.mode === 'walk' ? a.secs : 0}s` }}>
       <button type="button" style={{ width: pet.w }} onClick={tap} aria-expanded={held} aria-label={`${pet.name}, ${pet.about}${want ? `. ${pet.says[want]}` : ''}`}>
         <span className={`cat-body cat-${pose} is-${pet.kind}${a.run ? ' is-fast' : ''}${happy ? ' is-happy' : ''}${a.hop ? ' is-hop' : ''}`} style={back ? { transform: 'scaleX(-1)' } : undefined}>
           <svg viewBox={`0 0 ${rows[0].length} ${rows.length}`} width={pet.w} height={rows.length * 2} shapeRendering="crispEdges" aria-hidden="true">
@@ -122,6 +132,10 @@ export default function Pets() {
   const [ball, setBall] = useState(null);
   const [look, setLook] = useState(null); // where along the gap the mouse is, while it is near the header
   const came = useRef(0), greeted = useRef(false);
+  const { user, rsvps } = useSession();
+  const hush = useRef(0), moodNow = useRef(null), menuNow = useRef(null);
+  const [mood, setMood] = useState(null); // how the runner said they feel today
+  const [spoken, setSpoken] = useState(null); // { name, x, text, calm }: the one thing said on this visit, and whether it is up
 
   useEffect(() => {
     let saved = null;
@@ -130,6 +144,8 @@ export default function Pets() {
       // The old single switch: whoever had the cats asleep finds everyone asleep.
       if (!saved && localStorage.getItem('runcal:cat-nap') === '1') saved = Object.fromEntries(PETS.map((p) => [p.name, { nap: true }]));
     } catch {}
+    const m = stored(MOOD);
+    if (m?.day === todayIST() && MOODS[m.mood]) setMood(m.mood); else if (m) try { localStorage.removeItem(MOOD); } catch {}
     setState(wake(saved, Date.now())); setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 3000);
     return () => clearInterval(t);
@@ -152,7 +168,9 @@ export default function Pets() {
   const skip = state && still() ? ['play'] : [];
   // As many as the gap holds: all four, or two on the smallest phones.
   const pets = state && width ? PETS.slice(0, width < 100 ? 2 : width < 130 ? 3 : 4) : [];
-  const ask = pets.length && !menu ? asker(pets, state, now, skip) : null;
+  moodNow.current = mood; menuNow.current = menu;
+  const calm = MOODS[mood]?.calm || (!mood && spoken?.calm);
+  const ask = pets.length && !menu && !spoken?.up ? asker(pets, state, now, skip) : null;
   const asking = ask && `${ask.name} ${ask.need}`;
   useEffect(() => {
     if (!asking) return undefined;
@@ -197,19 +215,48 @@ export default function Pets() {
     }, 1200);
     return () => clearTimeout(t);
   }, [look, menu]); // eslint-disable-line
+  // Now and then one of them has something to say about the runner's race or their running.
+  useEffect(() => {
+    if (!user || !pets.length || quiet(stored(SAID))) return undefined;
+    let gone = false, t;
+    const going = [...rsvps.keys()];
+    Promise.all([
+      going.length ? supabase.from('race_editions').select('date, races(name)').in('id', going).neq('status', 'provisional').neq('status', 'cancelled')
+        .gte('date', todayIST(Date.now() - 864e5)).order('date').limit(5) : { data: [] },
+      supabase.from('runner_activities').select('started_at, distance_m').in('sport_type', RUN_TYPES)
+        .gte('started_at', new Date(Date.now() - 35 * 864e5).toISOString()).limit(500),
+    ]).then(([e, a]) => {
+      const said = stored(SAID), races = (e.data || []).filter((r) => r.races?.name).map((r) => ({ name: r.races.name, date: r.date }));
+      const one = fresh(thoughts({ races, runs: a.data || [], mood: moodNow.current }), said);
+      if (!one) return;
+      // Said by the one it suits, or by whoever is awake and free.
+      const speak = () => {
+        if (gone) return;
+        const at = free(), name = at[one.who] !== undefined ? one.who : Object.keys(at)[0];
+        if (!name || menuNow.current || document.hidden) { t = setTimeout(speak, 2000); return; }
+        const day = todayIST();
+        store(SAID, { at: Date.now(), day, texts: [...(said?.day === day ? said.texts || [] : []), one.text] });
+        setTodo((q) => ({ ...q, [name]: [{ mode: 'sit', secs: 9, heart: true }] }));
+        setSpoken({ name, x: at[name], text: one.text, calm: one.calm, up: true });
+        t = setTimeout(() => setSpoken((s) => s && { ...s, up: false }), 9000);
+      };
+      t = setTimeout(speak, 6000);
+    }).catch(() => {});
+    return () => { gone = true; clearTimeout(t); setSpoken((s) => s && { ...s, up: false }); };
+  }, [user, rsvps, pets.length]); // eslint-disable-line
   // Now and then two who are free do something together.
-  const busy = !!menu || !!ball;
+  const busy = !!menu || !!ball || !!spoken?.up;
   useEffect(() => {
     if (!width || busy || still()) return undefined;
     const t = setInterval(() => {
       if (document.hidden) return;
-      const s = together(free(), touch);
+      const s = together(free(), touch, calm);
       if (!s) return;
       setTodo((q) => ({ ...q, ...s.plans }));
       if (s.ball) setTimeout(() => setBall({ id: Math.random(), rally: true, from: s.ball[0] * (width - 40) + 20, to: s.ball[1] * (width - 40) + 20, secs: 5.4 }), s.ball[2] * 1000);
     }, between([16, 30]) * 1000);
     return () => clearInterval(t);
-  }, [width, busy]); // eslint-disable-line
+  }, [width, busy, calm]); // eslint-disable-line
 
   const pet = menu && PETS.find((p) => p.name === menu.name), mine = pet && state[pet.name];
   const send = (steps) => setTodo((t) => ({ ...t, [pet.name]: steps }));
@@ -237,11 +284,24 @@ export default function Pets() {
     send(pet.kind === 'dog' ? [{ to: spot, run: 2 }, { to: menu.x, run: 1.5, carry: true }] : [{ to: spot, run: 2 }, { mode: 'eat', secs: 0.8 }, { mode: 'sit', secs: 2 }]);
   };
   const tap = (p, x) => { pats.current = 0; setMenu(menu?.name === p.name ? null : { name: p.name, x }); };
+  // Told how the runner feels, the one who understands comes close. Tapped again, it is taken back.
+  const feel = (m) => {
+    const next = mood === m ? null : m;
+    setMood(next);
+    if (!next) { try { localStorage.removeItem(MOOD); } catch {} setMenu({ ...menu, line: '' }); return; }
+    store(MOOD, { mood: next, day: todayIST() });
+    setMenu(null);
+    if (next === 'good') celebrate();
+    const { who, line } = MOODS[next], name = pets.some((p) => p.name === who) && !state[who].nap ? who : pet.name;
+    if (next !== 'good' && !still()) setTodo((q) => ({ ...q, [name]: [{ to: 0.5, run: 1.3 }, { mode: 'sit', secs: 7, heart: true }, ...(next === 'tired' ? [{ mode: 'nap', secs: 40 }] : [{ mode: 'sit', secs: 20 }])] }));
+    setSpoken({ name, x: 0.5, text: line, calm: false, up: true });
+    clearTimeout(hush.current); hush.current = setTimeout(() => setSpoken((s) => s && { ...s, up: false }), 7000);
+  };
   const need = pet && wants(pet, mine, now, skip);
   // Under its pet, but always wholly on the screen.
-  const left = () => {
+  const left = ({ x }) => {
     const box = bar.current.getBoundingClientRect(), half = 150;
-    return Math.max(half, Math.min(box.left + menu.x * (width - pet.w) + pet.w / 2, document.documentElement.clientWidth - half)) - box.left;
+    return Math.max(half, Math.min(box.left + x * (width - 40) + 20, document.documentElement.clientWidth - half)) - box.left;
   };
   return (
     <div className="cat" ref={bar}>
@@ -250,8 +310,9 @@ export default function Pets() {
           want={ask?.name === p.name ? ask.need : null} todo={todo[p.name]} hearts={hearts.filter((h) => h.name === p.name)} onTap={(x) => tap(p, x)} />
       ))}
       {ball && <Ball key={ball.id} className={`cat-yarn${ball.rally ? ' is-rally' : ''}`} style={{ '--from': `${ball.from}px`, '--to': `${ball.to}px` }} />}
+      {spoken?.up && !menu && <p className="cat-menu cat-says" role="status" style={{ left: left(spoken) }}><b>{spoken.name}</b> {spoken.text}</p>}
       {menu && (
-        <div className="cat-menu" role="group" aria-label={pet.name} style={{ left: left() }}>
+        <div className="cat-menu" role="group" aria-label={pet.name} style={{ left: left(menu) }}>
           <p aria-live="polite"><b>{pet.name}</b> {menu.line || (mine.nap ? pet.says.nap : need ? pet.says[need] : pet.name === best ? 'You again. Good.' : pet.says.ok)}</p>
           {NEEDS.filter((n) => !skip.includes(n)).map((n) => (
             <button key={n} type="button" className={need === n ? 'on' : ''} onClick={{ food: () => serve('food'), water: () => serve('water'), pet: stroke, play }[n]}>
@@ -259,6 +320,9 @@ export default function Pets() {
             </button>
           ))}
           <button type="button" onClick={() => { setState((s) => ({ ...s, [pet.name]: { ...mine, nap: !mine.nap } })); setMenu(null); }}><span aria-hidden="true">{mine.nap ? '☀' : 'z'}</span>{mine.nap ? 'Wake' : 'Nap'}</button>
+          <div className="cat-mood" role="group" aria-label="How are you today?"><span>And you?</span>
+            {Object.entries(MOODS).map(([k, m]) => <button key={k} type="button" aria-pressed={mood === k} className={mood === k ? 'on' : ''} onClick={() => feel(k)}>{m.label}</button>)}
+          </div>
         </div>
       )}
     </div>

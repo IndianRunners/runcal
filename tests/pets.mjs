@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { thoughts, quiet, fresh, MOODS } from '../lib/feel.js';
 import { PETS, NEEDS, SCENES, wake, wants, asker, turnsDown, together, pastime, alone, favourite, sleepy, begs } from '../lib/pets.js';
 
 const now = Date.UTC(2026, 11, 22), MIN = 6e4, by = (n) => PETS.find((p) => p.name === n);
@@ -42,4 +43,34 @@ assert.ok(sleepy(by('Mirch'), 23) > 0.5 && sleepy(by('Mirch'), 12) === by('Mirch
 for (const x of [0, 0.5, 1]) for (const touch of [0.06, 0.7]) assert.ok(good(begs({ Laddoo: 0.3, Adrak: 0.9 }, 'Laddoo', x, touch).plan));
 assert.equal(begs({ Laddoo: 0.3 }, 'Adrak', 0, 0.1).name, 'Laddoo');
 assert.equal(begs({ Mirch: 0.3 }, 'Adrak', 0, 0.1), null);
+// A calm day has no romping.
+for (let i = 0; i < 50; i++) assert.ok(['hello', 'cuddle'].includes(together({ Adrak: 0, Laddoo: 0.3, Elaichi: 0.6, Mirch: 1 }, 0.1, true).id));
+
+// What they say is only ever what is known.
+const noon = Date.UTC(2026, 11, 22, 7), day = (n) => new Date(noon + n * 864e5).toISOString(), date = (n) => day(n).slice(0, 10);
+const say = (ctx) => thoughts(ctx, noon).map((t) => t.text), run = (n, km) => ({ started_at: day(-n), distance_m: km * 1000 }), A = (n) => [{ name: 'A Run', date: date(n) }];
+assert.deepEqual(say({}), []);
+assert.match(say({ races: A(0) })[0], /race day! Enjoy A Run/);
+assert.match(say({ races: A(1) })[0], /A Run is tomorrow/);
+assert.match(say({ races: A(-1) })[0], /A Run was yesterday/);
+assert.match(say({ races: A(7) })[0], /^7 days to A Run. We believe/);
+assert.match(say({ races: A(60) })[0], /^60 days to A Run. One run/);
+assert.deepEqual(say({ races: A(61) }), []);
+assert.deepEqual(say({ races: A(-2) }), []);
+const past = [run(4, 8), run(6, 5), run(9, 10)];
+assert.match(say({ runs: [run(1, 21.1), ...past] })[0], /^21.1 km yesterday, your most in weeks/);
+assert.deepEqual(say({ runs: [run(1, 10), ...past] }), []); // equalled is not the most
+assert.deepEqual(say({ runs: [run(1, 21.1)] }), []); // nothing to compare it with
+assert.match(say({ runs: [run(0, 5), run(0, 2.04)] })[0], /^7 km today/);
+assert.match(say({ runs: [run(0, 5), run(1, 9), run(2, 5)] })[1], /^3 days in a row/);
+assert.deepEqual(say({ runs: [run(8, 5)] }), ['The road is still there. No hurry.']);
+assert.deepEqual(say({ mood: 'low', races: A(5), runs: [run(8, 5)] }), []); // no pushing on a low day
+assert.equal(say({ mood: 'low', races: A(0) }).length, 1);
+// Once in four hours, nothing twice in a day, everything again tomorrow.
+const list = [{ text: 'a' }, { text: 'b' }], said = { at: noon, day: date(0), texts: ['a'] };
+assert.ok(quiet(said, noon + 3.9 * 36e5) && !quiet(said, noon + 4 * 36e5) && !quiet(null, noon) && !quiet({ at: noon + 1 }, noon));
+assert.equal(fresh(list, said, noon).text, 'b');
+assert.equal(fresh(list.slice(0, 1), said, noon), null);
+assert.equal(fresh(list, said, noon + 864e5).text, 'a');
+assert.ok(Object.values(MOODS).every((m) => by(m.who)));
 console.log('pass  pets: seldom asking, busy with their own day and each other');
