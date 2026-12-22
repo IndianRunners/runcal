@@ -14,6 +14,7 @@ export default function RaceWeek({ going, today, buildDay }) {
       <section className="card card-pad race-week" style={{ marginBottom: 16 }}>
         <h2>Race week · <Link href={`/race/${r.slug}/`}>{r.name}</Link></h2>
         <Countdown date={r.date} buildDay={buildDay} startTimes={r.week.start_times} />
+        <p className="small" style={{ marginTop: 10 }}><Link href="/connect/">Set up your contact code</Link> for the runners you meet. It works with no signal.</p>
       </section>
       <Conditions city={r.city} coords={r.week.coords} date={r.date} startTimes={r.week.start_times} />
       {r.week.distances?.length > 0 && <PaceCalc distances={r.week.distances} cutoffs={r.week.cutoffs} />}

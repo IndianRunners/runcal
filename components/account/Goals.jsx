@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { weekly } from '@/components/runs/RoadToRace';
 import { pace } from '@/lib/runs';
-import { startOfIST } from '@/lib/dates';
+import { startOfIST, todayIST } from '@/lib/dates';
 import Training from '@/components/account/Training';
 import { GEAR_KEY } from '@/components/runs/Strava';
 import { RUN_TYPES, weekStreak } from '@/lib/plan';
@@ -96,6 +96,8 @@ export default function Goals({ ahead }) {
   const best = paces.length ? Math.round(Math.min(...paces)) : null;
   const streak = weekStreak(runs.map((a) => Date.parse(a.started_at)));
   const weeks = weekly(runs, new Date(startOf('week') - (WEEKS - 1) * 7 * DAY).toISOString());
+  // Today and the six days before it: it never drops to nothing on a Monday.
+  const weekAgo = Date.parse(`${todayIST()}T00:00:00+05:30`) - 6 * DAY;
   const top = Math.max(1, ...weeks.map((w) => w.km));
 
   return (
@@ -104,7 +106,7 @@ export default function Goals({ ahead }) {
       <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="mine-title">
         <h2 id="mine-title">Your running</h2>
         <dl className="road-facts" style={{ margin: '10px 0 14px' }}>
-          <div><dt>This week</dt><dd>{km(of(SPORTS[0], 'week')).toFixed(1)} km</dd></div>
+          <div><dt>Last 7 days</dt><dd>{km(runs.filter((a) => Date.parse(a.started_at) >= weekAgo)).toFixed(1)} km</dd></div>
           <div><dt>This month</dt><dd>{km(of(SPORTS[0], 'month')).toFixed(1)} km</dd></div>
           <div><dt>This year</dt><dd>{fmt(km(year))} km · {year.length} {year.length === 1 ? 'run' : 'runs'}</dd></div>
           <div><dt>Streak</dt><dd>{streak ? `${streak} ${streak === 1 ? 'week' : 'weeks'}` : '—'}</dd></div>
