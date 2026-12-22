@@ -367,7 +367,7 @@ export function StravaRuns() {
               {photos[String(a.strava_activity_id)] && <img className="act-photo" src={photos[String(a.strava_activity_id)]} alt="" loading="lazy" referrerPolicy="no-referrer" />}
               <span>
                 <b>{a.name}</b>
-                <small>{medDate(istDay(a.started_at))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${pace(Math.round(a.pace_s_per_km))} /km` : ''}</small>
+                <small>{medDate(istDay(a.started_at))} · {(a.distance_m / 1000).toFixed(2)} km{a.pace_s_per_km ? ` · ${pace(Math.round(a.pace_s_per_km))} /km` : ''} · <a href={`/finish/?run=${a.strava_activity_id}`}>Receipt</a></small>
               </span>
               <span className="runner-when">
                 {match && !match.ticked && (

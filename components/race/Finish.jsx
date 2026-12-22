@@ -3,13 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import localFont from 'next/font/local';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { parts, istDay } from '@/lib/dates';
+import { medDate, parts, istDay } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import { RUN_TYPES } from '@/lib/plan';
 import { decodePolyline } from '@/components/runs/RoadToRace';
 import { FINISH_LOOKS, exactKm, finishCard, gpxPoints, parseTime, showTime } from '@/lib/finishcard';
 import { receiptCard } from '@/lib/receipt';
-import { distIn, fetchResult, readResult, resultLink } from '@/lib/result';
+import { distIn, fetchResult, readResult, resultLink, runResult } from '@/lib/result';
 import { sameRace } from '@/lib/watch';
 
 const barlow = localFont({ src: '../../fonts/barlow-condensed-800-latin.woff2', weight: '800', style: 'normal' });
@@ -26,7 +26,7 @@ const firstDist = (r) => r?.dists.find((d) => km(d)) || r?.dists[0] || '';
 
 // races: [{ slug, name, city, date (last edition, or null), dists, results, timing }].
 export default function Finish({ races }) {
-  const { user } = useSession();
+  const { user, profile } = useSession();
   const [slug, setSlug] = useState(races[0]?.slug || '');
   const [other, setOther] = useState({ name: '', city: '' }); // a race RunCal does not list
   const race = useMemo(() => races.find((r) => r.slug === slug) || { ...OTHER, ...other }, [races, slug, other]);
@@ -34,13 +34,16 @@ export default function Finish({ races }) {
   const [day, setDay] = useState(races[0]?.date || '');
   const [name, setName] = useState('');
   const [paste, setPaste] = useState('');
-  const [found, setFound] = useState(null); // what a results page said beyond the fields: { splits, gun, ranks, by, strava }
+  const [found, setFound] = useState(null); // what a results page said beyond the fields: { splits, gun, ranks, by, synced }
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [time, setTime] = useState('');
   const [bib, setBib] = useState('');
   const [run, setRun] = useState(null);
+  const [mine, setMine] = useState([]); // their latest synced runs, each with the race it was when known
+  const [one, setOne] = useState('');
+  const touched = useRef(false); // they started on something themselves: leave it alone
   const [gpx, setGpx] = useState(null);
   const [photo, setPhoto] = useState(null);
   const [look, setLook] = useState('minimal');
@@ -57,6 +60,7 @@ export default function Finish({ races }) {
     const s = new URLSearchParams(location.search).get('race');
     if (s && races.some((r) => r.slug === s)) choose(s);
     if (!location.hash.startsWith('#page=')) return;
+    touched.current = true;
     try {
       const r = readResult(decodeURIComponent(location.hash.slice(6)));
       if (r.net) fill(r);
@@ -64,6 +68,31 @@ export default function Finish({ races }) {
     } catch { /* a cut-off link */ }
     history.replaceState(null, '', location.pathname);
   }, [races]); // eslint-disable-line
+
+  // Signed in: their latest race, else their latest run, is a receipt before they touch anything.
+  // ?run=id asks for one run, ?race=slug for their run at that race only.
+  useEffect(() => {
+    setMine([]); setOne('');
+    if (!supabase || !user) return undefined;
+    let gone = false;
+    const COLS = 'source, source_id, strava_activity_id, sport_type, name, started_at, distance_m, moving_time_s, splits, tags_set';
+    const runs = () => supabase.from('runner_activities').select(COLS).in('sport_type', RUN_TYPES).gt('moving_time_s', 0);
+    const q = new URLSearchParams(location.search), want = /^\d+$/.exec(q.get('run') || '')?.[0];
+    Promise.all([runs().order('started_at', { ascending: false }).limit(50), supabase.rpc('strava_race_matches'), want ? runs().eq('strava_activity_id', want) : { data: [] }]).then(([a, m, w]) => {
+      if (gone) return;
+      const list = [...(w.data || []), ...(a.data || []).filter((r) => String(r.strava_activity_id) !== want)].map((r) => ({
+        ...r, id: `${r.source}-${r.source_id}`,
+        race: (r.strava_activity_id && (m.data || []).find((x) => String(x.strava_activity_id) === String(r.strava_activity_id))?.name)
+          || (r.tags_set?.includes('Competition') && races.find((x) => sameRace(r.name || '', x.name))?.name) || '',
+      }));
+      setMine(list);
+      const slugWant = q.get('race'), at = slugWant && races.find((r) => r.slug === slugWant);
+      const first = want ? w.data?.length && list[0] : at ? list.find((r) => r.race === at.name) : list.find((r) => r.race) || list[0];
+      if (first && !touched.current) { setOne(first.id); fill(runResult(first, first.race)); }
+    });
+    return () => { gone = true; };
+  }, [user?.id, races]); // eslint-disable-line
+  useEffect(() => { if (profile?.display_name) setName((n) => n || profile.display_name); }, [profile]);
 
   // Their own run on race day, the one nearest the distance, for the route.
   useEffect(() => {
@@ -82,17 +111,19 @@ export default function Finish({ races }) {
 
   // A results link, a Strava link of their own, or the copied page. Only what it says is filled in.
   const fill = (r) => {
-    const known = r.event && races.find((q) => sameRace(r.event, q.name));
-    if (known) choose(known.slug); else if (r.event) { choose(''); setOther({ name: r.event, city: r.city || '' }); }
+    const known = r.event && !r.plain && races.find((q) => sameRace(r.event, q.name));
+    // A race it does not name is asked for, unless they came from that race's page.
+    if (known) choose(known.slug); else if (r.event || !new URLSearchParams(location.search).get('race')) { choose(''); setOther({ name: r.event || '', city: r.city || '' }); }
     // What it does not say is left empty, not carried over from another race.
     setDay(r.date || ''); setDist(r.dist || ''); setTime(r.net ? showTime(r.net) : ''); setBib(r.bib || '');
     if (r.name) setName(r.name);
-    setFound({ splits: r.splits, gun: r.gun, ranks: r.ranks, by: r.by, strava: r.strava });
+    setFound({ splits: r.splits, gun: r.gun, ranks: r.ranks, by: r.by, synced: r.synced });
     setLook('receipt');
   };
   const wants = resultLink(paste)?.bib === false; // a whole race's link: which runner?
   const read = async () => {
     const link = resultLink(paste);
+    setOne('');
     if (link && wants) link.bib = bib.trim();
     setSaid(''); setBusy(true);
     try {
@@ -101,8 +132,8 @@ export default function Finish({ races }) {
         if (!r.net) setSaid('No finish time in that. Copy the whole page of your own result and paste it here.');
         else { fill(r); setSaid('Filled in. Check it against your result.'); }
       } else if (link.from === 'strava') {
-        const { data } = user ? await supabase.from('runner_activities').select('name, started_at, distance_m, moving_time_s').eq('strava_activity_id', link.id).maybeSingle() : {};
-        if (data?.moving_time_s) { fill({ event: data.name, date: istDay(data.started_at), dist: data.distance_m ? `${Number((data.distance_m / 1000).toFixed(2))}K` : '', net: data.moving_time_s, strava: true }); setSaid('Filled in from your run.'); }
+        const { data } = user ? await supabase.from('runner_activities').select('source, name, started_at, distance_m, moving_time_s, splits').eq('strava_activity_id', link.id).maybeSingle() : {};
+        if (data?.moving_time_s) { fill(runResult(data, mine.find((r) => String(r.strava_activity_id) === String(link.id))?.race)); setSaid('Filled in from your run.'); }
         else setSaid(user ? 'That is not one of your synced runs.' : 'Sign in to use your own Strava run.');
       } else if (link.from === 'other') {
         if (link.event) fill({ event: link.event.replace(/\s*\b20\d\d\b/, ''), dist: distIn(link.event), net: null, splits: [] });
@@ -151,7 +182,15 @@ export default function Finish({ races }) {
 
   return (
     <div className="finish">
-      <form className="card card-pad form" onSubmit={(e) => e.preventDefault()}>
+      <form className="card card-pad form" onSubmit={(e) => e.preventDefault()} onChange={() => { touched.current = true; }}>
+        {mine.length > 0 && <label className="field"><span>Your run</span>
+          <select value={one} onChange={(e) => { const r = mine.find((x) => x.id === e.target.value); if (r) { setOne(r.id); setSaid(''); fill(runResult(r, r.race)); } }}>
+            {!one && <option value="">Choose</option>}
+            {mine.map((r) => <option key={r.id} value={r.id}>{r.race || r.name || 'Run'} · {medDate(istDay(r.started_at))} · {(r.distance_m / 1000).toFixed(1)} km</option>)}
+          </select>
+        </label>}
+        <details className="finish-own" open={!one}>
+        <summary>{mine.length ? 'Official result, photo or changes' : 'Your race'}</summary>
         <label className="field"><span>Your result <small>paste its link, or the page itself</small></span>
           <textarea rows={2} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="https://" />
         </label>
@@ -192,9 +231,10 @@ export default function Finish({ races }) {
           <label className="btn">{gpx ? 'Change route' : 'Route from a GPX'}<input type="file" accept=".gpx,application/gpx+xml" hidden onChange={(e) => pick(e.target.files[0], onGpx)} /></label>
         </div>
         <p className="muted small">
-          {gpx ? 'Route from your GPX file.' : run ? 'Route from your run on race day.' : user ? 'No run with a map that day. Add a GPX, or leave the route off.' : 'Sign in to use your run’s route, or add a GPX.'}
+          {gpx ? 'Route from your GPX file.' : run ? 'Route from your run on race day.' : user ? 'No run with a map that day. Add a GPX, or leave the route off.' : 'Sign in with Strava and your runs fill this in, or add a GPX.'}
           {note && ` ${note}`} Your photo stays on this device.
         </p>
+        </details>
       </form>
 
       <div className="finish-opts">
@@ -210,6 +250,7 @@ export default function Finish({ races }) {
 
       <div className={`finish-preview${clear && look !== 'receipt' ? ' see-through' : ''}`} ref={shown} />
       {!secs && <p className="muted finish-empty">{time ? 'Type the time like 1:52:08 or 52:08.' : 'Type your official time to see your card or receipt.'}</p>}
+      {secs && !race.name && <p className="muted finish-empty">Add the name of the race to see it.</p>}
       {secs && race.name && <div className="btn-row">{look === 'receipt' && <button type="button" className="btn primary" onClick={() => window.print()}>Print</button>}<button type="button" className={look === 'receipt' ? 'btn' : 'btn primary'} onClick={save}>Save or share</button></div>}
     </div>
   );

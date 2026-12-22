@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { distIn, distOf, forward, myRaceResult, readResult, resultLink } from '../lib/result.js';
+import { distIn, distOf, forward, runResult, myRaceResult, readResult, resultLink } from '../lib/result.js';
 import { lookUp, timeKeeper } from '../supabase/functions/result/sites.js';
 import { receiptLines } from '../lib/receipt.js';
 
@@ -47,4 +47,10 @@ for (const bad of [{ site: 'mysamay', event: '../x', bib: '5' }, { site: 'https:
 const tk = timeKeeper('<h5>December 06, 2026</h5><h2>A 10K RUN</h2><p>Race : 10KM </p><p>GS</p><p>SOME ONE</p><a>Share &amp; Download Certificate</a><p>BIB</p><p>12</p><p>4</p><sup>th</sup><p>of</p><p>171</p><p>Overall</p><p>3</p><sup>rd</sup><p>of</p><p>150</p><p>Gender</p><p>2</p><sup>nd</sup><p>of</p><p>9</p><p>Category</p><p>Rank</p><p>00:35:13</p><p>Finished Time</p><p>2.2KM</p><p>0:06:32</p><p>Full Course</p><p>4KM</p><p>0:09:00</p>', '12');
 assert.deepEqual(tk, { event: 'A 10K RUN', city: '', date: '2026-12-06', by: 'Time Keeper', name: 'SOME ONE', bib: '12', category: '10KM', net: 2113, gun: null, splits: [{ km: 2.2, time: 392 }], ranks: { overall: 4, gender: 3, category: 2 } });
 assert.equal(timeKeeper('<p class="message">Sorry, no results were found.</p>', '12'), null);
+// A synced run: kilometre marks from its own splits, and never called a race unless it is known to be one.
+const act = (n, o) => ({ source: 'strava', name: 'Easy for the A Marathon', started_at: '2026-01-17T23:10:00Z', distance_m: n * 1000 + 300, moving_time_s: n * 300 + 90, splits: [...Array(n).fill({ distance: 1000, moving_time: 300 }), { distance: 300, moving_time: 90 }], ...o });
+const ran = runResult(act(21)), short = runResult(act(3, { source: 'garmin', splits: null }), 'A Marathon');
+assert.deepEqual([ran.plain, ran.date, ran.dist, ran.net, ran.synced, ran.splits.map((s) => [s.km, s.time])], [true, '2026-01-18', '21.3K', 6390, 'Strava', [[5, 1500], [10, 3000], [15, 4500], [20, 6000]]]);
+assert.deepEqual([short.event, short.plain, short.splits, short.synced], ['A Marathon', false, [], 'Garmin']);
+assert.deepEqual(runResult(act(3)).splits.map((s) => s.km), [1, 2, 3]);
 console.log('pass  result: links, pasted pages, only what they say');
