@@ -1205,6 +1205,10 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .cat-menu button svg, .cat-menu button span { width: 16px; height: 16px; line-height: 16px; }
 .cat-menu button.on { background: var(--accent-bg); color: var(--accent-ink); }
 .cat-menu button:hover { background: var(--sunk); color: var(--ink); }
+.cat-says.cat-says { display: block; width: max-content; max-width: 280px; margin: 0; padding: 10px 14px; line-height: 1.4; pointer-events: none; }
+.cat-mood { flex: 0 0 100%; display: flex; align-items: center; margin-top: 6px; padding: 6px 0 0 8px; border-top: 1px solid var(--line); }
+.cat-mood > span { flex: 0 0 auto; margin-right: 6px; color: var(--muted); }
+.cat-mood button { height: 36px; }
 .cat .step-b { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   /* Two frames: legs while walking, a blink and a flick of the tail while resting. */

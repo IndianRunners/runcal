@@ -11,7 +11,7 @@ export default function Privacy() {
     <main className="page page-narrow">
       <header className="page-head">
         <h1>Privacy</h1>
-        <p>What RunCal keeps, why, and how to get rid of it. Last updated 16 December 2026.</p>
+        <p>What RunCal keeps, why, and how to get rid of it. Last updated 22 December 2026.</p>
       </header>
 
       <section className="card card-pad prose">
@@ -45,6 +45,7 @@ export default function Privacy() {
           <li>a draft of a run you started typing</li>
           <li>the activity list from a Strava export you dropped on the Wrap page, until you remove it there</li>
           <li>which tiles and cards your dashboard shows, and whether you closed its New on RunCal note</li>
+          <li>what the pets last had and last said to you, and how you told them you feel, which is only used that day</li>
         </ul>
         <p>Clear your browser storage and they are gone. RunCal does not read them back on a server.</p>
         <p>Two other requests leave your browser while you browse:</p>
