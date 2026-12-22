@@ -1045,6 +1045,14 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .finish-preview { display: grid; justify-items: center; }
 .finish-canvas { width: min(100%, 360px); height: auto; border-radius: 14px; box-shadow: var(--shadow); }
 .finish-preview.see-through .finish-canvas { background: repeating-conic-gradient(#4a4a50 0 25%, #5c5c63 0 50%) 0 0 / 24px 24px; }
+.finish-canvas.is-receipt { border-radius: 2px; }
+/* On paper: only the receipt, 72 mm wide, for a receipt printer or to cut out of a sheet. */
+@page receipt { margin: 4mm; }
+@media print {
+  body:has(.is-receipt) :is(.page-head, .finish > :not(.finish-preview)) { display: none !important; }
+  body:has(.is-receipt) :is(.page, .finish, .finish-preview) { display: block; margin: 0; padding: 0; }
+  .finish-canvas.is-receipt { page: receipt; display: block; width: 72mm; box-shadow: none; }
+}
 .finish-empty { text-align: center; padding: 40px 0; }
 
 /* ----------------------------------------------------------- motion

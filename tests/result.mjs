@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { distOf, myRaceResult, readResult, resultLink } from '../lib/result.js';
+import { receiptLines } from '../lib/receipt.js';
+
+assert.deepEqual(['HALF MARATHON', '21 KM : 36 to 55 Male', 'Full Marathon', '42K', '10K', '5 km', 'Vedanta Delhi Half Marathon', ''].map(distOf), ['21.1K', '21.1K', '42.2K', '42.2K', '10K', '5K', '', '']);
+// Links: only the two sites that allow it are ever fetched, and only at their own address.
+assert.deepEqual(resultLink('https://www.myraceindia.com/individuals/A%20Run%202026/2026/Some%20One%20-%20123'), { from: 'myrace', event: 'A Run 2026', bib: '123' });
+assert.equal(resultLink('http://alpharacingsolution.com/event/res/2caf-1/?bibno=7').url, 'https://alpharacingsolution.com/event/res/2caf-1/?bibno=7');
+assert.equal(resultLink('https://alpharacingsolution.com.evil.test/event/res/2caf-1/?bibno=7').from, 'other');
+assert.equal(resultLink('https://alpharacingsolution.com/result/display/1407').from, 'other');
+assert.equal(resultLink('https://www.strava.com/activities/99/overview').id, '99');
+assert.equal(resultLink(`https://sportstimingsolutions.in/results?q=${btoa('{"e_name":"A Run 2026"}')}`).event, 'A Run 2026');
+for (const no of ['javascript:alert(1)', 'Net time 1:52:08', '']) assert.equal(resultLink(no), null);
+
+// A page with its values above the labels (made up, in MyRace's layout).
+const above = readResult('Results\n2026\nA CITY RUN 2026\n SOME ONE - 123\nOverall Results\nSplit Time\n204 / 2979\nOverall\nSOME ONE\nMALE\nHALF MARATHON\n123\nAG : OPEN\n26 / 341\nAG RANK\n198 / 2680\nGENDER RANK\n02:05:09\nGUN TIME\n02:04:58\nNET TIME\n05:55\nPACE(MIN/KM)\n2.5KM\t00:11:06\t04:26\t13.4\n9.5KM\t00:54:17\t05:42\n21.097KM\t02:04:58\t05:55\n©2026 X');
+assert.deepEqual(above, { event: 'A CITY RUN', dist: '21.1K', net: 7498, gun: 7509, splits: [{ km: 2.5, time: 666 }, { km: 9.5, time: 3257 }], bib: '123', date: '', ranks: { overall: 204, gender: 198, category: 26 } });
+// And one with them below (in Alpha's).
+const below = readResult('Punekar HM 2026\n01 Feb 26 - Pune\n#2101\nSOME ONE\n21 KM : 36 to 55 Male\nRace Timing\n3:35:39\nSplits\n6 KM\n0:57:24\n11 KM\n1:35:40\nFinish\n3:35:11\nFinish by Gun Time\n3:35:39\nRanks\n162\nCategory\n352\nOverall\n312\nGender');
+assert.deepEqual(below, { event: 'Punekar HM', dist: '21.1K', net: 12911, gun: 12939, splits: [{ km: 6, time: 3444 }, { km: 11, time: 5740 }], bib: '2101', date: '2026-02-01', ranks: { overall: 352, gender: 312, category: 162 } });
+// On one line; and a page that says nothing gives nothing.
+assert.equal(readResult('Bib No: 42\n10K\nChip Time: 52:08\nOverall Rank: 17').net, 3128);
+assert.equal(readResult('Bib No: 42\n10K\nChip Time: 52:08\nOverall Rank: 17').ranks.overall, 17);
+assert.deepEqual([readResult('hello').net, readResult('hello').event, readResult('hello').splits], [null, '', []]);
+// Nothing personal comes along with a MyRace record.
+const mine = myRaceResult({ Name: 'Some One', Bib: '9', Event_Name: 'A Run 2026', Contest_Name: 'Half Marathon', Net_Time: '02:04:58', Gun_Time: '02:05:09', OverallRank: '204 / 2979', mobile_number: '98765', Email: 'x' }, { eventdate: '2026-01-08', eventlocation: 'Chennai,Tamil Nadu' });
+assert.ok(!/98765|"x"|2979/.test(JSON.stringify(mine)) && mine.city === 'Chennai' && mine.net === 7498);
+// Unknown lines are left off, and a place is never shown out of a total.
+assert.deepEqual(receiptLines({ dist: '10K', km: 10, time: 3000 }), [[['Distance', '10 km']], [['Pace', '5:00 /km']]]);
+console.log('pass  result: links, pasted pages, only what they say');
