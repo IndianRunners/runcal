@@ -13,7 +13,7 @@ const when = (iso) => (daysBetween(BUILD_DAY, iso) > 300 ? `${shortDate(iso)} ${
 // Everything quick search can jump to. k is the lower-case text it matches on.
 const index = [
   { t: 'page', n: 'Calendar', h: '/' }, { t: 'page', n: 'Daily runs', h: '/runs/' },
-  { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'Your running, drawn', h: '/routes/' }, { t: 'page', n: 'How RunCal works', h: '/guide/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
+  { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'Your running, drawn', h: '/routes/' }, { t: 'page', n: 'How RunCal works', h: '/guide/' }, { t: 'page', n: 'Race countdown for Chrome', h: '/extension/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
   ...CLUBS.map((c) => ({ t: 'page', n: c.name, s: c.city, h: `/clubs/${c.slug}/` })),
   ...RUN_CITIES.map((c) => ({ t: 'page', n: `Runs in ${c}`, h: `/runs/${slugify(c)}/` })),
   ...races.map((r) => ({ t: 'race', n: r.name, s: [r.city, r.next?.date ? when(r.next.date) : null].filter(Boolean).join(' · '), h: `/race/${r.slug}/` })),
