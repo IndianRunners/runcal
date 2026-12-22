@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { qr } from '../lib/qr.js';
-import { vcard, cleanPhone, cleanInsta, cleanStrava, racesNow, tagRecords } from '../lib/contact.js';
+import { vcard, cleanPhone, cleanInsta, cleanStrava, racesNow, tagRecords, readCard, addPerson } from '../lib/contact.js';
 
 assert.deepEqual(['98220 12345', '098220-12345', '919822012345', '+44 20 7946 0958', '12345', 'call me', '+1', ''].map(cleanPhone),
   ['+919822012345', '+919822012345', '+919822012345', '+442079460958', null, null, null, null]);
@@ -17,6 +17,16 @@ assert.equal(card, ['BEGIN:VCARD', 'VERSION:3.0', 'N:Rao;Asha;;;', 'FN:Asha Rao'
 const odd = vcard({ name: 'A;B\r\nTEL:1', met: null });
 assert.equal(odd.split('\r\n').length, 6);
 assert.ok(!/^TEL/m.test(odd) && odd.includes('A\\;B TEL:1'));
+
+// Scanned back: our own card whole, and a stranger's card only as far as it can be trusted.
+const asha = { name: 'Asha Rao', phone: '+919822012345', strava: 'strava.com/athletes/12345', insta: 'asha.runs', met: 'Tata Mumbai Marathon, 17 Jan 2027' };
+assert.deepEqual(readCard(card), asha);
+assert.deepEqual(readCard(vcard({ name: 'B;C', insta: 'b.c', met: 'St. John, Goa, 1 Jan 2027' })), { name: 'B;C', phone: null, strava: null, insta: 'b.c', met: 'St. John, Goa, 1 Jan 2027' });
+assert.deepEqual(readCard('BEGIN:VCARD\nFN:X\nitem1.TEL;type=CELL:98220 12345\nURL:javascript:alert(1)\nURL:https://evil.example/instagram.com/x\nEND:VCARD'), { name: 'X', phone: '+919822012345', strava: null, insta: null, met: '' });
+for (const t of ['https://runcal.link', 'BEGIN:VCARD\nFN:No Way\nEND:VCARD', 'BEGIN:VCARD\nTEL:9822012345\nEND:VCARD', '']) assert.equal(readCard(t), null);
+let met = addPerson(addPerson([], asha, 1), readCard(vcard({ name: 'Ravi', phone: '+919800000000' })), 2);
+met = addPerson(met, { ...asha, phone: null, met: 'a run, 1 Feb 2027' }, 3); // the same runner, with the number off this time
+assert.deepEqual(met.map((p) => [p.name, p.phone, p.met || '', p.at]), [['Asha Rao', '+919822012345', 'a run, 1 Feb 2027', 3], ['Ravi', '+919800000000', '', 2]]);
 
 // A tag: the contact first, then the link an iPhone opens, or the number when there is no link.
 const tag = (c) => tagRecords({ name: 'Asha Rao', ...c }), bytes = tag({ phone: '+919822012345', insta: 'asha.runs', strava: 'strava.com/athletes/12345' });

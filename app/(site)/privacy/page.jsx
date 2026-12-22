@@ -247,7 +247,7 @@ export default function Privacy() {
         </ul>
         <p>No other company receives your data. There are no other integrations, plugins or scripts.</p>
 
-        <p><b>Connect.</b> The name, handles and number you type for your contact code are kept on your own device and never sent to RunCal. Whoever scans your code, or taps a tag you wrote, gets what you switched on.</p>
+        <p><b>Connect.</b> The name, handles and number you type for your contact code are kept on your own device and never sent to RunCal. Whoever scans your code, or taps a tag you wrote, gets what you switched on. The camera opens only when you tap Scan; what it sees is read on your device and not kept, and the people you scan stay on that device too.</p>
 
         <h2>How long things are kept</h2>
         <ul>
