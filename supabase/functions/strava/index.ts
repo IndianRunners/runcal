@@ -98,6 +98,12 @@ const json = (req: Request, body: unknown, status = 200) => new Response(JSON.st
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors(req) },
 });
 
+// The database client answers with an error rather than throwing. For writes that must not be lost quietly.
+function must<T extends { error: { message: string } | null }>(r: T): T {
+  if (r.error) throw new Error(r.error.message);
+  return r;
+}
+
 // The one line in a runner's activity description that is ours. Everything he
 // wrote stays exactly where he put it: we append ours once, and after that we
 // only ever refresh our own line in place.
@@ -145,7 +151,7 @@ async function firstFor(db: ReturnType<typeof admin>, userId: string, act: any, 
   const distanceM = Number(act.distance || 0);
   if (!firstMoment(kind, distanceM, [])) return null; // too short to be a first of anything
   const { data, error } = await db.from('strava_activities').select('distance_m').eq('user_id', userId).in('sport_type', SPORTS[kind])
-    .neq('strava_activity_id', act.id).lt('started_at', act.start_date).gte('distance_m', firstFloorM(kind)).limit(5000);
+    .neq('strava_activity_id', act.id).lt('started_at', act.start_date).gte('distance_m', firstFloorM(kind)).order('distance_m', { ascending: false }).limit(1000);
   if (error) return null;
   return firstMoment(kind, distanceM, (data ?? []).map((r: any) => Number(r.distance_m || 0)));
 }
@@ -233,11 +239,19 @@ async function extrasFor(db: ReturnType<typeof admin>, userId: string, act: any,
   let explore: string | null = null;
   const city = isOn(prefs, 'explore') && full && line && Number(act.distance || 0) >= 1000 ? cityAt(decodePolyline(line)[0], CITIES) : null;
   if (city) {
-    const { data } = await db.from('strava_activities').select('summary_polyline, distance_m, sport_type').eq('user_id', userId)
-      .in('sport_type', [...SPORTS.run, ...SPORTS.ride, ...SPORTS.walk]).neq('strava_activity_id', act.id).lt('started_at', act.start_date).limit(20000);
-    const rows = (data ?? []) as Array<{ summary_polyline: string | null; distance_m: number; sport_type: string }>;
-    // An outdoor activity stored without its line would make old squares look new: then say nothing.
-    if (!rows.some((r) => !r.summary_polyline && Number(r.distance_m) >= 1000 && !r.sport_type.startsWith('Virtual'))) {
+    const rows: Array<{ summary_polyline: string | null; distance_m: number; sport_type: string }> = [];
+    // The database answers 1,000 rows at a time, and a missing page would make old squares look new.
+    let whole = false;
+    for (let i = 0; !whole; i += 1000) {
+      const { data, error } = await db.from('strava_activities').select('summary_polyline, distance_m, sport_type').eq('user_id', userId)
+        .in('sport_type', [...SPORTS.run, ...SPORTS.ride, ...SPORTS.walk]).neq('strava_activity_id', act.id).lt('started_at', act.start_date)
+        .order('strava_activity_id').range(i, i + 999);
+      if (error) break;
+      rows.push(...data);
+      whole = data.length < 1000;
+    }
+    // An outdoor activity stored without its line would do the same: then say nothing.
+    if (whole && !rows.some((r) => !r.summary_polyline && Number(r.distance_m) >= 1000 && !r.sport_type.startsWith('Virtual'))) {
       const before = new Set<string>();
       for (const r of rows) for (const k of squaresOf(r.summary_polyline)) before.add(k);
       explore = exploreStat(before, squaresOf(line), city, (CITIES as Record<string, { lat: number; lon: number }>)[city]);
@@ -248,27 +262,30 @@ async function extrasFor(db: ReturnType<typeof admin>, userId: string, act: any,
   return { explore, art };
 }
 
-async function stampActivity(ownerId: number, activityId: number): Promise<string> {
+async function stampActivity(ownerId: number, activityId: number, read?: any): Promise<string> {
   try {
     const db = admin();
     const { data: conn } = await db.from('strava_connections').select('user_id, athlete_id, revoked, description_opt_in, race_title_opt_in, prefs, goals, history_complete').eq('athlete_id', ownerId).maybeSingle();
     if (!conn || conn.revoked) return 'no connection for that athlete';
-    // Their switch, not ours: nothing is written until the runner turns it on.
-    if (!conn.description_opt_in) return 'runner has not turned the description block on';
-    const race = await nextRace(conn.user_id);
     const access = await accessFor(conn.user_id);
     if (!access) return 'no tokens';
 
     await ensureProfile(conn.user_id, access);
-    const got = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), { headers: { authorization: `Bearer ${access}` } });
-    if (!got.ok) return `strava said ${got.status} on the activity read`;
-    const act: any = await got.json();
+    let act: any = read;
+    if (!act) {
+      const got = await fetch(new URL(`/api/v3/activities/${activityId}`, API_BASE()), { headers: { authorization: `Bearer ${access}` } });
+      if (!got.ok) return `strava said ${got.status} on the activity read`;
+      act = await got.json();
+    }
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(ownerId)) return 'activity belongs to another athlete';
     if (!act?.id) return 'no activity';
     // Store it before counting, so the numbers include it and the line we
     // write has a row to be remembered on. Strength and other sessions are
     // kept for the recaps but get no lines.
-    await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
+    if (!read) must(await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' }));
+    // Their switch, not ours: nothing is written until the runner turns it on.
+    if (!conn.description_opt_in) return 'stored; runner has not turned the description block on';
+    const race = await nextRace(conn.user_id);
     const kind = kindOf(act);
     if (!kind) return 'not a run, ride, walk or swim: stored, no lines';
     // An old activity uploaded today (a watch import, a manual backfill) is counted, never rewritten.
@@ -556,6 +573,8 @@ async function recordEvent(body: any): Promise<void> {
   let connected: boolean | null = null;
   let raced: boolean | null = null;
   let decision = 'no action for this event type';
+  const { data: row, error } = await db.from('strava_webhook_log').insert({ body, owner_id: ownerId, activity_id: activityId, decision: 'started' }).select('id').single();
+  if (error) console.error('webhook log insert failed', error.message);
   try {
     if (ownerId) {
       const { data: conn } = await db.from('strava_connections').select('user_id, revoked').eq('athlete_id', ownerId).maybeSingle();
@@ -581,8 +600,7 @@ async function recordEvent(body: any): Promise<void> {
     decision = `threw: ${String(err).slice(0, 120)}`;
   }
   console.log('strava webhook', JSON.stringify({ body, owner_id: ownerId, activity_id: activityId, connected, raced, decision }));
-  const { error } = await db.from('strava_webhook_log').insert({ body, owner_id: ownerId, activity_id: activityId, connected, raced, decision });
-  if (error) console.error('webhook log insert failed', error.message);
+  if (row) await db.from('strava_webhook_log').update({ connected, raced, decision }).eq('id', row.id);
 }
 
 // Whether Strava itself has stopped honouring this athlete's grant. Anything
@@ -654,9 +672,9 @@ async function refreshActivity(athleteId: number, activityId: number): Promise<s
     if (!act?.id) return 'no activity';
     if (act?.athlete?.id && Number(act.athlete.id) !== Number(athleteId)) return 'activity belongs to another athlete';
     // The row is refreshed whether or not the description block is on.
-    await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' });
+    must(await db.from('strava_activities').upsert(toRow(conn.user_id, act), { onConflict: 'user_id,strava_activity_id' }));
     if (!conn.description_opt_in) return 'row refreshed; description block is off';
-    return 'row refreshed; ' + (await stampActivity(athleteId, activityId));
+    return 'row refreshed; ' + (await stampActivity(athleteId, activityId, act));
   } catch (err) {
     return `threw: ${String(err).slice(0, 120)}`;
   }
@@ -688,10 +706,12 @@ async function accessFor(userId: string): Promise<string | null> {
     if (again && again.refresh_token !== tok.refresh_token && live(again)) return again.access_token;
     throw err;
   }
-  await db.from('strava_tokens').upsert({
+  const save = () => db.from('strava_tokens').upsert({
     user_id: userId, access_token: fresh.access_token, refresh_token: fresh.refresh_token,
     expires_at: new Date(fresh.expires_at * 1000).toISOString(), updated_at: new Date().toISOString(),
   });
+  // Strava may have retired the old refresh token already: losing this one would cut the runner off.
+  if ((await save()).error) must(await save());
   return fresh.access_token;
 }
 
@@ -718,7 +738,7 @@ async function syncOne(userId: string): Promise<{ pulled: number; skipped?: stri
 
   const acts = await pullActivities(access);
   const rows = acts.map((a) => toRow(userId, a));
-  if (rows.length) await db.from('strava_activities').upsert(rows, { onConflict: 'user_id,strava_activity_id' });
+  if (rows.length) must(await db.from('strava_activities').upsert(rows, { onConflict: 'user_id,strava_activity_id' }));
   const done: Record<string, unknown> = { last_synced_at: new Date().toISOString() };
   // One older page a sync, walking back to his first activity, so a "first
   // half marathon" is only ever said with his whole history here. Old rows
@@ -728,7 +748,8 @@ async function syncOne(userId: string): Promise<{ pulled: number; skipped?: stri
     const from = conn.history_before ? Date.parse(conn.history_before) : Date.now();
     const page = await pullActivities(access, HISTORY_PAGE, from);
     const old = page.map((a) => ({ ...toRow(userId, a), splits: null, summary_polyline: null }));
-    if (old.length) await db.from('strava_activities').upsert(old, { onConflict: 'user_id,strava_activity_id', ignoreDuplicates: true });
+    // Thrown, so the place in his history moves on only once the page is kept.
+    if (old.length) must(await db.from('strava_activities').upsert(old, { onConflict: 'user_id,strava_activity_id', ignoreDuplicates: true }));
     older = old.length;
     const oldest = page.reduce((m, a) => Math.min(m, Date.parse(a.start_date) || m), from);
     if (page.length < HISTORY_PAGE) done.history_complete = true;
@@ -800,12 +821,8 @@ Deno.serve(async (req) => {
       if (made?.user?.id) userId = made.user.id;
       else {
         // The address exists already: a runner who disconnected and came back.
-        let found: { id: string; app_metadata?: Record<string, unknown> } | null = null;
-        for (let page = 1; page <= 50 && !found; page += 1) {
-          const { data: list } = await db.auth.admin.listUsers({ page, perPage: 200 });
-          found = list?.users?.find((u) => u.email === email) ?? null;
-          if (!list?.users?.length || list.users.length < 200) break;
-        }
+        const { data: link } = await db.auth.admin.generateLink({ type: 'magiclink', email });
+        const found = link?.user ?? null;
         if (found && Number(found.app_metadata?.strava_athlete_id) !== athleteId) {
           // Not marked as one we made: it may be somebody who registered this
           // address by hand to wait for him. Whoever holds it is signed out and
@@ -971,9 +988,11 @@ Deno.serve(async (req) => {
       }
     } catch { /* local rows still go */ }
     const { data: conn } = await db.from('strava_connections').select('athlete_id').eq('user_id', me.id).maybeSingle();
-    await db.from('strava_activities').delete().eq('user_id', me.id);
-    await db.from('strava_tokens').delete().eq('user_id', me.id);
-    await db.from('strava_connections').delete().eq('user_id', me.id);
+    // The connection goes last, so a delete that fails can be asked for again.
+    for (const t of ['strava_activities', 'strava_tokens', 'strava_connections']) {
+      const { error } = await db.from(t).delete().eq('user_id', me.id);
+      if (error) return json(req, { error: 'Could not delete your Strava data. Try again.' }, 500);
+    }
     // The event log holds his athlete id and activity ids: that goes too.
     if (conn?.athlete_id) await db.from('strava_webhook_log').delete().eq('owner_id', conn.athlete_id);
     return json(req, { disconnected: true, strava: dropped });
@@ -988,10 +1007,14 @@ Deno.serve(async (req) => {
       .order('last_synced_at', { ascending: true, nullsFirst: true }).limit(SYNC_BATCH);
     let pulled = 0, failed = 0, stopped = false;
     for (const c of all ?? []) {
-      try { pulled += (await syncOne(c.user_id)).pulled; } catch (e) {
+      let stuck = false;
+      try { const r = await syncOne(c.user_id); pulled += r.pulled; stuck = r.skipped === 'no tokens'; } catch (e) {
         failed += 1;
         if (/rate limit/.test(String(e))) { stopped = true; break; }
+        stuck = true;
       }
+      // To the back of the line, or forty that always fail would keep everyone else waiting.
+      if (stuck) await admin().from('strava_connections').update({ last_synced_at: new Date().toISOString() }).eq('user_id', c.user_id);
     }
     return json(req, { runners: (all ?? []).length, pulled, failed, stopped });
   }

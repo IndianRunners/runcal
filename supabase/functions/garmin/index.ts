@@ -223,9 +223,11 @@ Deno.serve(async (req) => {
       for (const key of ['activities', 'manuallyUpdatedActivities']) {
         for (const a of (body[key] ?? [])) {
           if (!a?.userId || !a?.summaryId) continue;
-          const { data: conn } = await db.from('garmin_connections').select('user_id, revoked').eq('garmin_user_id', String(a.userId)).maybeSingle();
+          // A failure answers 500: Garmin sends the push again only then.
+          const { data: conn, error } = await db.from('garmin_connections').select('user_id, revoked').eq('garmin_user_id', String(a.userId)).maybeSingle();
+          if (error) throw error;
           if (!conn || conn.revoked) continue;
-          await db.from('garmin_activities').upsert({
+          const { error: lost } = await db.from('garmin_activities').upsert({
             user_id: conn.user_id,
             activity_id: String(a.summaryId),
             sport_type: sportOf(a.activityType),
@@ -236,6 +238,7 @@ Deno.serve(async (req) => {
             elevation_m: a.totalElevationGainInMeters ?? null,
             avg_heart_rate: a.averageHeartRateInBeatsPerMinute ?? null,
           }, { onConflict: 'user_id,activity_id' });
+          if (lost) throw lost;
         }
       }
       for (const d of (body.deregistrations ?? [])) {

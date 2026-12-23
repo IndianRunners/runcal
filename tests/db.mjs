@@ -74,7 +74,7 @@ await b.c.from('profiles').insert({ user_id: b.id, display_name: 'Runner B', cit
 const { data: seenByAnon, error: anonProfErr } = await anon.from('profiles').select('display_name');
 ok(anonProfErr && !seenByAnon, 'anon cannot list profiles');
 const { data: seenByA } = await a.c.from('profiles').select('display_name').neq('user_id', a.id);
-ok(seenByA.length === 1 && seenByA[0].display_name === 'Runner B', 'signed in sees only public profiles of others');
+ok(seenByA.length === 0, 'signed in reads no profile but their own, public or not');
 const { data: ownA } = await a.c.from('profiles').select('display_name').eq('user_id', a.id);
 ok(ownA.length === 1, 'a private profile is readable by its owner');
 const { error: forge } = await b.c.from('profiles').update({ city: 'Delhi' }).eq('user_id', a.id).select();
