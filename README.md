@@ -185,7 +185,6 @@ ones in `.env.production`.
 | Race update | every 8 hours | Checks the race data against its sources and reports what needs a look, rebuilds from the database, then pings IndexNow. |
 | Database tests | changes to `supabase/`, `tests/` or the race data | Runs every migration on a fresh database, then the access-rule tests. |
 | Function tests | changes to `supabase/functions/` | Type-checks and tests the Strava function. |
-| keep-warm | every three days | One small read so the database is not paused. |
 
 The edge functions are deployed by hand: `supabase functions deploy strava --no-verify-jwt`, and
 `supabase functions deploy result --no-verify-jwt` for the race receipt's result lookup.

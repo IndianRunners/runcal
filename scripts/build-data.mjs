@@ -71,6 +71,10 @@ if (url && key) {
     if (!md.ok) throw new Error(`race details read failed: ${md.status}`);
     const more = new Map((await md.json()).map((m) => [m.slug, m]));
     for (const r of races) { const m = more.get(r.slug); r.discipline = m?.discipline || 'run'; r.legs = m?.legs || null; r.timing_partner = m?.timing_partner || null; }
+    // Where each fact was read is kept in the checked-in file only.
+    const seed = JSON.parse(readFileSync(new URL('../data/races.json', import.meta.url))).races;
+    const from = new Map(seed.map((r) => [r.slug, r.sources]));
+    for (const r of races) if (from.get(r.slug)) r.sources = from.get(r.slug);
     source = 'supabase';
   } catch (e) {
     races = fromSeed(`Supabase ${e.message}`);

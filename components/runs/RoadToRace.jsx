@@ -12,18 +12,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { medDate, daysBetween, todayIST, istDay, startOfIST } from '@/lib/dates';
+import { medDate, daysBetween, todayIST, istDay } from '@/lib/dates';
 import BuildTimeline from '@/components/runs/BuildTimeline';
-import { RUN_TYPES } from '@/lib/plan';
+import { RUN_TYPES, weekly } from '@/lib/plan';
+import { decodePolyline } from '@/lib/polyline';
 
 const CACHE_MS = 10 * 60 * 1000;
 const DAY = 86400000;
 // v2: the first cache shape held a since-only window, which would hide the 90
 // day fallback for ten minutes after this shipped.
 const cacheKey = (uid, since) => `runcal:road:v2:${uid}:${since}`;
-
-// The window starts at a timestamp; the runner reads a date, and the date they
-// remember is the one on their own clock, not UTC's.
 
 function readCache(uid, since) {
   try {
@@ -48,42 +46,6 @@ async function askForSync() {
     if (!token) return;
     await fetch('/strava/?action=sync', { headers: { authorization: `Bearer ${token}` } });
   } catch { /* the cached rows still render */ }
-}
-
-// One bar per week, anchored on the Monday of the week the window opens, and
-// the last twelve at most. No smoothing, no projection.
-export function weekly(rows, fromIso) {
-  // Monday 00:00 in India, not in UTC: a 05:00 IST Monday run belongs to the new week.
-  const monday = startOfIST('week', Date.parse(fromIso));
-  const buckets = [];
-  const now = Date.now();
-  for (let t = monday; t <= now; t += 7 * DAY) buckets.push({ at: t, km: 0 });
-  if (!buckets.length) buckets.push({ at: monday, km: 0 });
-  for (const r of rows) {
-    const i = Math.floor((Date.parse(r.started_at) - monday) / (7 * DAY));
-    if (i >= 0 && i < buckets.length) buckets[i].km += Number(r.distance_m || 0) / 1000;
-  }
-  return buckets.slice(-12);
-}
-
-export function decodePolyline(str) {
-  if (!str) return [];
-  const out = [];
-  let i = 0, lat = 0, lon = 0;
-  while (i < str.length) {
-    for (const axis of [0, 1]) {
-      let shift = 0, result = 0, byte;
-      do {
-        byte = str.charCodeAt(i++) - 63;
-        result |= (byte & 0x1f) << shift;
-        shift += 5;
-      } while (byte >= 0x20);
-      const delta = result & 1 ? ~(result >> 1) : result >> 1;
-      if (axis === 0) lat += delta; else lon += delta;
-    }
-    out.push([lat / 1e5, lon / 1e5]);
-  }
-  return out;
 }
 
 // The card is drawn in the site's own light palette, whatever the reader's
@@ -195,26 +157,24 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
   const [since, setSince] = useState(null);
   const [rows, setRows] = useState(null);
   const [note, setNote] = useState(null);
+  const [prefs, setPrefs] = useState(null);
 
   const load = useCallback(async () => {
     if (!supabase || !user || !enabled) return;
     // "Added to the calendar" means either the reminder or the going mark, so
     // the window starts at whichever came first.
-    const stamps = [];
-    if (editionId) {
-      const { data } = await supabase.from('rsvps').select('created_at').eq('edition_id', editionId).maybeSingle();
-      if (data?.created_at) stamps.push(data.created_at);
-    }
-    if (raceId) {
-      const { data } = await supabase.from('follows').select('created_at').eq('race_id', raceId).maybeSingle();
-      if (data?.created_at) stamps.push(data.created_at);
-    }
-    if (!stamps.length) { setSince(null); return; }
+    const none = { data: null };
+    const [r, f, { data: conn }] = await Promise.all([
+      editionId ? supabase.from('rsvps').select('created_at').eq('edition_id', editionId).maybeSingle() : none,
+      raceId ? supabase.from('follows').select('created_at').eq('race_id', raceId).maybeSingle() : none,
+      supabase.from('strava_connections').select('revoked, prefs').maybeSingle(),
+    ]);
+    const stamps = [r, f].map((x) => x.data?.created_at).filter(Boolean);
     // The block reads Strava runs and nothing else. A runner who has not
     // connected Strava has none to read, and "no runs logged" would be said to
     // someone who may run every day: show nothing instead.
-    const { data: conn } = await supabase.from('strava_connections').select('revoked').maybeSingle();
-    if (!conn || conn.revoked) { setSince(null); return; }
+    if (!stamps.length || !conn || conn.revoked) { setSince(null); return; }
+    setPrefs(conn.prefs);
     const from = stamps.sort()[0];
     setSince(from);
 
@@ -232,14 +192,13 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
         .select('strava_activity_id, name, started_at, distance_m, summary_polyline')
         .in('sport_type', RUN_TYPES)
         .gte('started_at', earliest)
-        .order('started_at', { ascending: false })
-        // Every run in the window counts: a cap here under-reported the runners who run most.
-        .limit(2000);
-      return data || [];
+        .order('started_at', { ascending: false });
+      return data; // null when it could not be read
     };
 
     let got = await read();
-    if (!got.length) { await askForSync(); got = await read(); }
+    if (got && !got.length) { await askForSync(); got = await read(); }
+    if (!got) return; // not "no runs": say nothing, and do not keep it
     writeCache(user.id, from, got);
     setRows(got);
   }, [user, enabled, editionId, raceId]);
@@ -334,7 +293,7 @@ export default function RoadToRace({ raceId, editionId, slug, name, date }) {
           </div>
         </>
       )}
-      <BuildTimeline date={date} />
+      <BuildTimeline date={date} prefs={prefs} />
     </section>
   );
 }

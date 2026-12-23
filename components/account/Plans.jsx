@@ -4,10 +4,11 @@
 // is one key in the same strava_connections.prefs the gear and goal switches
 // use, so it is per runner, it follows them to another device, and turning it
 // off puts the page back to the button.
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { supabase, saveConn } from '@/lib/supabase';
+import { saveConn } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
+import { useConn } from '@/components/account/useAthlete';
 
 export const PLANS = 'plans';
 
@@ -38,7 +39,7 @@ export function PlansOff({ onEnable, busy, note, disabled = false }) {
 }
 
 // What the account page shows once it is on.
-export function PlansOn({ onOff, busy }) {
+function PlansOn({ onOff, busy }) {
   return (
     <section className="card card-pad" aria-labelledby="plans-on-title">
       <h2 id="plans-on-title">Training plans</h2>
@@ -54,32 +55,19 @@ export function PlansOn({ onOff, busy }) {
 // The account page's card: the button until the runner turns it on, then the
 // way in. It shows for a runner with Strava connected, which is who has a week
 // to build; nobody else sees a word about it.
-export default function PlansCard({ sample = null }) {
+export default function PlansCard() {
   const { user, ready, say } = useSession();
-  const [conn, setConn] = useState(sample ? { prefs: {} } : undefined);
+  const [conn, setConn] = useConn();
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (sample) return;
-    if (!supabase || !user) { setConn(null); return; }
-    let alive = true;
-    supabase.from('strava_connections').select('revoked, prefs').maybeSingle()
-      .then(({ data }) => { if (alive) setConn(data && !data.revoked ? data : null); })
-      .catch(() => { if (alive) setConn(null); });
-    return () => { alive = false; };
-  }, [user, sample]);
-
-  if (!sample && (!ready || !user)) return null;
-  if (conn === undefined || conn === null) return null;
+  if (!ready || !user || !conn) return null;
 
   const on = conn.prefs?.[PLANS] === true;
   const flip = async (value) => {
-    if (sample) { setConn({ ...conn, prefs: value ? { ...conn.prefs, [PLANS]: true } : {} }); return; }
     setBusy(true);
     const next = await setPlans(user, conn.prefs, value, say);
     setBusy(false);
     if (!next) return;
-    setConn({ ...conn, prefs: next });
+    setConn((c) => ({ ...c, prefs: next }));
     // Turning it on opens the plan: the button is the way in, not a dead end.
     if (value) window.location.assign('/plan/');
   };

@@ -2,8 +2,9 @@
 // The live parts of a race page: countdowns, registration timeline, who is going.
 import Link from 'next/link';
 import People from '@/components/ui/People';
-import { raceCard, shareCard } from '@/lib/card';
-import { useEffect, useState } from 'react';
+import { raceCard } from '@/lib/racecard';
+import { shareCard } from '@/lib/share';
+import { useEffect, useRef, useState } from 'react';
 import { daysBetween, inDays, medDate, regState, shortDate, todayIST } from '@/lib/dates';
 import { supabase } from '@/lib/supabase';
 import { km } from '@/lib/distance';
@@ -66,7 +67,7 @@ const PACE_KEY = 'runcal:pace';
 // Your pace against this race's distances and published cut-offs. Arithmetic only.
 export function PaceCalc({ distances, cutoffs }) {
   const [pace, setPace] = useState(390);
-  useEffect(() => { const v = Number(localStorage.getItem(PACE_KEY)); if (v >= 180 && v <= 600) setPace(v); }, []);
+  useEffect(() => { try { const v = Number(localStorage.getItem(PACE_KEY)); if (v >= 180 && v <= 600) setPace(v); } catch {} }, []);
   const rows = distances.map((d) => ({ d, km: km(d) })).filter((x) => x.km).sort((a, b) => b.km - a.km);
   if (!rows.length) return null;
   const longest = rows[0].km;
@@ -163,7 +164,7 @@ export function EntryFacts({ ed, buildDay }) {
 // Days left, beside the date. Phones only: the full countdown sits further down there.
 export function DaysToGo({ date }) {
   const [days, setDays] = useState(null);
-  useEffect(() => { setDays(Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${todayIST()}T00:00:00Z`)) / 864e5)); }, [date]);
+  useEffect(() => { setDays(daysBetween(todayIST(), date)); }, [date]);
   if (days === null || days < 0) return null;
   return <span className="days-chip">{days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days to go`}</span>;
 }
@@ -181,6 +182,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
   const today = useToday(null);
   const past = pastAtBuild || Boolean(date && today && date < today);
   const [counts, setCounts] = useState(null);
+  const [failed, setFailed] = useState(false);
   const [people, setPeople] = useState([]);
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState('');
@@ -190,13 +192,18 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
   const mine = editionId ? rsvps.get(editionId) : undefined;
   const going = mine !== undefined;
 
+  const turn = useRef(0); // only the latest read lands
   const load = async () => {
     if (!supabase || !editionId) return;
-    const { data } = await supabase.from('edition_city_counts').select('city, going').eq('edition_id', editionId).order('going', { ascending: false });
-    setCounts(data || []);
+    const me = ++turn.current;
+    const { data, error } = await supabase.from('edition_city_counts').select('city, going').eq('edition_id', editionId).order('going', { ascending: false });
+    if (me !== turn.current) return;
+    // A failed read is not "nobody": keep what is shown.
+    if (error) { setFailed(true); return; }
+    setFailed(false); setCounts(data);
     // Names only for people going themselves; the database checks that too.
     const p = user ? await supabase.rpc('race_people', { p_edition: editionId }) : { data: [] };
-    setPeople((p.data || []).map((x) => ({ ...x, tag: [x.city, x.distance].filter(Boolean).join(' · ') })));
+    if (me === turn.current && !p.error) setPeople((p.data || []).map((x) => ({ ...x, tag: [x.city, x.distance].filter(Boolean).join(' · ') })));
   };
   useEffect(() => { load(); }, [editionId, user, mine]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setPick(mine || distances[0] || ''); }, [mine, distances]);
@@ -226,7 +233,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
 
   // Their own card: first name, race, day, days to go. Drawn here, never uploaded.
   async function card() {
-    const days = date ? Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${todayIST()}T00:00:00Z`)) / 864e5) : null;
+    const days = date ? daysBetween(todayIST(), date) : null;
     const blob = await raceCard({ first: (profile?.display_name || '').split(' ')[0], race: raceName, where, when: date ? medDate(date) : '', days, distance: mine || '' });
     const how = await shareCard(blob, 'my-race', `I'm running ${raceName}. Who else is going? ${url}`);
     if (how === 'saved') say('Race card saved. Share it from your photos.');
@@ -251,7 +258,7 @@ export function Going({ editionId, distances, raceName, past: pastAtBuild, date 
   return (
     <section className="card card-pad going">
       <h2>Who is going</h2>
-      {counts === null ? <p className="muted">Loading…</p> : total === 0 ? (
+      {counts === null ? <p className="muted">{failed ? 'Could not load. Check your connection.' : 'Loading…'}</p> : total === 0 ? (
         <p className="muted">Nobody has said they are going yet.</p>
       ) : (
         <>

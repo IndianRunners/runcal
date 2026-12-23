@@ -1,12 +1,15 @@
 'use client';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/components/account/Session';
-import Pets from '@/components/ui/Pets';
 import { SignInForm, Sheet } from '@/components/account/SignIn';
 import Icon from '@/components/ui/Icon';
 import { openSearch } from '@/components/ui/Palette';
+
+// They draw nothing until the page is up, so they load after it.
+const Pets = dynamic(() => import('@/components/ui/Pets'), { ssr: false, loading: () => <div className="cat" /> });
 
 const NAV = [
   ['/', 'Calendar', 'cal'],
@@ -17,7 +20,6 @@ const NAV = [
 // Phones get the same destinations as a bar under the thumb.
 export function TabBar() {
   const path = usePathname();
-  const { user } = useSession();
   const on = (href) => (href === '/' ? path === '/' || path.startsWith('/race/') || path.startsWith('/city/') || path.startsWith('/distance/') : path.startsWith(href));
   return (
     <nav className="tabbar" aria-label="Sections">

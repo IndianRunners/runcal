@@ -1,18 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { myActivities } from '@/components/account/Goals';
+import { useActivities } from '@/components/account/useAthlete';
 import { recap, recapText } from '@/lib/recap';
-import { recapCard, receiptCard, shareCard } from '@/lib/card';
+import { recapCard, receiptCard } from '@/lib/card';
+import { shareCard } from '@/lib/share';
 
 const UNITS = [['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']];
 const SIZES = [['story', 'Story', 'Instagram story, WhatsApp status'], ['square', 'Insta · WhatsApp', 'Instagram post, WhatsApp channel'], ['wide', 'X post', 'X, Reddit, links']];
 
 // Their week, month or quarter as a picture and as text. Drawn here, never uploaded.
 export default function Recap() {
-  const { user, profile, say } = useSession();
-  const [acts, setActs] = useState(null);
+  const { profile, say } = useSession();
+  const acts = useActivities();
   const [unit, setUnit] = useState('week');
   const [last, setLast] = useState(false);
   const [size, setSize] = useState('square');
@@ -20,7 +20,6 @@ export default function Recap() {
   const [img, setImg] = useState(null);
   const first = (profile?.display_name || '').trim().split(/\s+/)[0];
 
-  useEffect(() => { if (supabase && user) myActivities(user.id).then(setActs).catch(() => setActs([])); }, [user]);
   const r = acts ? recap(acts, unit, last && unit !== 'year') : null;
 
   useEffect(() => {

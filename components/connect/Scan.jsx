@@ -4,7 +4,7 @@ import jsQR from 'jsqr';
 import { useSession } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import { readCard, addPerson, vcard } from '@/lib/contact';
-import { shareFile } from '@/lib/card';
+import { shareFile } from '@/lib/share';
 
 const KEY = 'runcal:met', SIDE = 720;
 const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };

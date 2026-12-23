@@ -6,11 +6,11 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { daysBetween, istDay, startOfIST, todayIST } from '@/lib/dates';
 import { dayStreak, weekStreak, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
-import { myActivities } from '@/components/account/Goals';
+import { useActivities, useConn } from '@/components/account/useAthlete';
 import { recap } from '@/lib/recap';
 import { birthdayGoal } from '@/lib/birthday';
 import { celebrate } from '@/lib/fx';
-import { goalOf } from '@/components/account/Training';
+import { goalOf } from '@/lib/goal';
 import Num from '@/components/ui/Num';
 
 const MARK = { Run: '🏃', VirtualRun: '🏃', TrailRun: '⛰️', Ride: '🚴', VirtualRide: '🚴', GravelRide: '🚴', MountainBikeRide: '🚵', EBikeRide: '🚴', Walk: '🚶', Hike: '🥾', Swim: '🏊', WeightTraining: '🏋️', Crossfit: '🏋️', Yoga: '🧘' };
@@ -28,20 +28,13 @@ export default function Hello({ ahead, dash = {} }) {
   const show = (k) => dashOn(dash, k);
   const next = ahead[0] || null;
   const { user, profile } = useSession();
-  const [data, setData] = useState(undefined);
+  const [conn] = useConn(), read = useActivities();
+  // COROS or Garmin alone fills it too: their runs are in runner_activities as well.
+  const data = conn === undefined || !read ? undefined : conn || read.length ? { conn: conn || {}, acts: read } : null;
   const [bday, setBday] = useState(null);
   useEffect(() => {
     if (!supabase || !user) return;
-    Promise.all([
-      supabase.from('strava_connections').select('revoked, goals, prefs').maybeSingle(),
-      myActivities(user.id),
-      supabase.from('profile_private').select('birthday, bday_goal').maybeSingle(),
-    ]).then(([c, acts, b]) => {
-      setBday(b.data || null);
-      // COROS or Garmin alone fills it too: their runs are in runner_activities as well.
-      const conn = c.data && !c.data.revoked ? c.data : null;
-      setData(conn || acts.length ? { conn: conn || {}, acts } : null);
-    }).catch(() => setData(null));
+    supabase.from('profile_private').select('birthday, bday_goal').maybeSingle().then(({ data: b, error }) => { if (!error) setBday(b); });
   }, [user]);
 
   const now = Date.now();

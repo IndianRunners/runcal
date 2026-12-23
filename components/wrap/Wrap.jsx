@@ -6,7 +6,7 @@ import { useSession } from '@/components/account/Session';
 import { fromExport, fromZip, spansIn, wrapOf, cards, yearsIn, wrapText, crewFile, readCrew, fkm, nf, zipOf } from '@/lib/wrap';
 import localFont from 'next/font/local';
 import { wrapCard, wrapVideo } from '@/lib/wrapcard';
-import { shareCard } from '@/lib/card';
+import { shareCard } from '@/lib/share';
 
 const YEAR = 2026;
 const anton = localFont({ src: '../../fonts/anton-400-latin.woff2', weight: '400', style: 'normal' });
@@ -66,7 +66,8 @@ export default function Wrap() {
   useEffect(() => {
     if (!supabase) { setConn(null); return; }
     if (!user) { if (known) setConn(null); return; }
-    supabase.from('strava_connections').select('revoked, history_complete').maybeSingle().then(({ data }) => {
+    supabase.from('strava_connections').select('revoked, history_complete').maybeSingle().then(({ data, error }) => {
+      if (error) { setErr('Could not read your account. Reload to try again.'); return; }
       const live = data && !data.revoked ? data : null;
       setConn(live);
       // No Strava does not mean no activities: a COROS account has its own, and
@@ -77,14 +78,19 @@ export default function Wrap() {
     });
   }, [user, known]);
 
-  const take = (all, src) => { setActs(all); setSource(src); setYear(yearsIn(all).includes(YEAR) ? YEAR : yearsIn(all)[0]); };
+  // Only the latest load may land, and each one redraws the cards, even with the same number of activities.
+  const turn = useRef(0);
+  const [loaded, setLoaded] = useState(0);
+  const take = (all, src) => { setLoaded((n) => n + 1); setActs(all); setSource(src); setYear(yearsIn(all).includes(YEAR) ? YEAR : yearsIn(all)[0]); };
   const fromRunCal = async () => {
+    const me = ++turn.current;
     setBusy('Reading your activities…'); setErr('');
     const all = [];
     // Two years, for the year-on-year card. Paged: PostgREST returns 1,000 rows at a time.
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase.from('runner_activities').select('sport_type, name, started_at, distance_m, moving_time_s, elevation_m')
         .gte('started_at', `${YEAR - 1}-01-01T00:00:00+05:30`).order('started_at').range(from, from + 999);
+      if (me !== turn.current) return;
       if (error) { setBusy(''); setErr('Could not read your activities. Try again.'); return; }
       all.push(...data.map((a) => ({ ...a, distance_m: Number(a.distance_m || 0), moving_time_s: Number(a.moving_time_s || 0), elevation_m: Number(a.elevation_m || 0), gear: '' })));
       if (data.length < 1000) break;
@@ -95,6 +101,7 @@ export default function Wrap() {
   };
   const fromFile = async (file) => {
     if (!file) return;
+    turn.current += 1;
     setBusy('Reading your export…'); setErr('');
     try {
       const text = /\.zip$/i.test(file.name) || file.type.includes('zip') ? await fromZip(file) : await file.text();
@@ -120,7 +127,7 @@ export default function Wrap() {
   const tag = span ? span.label.toLowerCase().replace(/[^a-z0-9]+/g, '-') : year;
   const choose = (u, p) => { setUnit(u); setPick(p); setPlaying(false); setAt(0); if (reel.current) reel.current.scrollLeft = 0; };
   const deck = Y ? cards(Y, name.trim()).map((c, i, a) => ({ ...c, pos: (i + 1) / a.length, total: a.length })) : [];
-  const key = `${tag}|${name}|${size}|${look}|${acts?.length}`;
+  const key = `${tag}|${name}|${size}|${look}|${loaded}`;
   useEffect(() => {
     if (!Y) { setImgs([]); return; }
     setFrom(0);

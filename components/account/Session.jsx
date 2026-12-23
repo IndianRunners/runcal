@@ -9,9 +9,9 @@ const CITY_KEY = 'runcal:city';
 export const PENDING_KEY = 'runcal:pending-follow';
 const RETURN_KEY = 'runcal:return-to';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// A sign-up through Strava has no email address: the account gets a made-up one
+// A sign-up through Strava, COROS or Garmin has no email address: the account gets a made-up one
 // that nothing can be delivered to. Those runners are never promised an email.
-const hasNoMail = (u) => /@strava\.runcal\.link$/i.test(u?.email || '');
+const hasNoMail = (u) => /\.runcal\.link$/i.test(u?.email || '');
 
 // A sign-in that leaves the site (Strava) comes back to the page it started on.
 export function rememberPage() {
@@ -50,13 +50,21 @@ export function SessionProvider({ children }) {
     setTimeout(() => setToast((t) => (t === text ? null : t)), 4200);
   }, []);
 
+  const known = useRef(null); // the runner whose profile has been read: saving over one that was not would wipe it
   const read = useCallback(async (u, linked) => {
-    if (!u) { setFollows(new Set()); setRsvps(new Map()); setProfile(null); return; }
+    if (known.current !== u?.id) { known.current = null; setFollows(new Set()); setRsvps(new Map()); setProfile(null); }
+    if (!u) return;
     const [f, r, p] = await Promise.all([
       supabase.from('follows').select('race_id'),
       supabase.from('rsvps').select('edition_id, distance'),
       supabase.from('profiles').select('*').eq('user_id', u.id).maybeSingle(),
     ]);
+    // A read that failed (the client has tried it four times by now) is not an empty answer.
+    if (f.error || r.error || p.error) {
+      say('Could not load your account. Check your connection and reload.');
+      return;
+    }
+    known.current = u.id;
     const fs = new Set((f.data || []).map((x) => x.race_id));
     setRsvps(new Map((r.data || []).map((x) => [x.edition_id, x.distance])));
     setProfile(p.data || null);
@@ -181,6 +189,7 @@ export function SessionProvider({ children }) {
   }, [user, follows, say]);
 
   const saveProfile = useCallback(async (fields) => {
+    if (known.current !== user.id) return { error: { message: 'not loaded' } };
     const row = { user_id: user.id, ...fields };
     const { data, error } = await supabase.from('profiles').upsert(row).select().single();
     if (!error) { setProfile(data); if (data.city) setCity(data.city); }

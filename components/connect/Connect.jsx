@@ -4,7 +4,8 @@ import { useSession } from '@/components/account/Session';
 import Scan from '@/components/connect/Scan';
 import { qr } from '@/lib/qr';
 import { vcard, cleanPhone, cleanInsta, cleanStrava, racesNow, tagRecords } from '@/lib/contact';
-import { qrCard, shareCard } from '@/lib/card';
+import { qrCard } from '@/lib/qrcard';
+import { shareCard } from '@/lib/share';
 import { todayIST, medDate } from '@/lib/dates';
 
 const KEY = 'runcal:contact';

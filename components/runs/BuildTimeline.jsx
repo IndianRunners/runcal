@@ -6,10 +6,10 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { medDate, istDay, todayIST } from '@/lib/dates';
-import { RUN_TYPES } from '@/lib/plan';
+import { RIDE_TYPES, RUN_TYPES } from '@/lib/plan';
 
 const DAY = 86400000, WEEK = 7 * DAY;
-const SPORT = { run: RUN_TYPES, ride: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'], swim: ['Swim'] };
+const SPORT = { run: RUN_TYPES, ride: RIDE_TYPES, swim: ['Swim'] };
 
 // Weeks in each phase of an N-week build: the taper and peak are short and
 // fixed, the rest split between base and build.
@@ -20,25 +20,24 @@ export function phases(weeks) {
   return [['Base', weeks - taper - peak - build], ['Build', build], ['Peak', peak], ['Taper', taper]];
 }
 
-export default function BuildTimeline({ date }) {
+export default function BuildTimeline({ date, prefs }) {
+  const on = prefs?.multisport === true, n = prefs?.plan_weeks || 20;
   const [state, setState] = useState(null);
   useEffect(() => {
+    if (!on || !date) return undefined;
     let live = true;
     (async () => {
-      const { data: conn } = await supabase.from('strava_connections').select('revoked, prefs').maybeSingle();
-      if (!conn || conn.revoked || conn.prefs?.multisport !== true) return;
-      const n = conn.prefs?.plan_weeks || 20;
       const race = Date.parse(`${date}T00:00:00+05:30`);
       const start = race - n * WEEK;
-      const { data } = await supabase.from('runner_activities').select('sport_type, started_at, distance_m, moving_time_s')
-        .in('sport_type', [...SPORT.run, ...SPORT.ride, ...SPORT.swim]).gte('started_at', new Date(start).toISOString()).lt('started_at', new Date(race).toISOString()).limit(3000);
-      if (live) setState({ n, start, acts: data || [] });
+      const { data, error } = await supabase.from('runner_activities').select('sport_type, started_at, distance_m, moving_time_s')
+        .in('sport_type', [...SPORT.run, ...SPORT.ride, ...SPORT.swim]).gte('started_at', new Date(start).toISOString()).lt('started_at', new Date(race).toISOString());
+      if (live && !error) setState({ start, acts: data });
     })().catch(() => {});
     return () => { live = false; };
-  }, [date]);
+  }, [date, on, n]);
   if (!state || !date || date < todayIST()) return null;
 
-  const { n, start, acts } = state;
+  const { start, acts } = state;
   const now = Date.now();
   let at = start;
   const rows = phases(n).map(([name, w]) => {

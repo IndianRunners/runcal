@@ -67,10 +67,6 @@
   ],
   "rewrites": [
     {
-      "source": "/result/",
-      "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/result"
-    },
-    {
       "source": "/strava/",
       "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/strava"
     },
@@ -81,6 +77,10 @@
     {
       "source": "/coros",
       "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/coros"
+    },
+    {
+      "source": "/result/",
+      "destination": "https://otsgsyrloyewwnbnnnzm.supabase.co/functions/v1/result"
     },
     {
       "source": "/garmin/",
