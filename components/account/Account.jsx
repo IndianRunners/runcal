@@ -10,7 +10,8 @@ import { ConnectStrava } from '@/components/runs/Strava';
 import ConnectCoros from '@/components/runs/Coros';
 import ConnectGarmin from '@/components/runs/Garmin';
 import Goals from '@/components/account/Goals';
-import Hello, { dashOn } from '@/components/account/Hello';
+import Hello from '@/components/account/Hello';
+import { DASH_KEY, dashOn } from '@/lib/dash';
 import Recap from '@/components/account/Recap';
 import Birthday from '@/components/account/Birthday';
 import PlansCard from '@/components/account/Plans';
@@ -18,10 +19,9 @@ import Heatmap from '@/components/account/Heatmap';
 import RaceWeek from '@/components/account/RaceWeek';
 import WhatsNew from '@/components/account/WhatsNew';
 
-// What this page shows, kept on this device. All on until turned off.
-const DASH_KEY = 'runcal:dash';
 const TILES = [['t_today', 'Today'], ['t_streak', 'Streak'], ['t_week', 'This week'], ['t_year', 'Year so far'], ['t_race', 'Next race']];
 const DASH = [['race_week', 'Race week'], ['heatmap', 'Heatmap'], ['goals', 'Goals'], ['plans', 'Plans'], ['recap', 'Recap'], ['birthday', 'Birthday']];
+const GUESTS = [['zed', 'Zed, a cyborg'], ['mitthu', 'Mitthu, a bird']];
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -34,7 +34,7 @@ export default function Account({ races, buildDay }) {
   const [showMe, setShowMe] = useState(false);
   const [dash, setDash] = useState({});
   useEffect(() => { try { setDash(JSON.parse(localStorage.getItem(DASH_KEY) || '{}') || {}); } catch {} }, []);
-  const flipDash = (k, v) => { const d = { ...dash, [k]: v }; setDash(d); try { localStorage.setItem(DASH_KEY, JSON.stringify(d)); } catch {} };
+  const flipDash = (k, v) => { const d = { ...dash, [k]: v }; setDash(d); try { localStorage.setItem(DASH_KEY, JSON.stringify(d)); window.dispatchEvent(new Event(DASH_KEY)); } catch {} };
   useEffect(() => {
     setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); setHandle(profile?.handle || '');
     setInsta(profile?.instagram || ''); setShowMe(profile?.show_me === true);
@@ -106,7 +106,7 @@ export default function Account({ races, buildDay }) {
 
       <details id="dash" className="more-opts dash-opts">
         <summary>Customize this page</summary>
-        {[['Tiles', TILES], ['Cards', DASH]].map(([h, list]) => (
+        {[['Tiles', TILES], ['Cards', DASH], ['More pets', GUESTS]].map(([h, list]) => (
           <div key={h} className="dash-row">
             <span className="muted small">{h}</span>
             {list.map(([k, label]) => (

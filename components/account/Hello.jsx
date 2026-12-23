@@ -1,4 +1,5 @@
 'use client';
+import { dashOn } from '@/lib/dash';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -22,9 +23,6 @@ function greet(now) {
   return h >= 5 && h < 12 ? ['Good morning', '☀️'] : h >= 12 && h < 17 ? ['Good afternoon', '🌤️'] : h >= 17 && h < 22 ? ['Good evening', '🌇'] : ['Hello, night owl', '🌙'];
 }
 
-// Dashboard parts a runner can hide (Account's Customize). All on, except these until picked.
-const OFF = new Set(['t_year']);
-export const dashOn = (dash, k) => (OFF.has(k) ? dash[k] === true : dash[k] !== false);
 
 export default function Hello({ ahead, dash = {} }) {
   const show = (k) => dashOn(dash, k);

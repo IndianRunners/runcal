@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buzz, celebrate } from '@/lib/fx';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
+import { DASH_KEY, dashOn } from '@/lib/dash';
 import { todayIST } from '@/lib/dates';
 import { MOODS, thoughts, quiet, fresh } from '@/lib/feel';
 import { RUN_TYPES } from '@/lib/plan';
@@ -10,7 +11,7 @@ import { PETS, NEEDS, wake, asker, wants, turnsDown, alone, pastime, together, f
 import { today, meet, HABITS } from '@/lib/petlife';
 import { answers } from '@/lib/zed';
 
-// Three pixel cats, a golden retriever, a robot and a parakeet on the header's bottom line, in the gap before Search.
+// Three pixel cats and a golden retriever, with a cyborg and a parakeet for whoever asks them in, on the header's bottom line, in the gap before Search.
 // Each has its own character and gets on with its own day, or with the others. Now and then one asks
 // for something; if nobody comes, it sees to itself.
 const KEY = 'runcal:pets', SAID = 'runcal:pets-said', MOOD = 'runcal:mood';
@@ -47,16 +48,20 @@ const POSES = {
     nap: [['', '', '', '', '', '', '', '', '......oooooooo........', '...ooooooooooooooo....', '..oooooooooooooddooo..', '..oooooooooooooddoooon', '.wwoooowwwwwwoooowwww.']],
   },
 };
-// Zed floats: what flickers under it is its engine. Asleep it is switched off, eating it is charging, washing it is scanning.
-const zed = (face, tail = ['....tttttt....', '......tt......']) => ['......n.......', '......d.......', '..oooooooooo..', '.oooooooooooo.', ...face.map((f) => `.oo${f}o`), '.oooooooooooo.', '..wwwwwwwwww..', '....wooow.....', '...wwonoww....', ...tail];
-const VISOR = 'dddddddddd', EYES = 'ddeedddeed', LOW = ['......tt......', '..............'];
+// Zed, a cyborg cat: a visor for eyes, lights that run along its back, a tail of light. Asleep they are off, washing is scanning, eating is charging.
+const DARK = 'odddddd';
+const zedWalk = (lights, legs) => ['..............n...n.', '..............oo.oo.', 't............ooooooo', '.t...........oddeede', '.t...........oowwwww', '..oowwwwwwwwooooww..', `..oo${lights}ooood...`, '..ooooooooooooood...', '..dddwwwwwwwwddd....', ...legs];
+const zedSit = (eyes, tail, beam = '......') => ['........n...n.......', '........oo.oo.......', '.......ooooooo......', `.......${eyes}${beam}`, '.......oowwwww......', '........ooww........', '.......dotww........', '......odtoow........', '......odtoow........', ...tail];
+const zedLie = (eyes, lights, tail = ['t.', '.t']) => ['', '', '', '', '.............n...n..', '.............oo.oo..', '............ooooooo.', `...owwwwww..${eyes}.`, `..oo${lights}oowwwww.`, '..oooooooooooooww...', `${tail[0]}odddddddddddoo....`, `${tail[1]}twwwwwwwwwwwww....`];
+const UP = ['t.....oodtow........', '.t....ooddow........', '..tttoooowdw........'], OUT = ['......oodtow........', 't.....ooddow........', '.ttttoooowdw........'];
 POSES.bot = {
-  walk: [zed([VISOR, EYES, EYES, VISOR]), zed([VISOR, EYES, EYES, VISOR], LOW)],
-  sit: [zed([VISOR, EYES, EYES, VISOR], LOW), zed([VISOR, VISOR, EYES, VISOR], LOW)],
-  groom: [zed([VISOR, 'eeeddddddd', 'eeeddddddd', VISOR]), zed([VISOR, 'dddddddeee', 'dddddddeee', VISOR], LOW)],
-  eat: [zed([VISOR, 'deedddddde', 'deedddddde', VISOR], LOW), zed([VISOR, 'deeeeeedde', 'deeeeeedde', VISOR], LOW)],
-  bow: [['', '', ...zed([VISOR, EYES, EYES, VISOR], []).slice(0, 12)]],
-  nap: [['', '', '......w.......', ...zed([VISOR, VISOR, VISOR, VISOR], []).slice(1)]],
+  walk: [zedWalk('ttottott', ['..dd........dd......', '..ow........ow......', '..t.........t.......']), zedWalk('ottottot', ['..ddd.......ddd.....', '.ow..w.....ow..w....', '.t...t.....t...t....'])],
+  sit: [zedSit('oddeede', UP), zedSit(DARK, OUT)],
+  loaf: [zedLie('oddeede', 'ttottott'), zedLie(DARK, 'ottottot')],
+  groom: [zedSit('oddeeee', UP, 'tttttt'), zedSit('oeeeedd', OUT)],
+  eat: [zedLie('oddeede', 'tttooooo'), zedLie('oddeede', 'tttttttt')],
+  bow: [['', '', 't...................', '.t..................', '.oo.................', '.oooww..............', '.oottowww.....n...n.', '.ooototoww....oo.oo.', '.oo.ooototoo.ooooooo', '.dd...ooooooooddeede', '.ow....ddddooowwwww.', '.t......ttwwwwwww...']],
+  nap: [zedLie(DARK, 'dodododo', ['..', 'dd']).map((r) => r.replace(/n/g, 'o'))],
 };
 POSES.bird = {
   walk: [['....dd.......', '....ddd......', '.....ddd.ooo.', 'dd...odddoeon', '.dddooooooonn', '...ooowwtt.n.', '.....www.....', '', '', ''], ['', '', '.........ooo.', 'dd...ooooeon.', '.dddooooooonn', '...ooddwtt.n.', '....ddd......', '...ddd.......', '...dd........', '']],
@@ -133,9 +138,9 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
   const back = look !== null && !pet.aloof && a.mode === pet.rest && !a.next.length ? look < a.x : a.back;
   return (
     <div className="cat-lane" ref={lane} style={{ right: pet.w, '--blink': `${4 + pet.w / 20 + pet.speed / 30}s`, '--gait': `${(12 / pet.speed).toFixed(2)}s`, transform: `translateX(${(a.x * 100).toFixed(1)}%)`, transitionDuration: `${a.mode === 'walk' ? a.secs : 0}s` }}>
-      <button type="button" style={{ width: pet.w, translate: `0 ${nap ? 0 : -(a.up || 0)}px` }} onClick={tap} aria-expanded={held} aria-label={`${pet.name}, ${pet.about}${want ? `. ${pet.says[want]}` : ''}`}>
+      <button type="button" style={{ width: pet.w, translate: `0 ${nap ? 0 : -(a.up || 0) * pet.scale}px` }} onClick={tap} aria-expanded={held} aria-label={`${pet.name}, ${pet.about}${want ? `. ${pet.says[want]}` : ''}`}>
         <span className={`cat-body cat-${pose} is-${pet.kind}${a.run ? ' is-fast' : ''}${happy ? ' is-happy' : ''}${a.hop ? ' is-hop' : ''}`} style={back ? { transform: 'scaleX(-1)' } : undefined}>
-          <svg viewBox={`0 0 ${rows[0].length} ${rows.length}`} width={pet.w} height={rows.length * 2} shapeRendering="crispEdges" aria-hidden="true">
+          <svg viewBox={`0 0 ${rows[0].length} ${rows.length}`} width={pet.w} height={rows.length * 2 * pet.scale} shapeRendering="crispEdges" aria-hidden="true">
             {frames.length > 1 ? <><Frame rows={frames[0]} pet={pet} className="step-a" /><Frame rows={frames[1]} pet={pet} className="step-b" /></> : <Frame rows={frames[0]} pet={pet} />}
           </svg>
           {a.carry && <Ball className="cat-mouth" />}
@@ -160,7 +165,7 @@ export default function Pets() {
   const [todo, setTodo] = useState({});
   const [hearts, setHearts] = useState([]);
   const [ball, setBall] = useState(null);
-  const [crew, setCrew] = useState([]); // who is here on this visit, most certain first
+  const [extra, setExtra] = useState([]); // Zed and Mitthu, if they were asked in from the account page
   const asked = useRef(0), told = useRef(null); // Zed: how often asked, and what it has looked up
   const [look, setLook] = useState(null); // where along the gap the mouse is, while it is near the header
   const came = useRef(0), greeted = useRef(false);
@@ -178,10 +183,7 @@ export default function Pets() {
     } catch {}
     const m = stored(MOOD);
     if (m?.day === todayIST() && MOODS[m.mood]) setMood(m.mood); else if (m) try { localStorage.removeItem(MOOD); } catch {}
-    const up = wake(saved, Date.now()), turn = Math.floor(Math.random() * 5), rest = PETS.filter((p) => p.name !== 'Zed').map((p) => p.name);
-    // Where there is no room for all: Zed, whoever knows this runner best, then others in turn.
-    setCrew([...new Set(['Zed', favourite(PETS, up), ...rest.slice(turn), ...rest])].filter(Boolean));
-    setState(up); setNow(Date.now());
+    setState(wake(saved, Date.now())); setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 3000);
     return () => clearInterval(t);
   }, []);
@@ -201,9 +203,10 @@ export default function Pets() {
   useEffect(() => { if (!ball) return undefined; const t = setTimeout(setBall, ball.secs * 1000, null); return () => clearTimeout(t); }, [ball]);
 
   const skip = state && still() ? ['play'] : [];
-  // As many as the gap holds: all six, or two on the smallest phones. Each as it is today.
-  const day = todayIST(now || undefined), all = useMemo(() => PETS.map((p) => today(p, day)), [day]);
-  const pets = state && width ? crew.slice(0, width < 100 ? 2 : width < 130 ? 3 : width < 300 ? 4 : 6).map((n) => all.find((p) => p.name === n)) : [];
+  // The cats and the dog are always here, a little smaller where the gap is small. Each as it is today.
+  const day = todayIST(now || undefined), here = PETS.filter((p) => !p.guest || extra.includes(p.name)), scale = Math.max(0.6, Math.min(1, width / 0.85 / here.reduce((n, p) => n + p.w, 0)));
+  const all = useMemo(() => here.map((p) => ({ ...today(p, day), w: Math.round(p.w * scale), scale })), [day, scale, extra]); // eslint-disable-line
+  const pets = state && width ? all : [];
   moodNow.current = mood; menuNow.current = menu;
   const calm = MOODS[mood]?.calm || (!mood && spoken?.calm);
   const ask = pets.length && !menu && !spoken?.up ? asker(pets, state, now, skip) : null;
@@ -223,7 +226,13 @@ export default function Pets() {
     return () => clearTimeout(t);
   }, [asking]);
   const free = () => Object.fromEntries(Object.entries(where.current).filter(([n, w]) => w.free && pets.some((p) => p.name === n)).map(([n, w]) => [n, w.x]));
-  const touch = 42 / Math.max(60, width - 40);
+  const touch = (42 * scale) / Math.max(60, width - 40);
+  useEffect(() => {
+    const ask = () => { const dash = stored(DASH_KEY) || {}; setExtra(PETS.filter((p) => p.guest && dashOn(dash, p.guest)).map((p) => p.name)); };
+    ask();
+    window.addEventListener(DASH_KEY, ask);
+    return () => window.removeEventListener(DASH_KEY, ask);
+  }, []);
   // Whoever you look after most runs over when you arrive.
   const best = pets.length ? favourite(pets, state) : null;
   useEffect(() => {
