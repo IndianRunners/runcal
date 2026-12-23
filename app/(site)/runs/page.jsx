@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Runs from '@/components/runs/Runs';
 import Buddies from '@/components/runs/Buddies';
-import { StravaReturn } from '@/components/runs/Strava';
+import StravaReturn from '@/components/runs/StravaReturn';
 import { upcoming, slugify } from '@/lib/catalog';
 import { RUN_CITIES } from '@/lib/runs';
 import CLUBS from '@/data/clubs.json';

@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { shakeoutOpen, shakeoutFrom, dayLabel, timeOf, km } from '@/lib/runs';
 import { todayIST, medDate } from '@/lib/dates';
 import { Sheet } from '@/components/account/SignIn';
-import { RunDetail } from '@/components/runs/Runs';
+import RunDetail from '@/components/runs/RunDetail';
 import Icon from '@/components/ui/Icon';
 
 export default function Shakeouts({ slug, name, date }) {
@@ -18,8 +18,8 @@ export default function Shakeouts({ slug, name, date }) {
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const { data } = await supabase.from('open_runs').select('*').eq('race_slug', slug).order('next_at');
-    setRuns(data || []);
+    const { data, error } = await supabase.from('open_runs').select('*').eq('race_slug', slug).order('next_at');
+    if (!error) setRuns(data); // a failed read is not "nothing planned"
   }, [slug]);
   useEffect(() => {
     const open = shakeoutOpen(date, todayIST());

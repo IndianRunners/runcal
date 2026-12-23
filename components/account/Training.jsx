@@ -5,15 +5,18 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { StravaGo, callFn, GEAR_KEY } from '@/components/runs/Strava';
+import PlanBars from '@/components/account/PlanBars';
+import StravaGo from '@/components/runs/StravaGo';
+import { callFn, GEAR_KEY } from '@/lib/strava';
+import { DISTS, goalOf, neededPace, target } from '@/lib/goal';
 import { pace } from '@/lib/runs';
 import { medDate, istDay, startOfIST } from '@/lib/dates';
-import { weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
+import { weekPlan, raceFor, RIDE_TYPES, RUN_TYPES } from '@/lib/plan';
 
 const DAY = 86400000, WEEK = 7 * DAY;
 const KINDS = [
   { k: 'run', label: 'Run', mark: '🏃', types: RUN_TYPES },
-  { k: 'ride', label: 'Bike', mark: '🚴', types: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'] },
+  { k: 'ride', label: 'Bike', mark: '🚴', types: RIDE_TYPES },
   { k: 'swim', label: 'Swim', mark: '🏊', types: ['Swim'] },
 ];
 const kindOf = (t) => KINDS.find((k) => k.types.includes(t))?.k ?? null;
@@ -41,30 +44,6 @@ export function loadLabel(week, before) {
   const r = week.total / avg;
   return r >= 1.1 ? 'build' : r <= 0.7 ? 'lighter' : 'steady';
 }
-
-// Race goals: a distance, then a target time or just for fun. Stored as
-// "hm:120" (a sub-2 half) or "10k:fun"; the database checks the shape.
-const DISTS = [
-  { d: '5k', name: '5K', km: 5, bucket: '5k', times: [20, 25, 30, 35] },
-  { d: '10k', name: '10K', km: 10, bucket: '10k', times: [45, 50, 60, 70] },
-  { d: 'hm', name: 'Half', km: 21.0975, bucket: 'half-marathon', times: [105, 120, 150] },
-  { d: 'm', name: 'Marathon', km: 42.195, bucket: 'marathon', times: [210, 240, 270, 300] },
-  { d: 'tri', name: 'Triathlon', bucket: 'triathlon', times: [], multi: true },
-  { d: 'du', name: 'Duathlon', bucket: 'duathlon', times: [], multi: true },
-];
-// 25 for a 5K, 1:45 or 2 for a half: how runners say it.
-const target = (min, km) => (km <= 10 ? `${min}` : `${Math.floor(min / 60)}${min % 60 ? `:${String(min % 60).padStart(2, '0')}` : ''}`);
-export function goalOf(v) {
-  const [d, t] = String(v || '').split(':');
-  const x = DISTS.find((y) => y.d === d);
-  const min = Number(t);
-  if (!x || (t !== 'fun' && !(min > 0))) return null;
-  const fun = t === 'fun';
-  return { v, d, km: x.km, bucket: x.bucket, multi: !!x.multi, s: fun ? null : min * 60,
-    label: fun ? (x.multi ? `${x.name} to finish` : `${x.name} for fun`) : `Sub-${target(min, x.km)} ${x.name}` };
-}
-// The slowest whole-second pace that still finishes under the time.
-export const neededPace = (g) => (g.s ? Math.ceil(g.s / g.km) - 1 : null);
 
 async function savePrefs(user, conn, setConn, say, change) {
   const prefs = { ...(conn.prefs || {}), ...change };
@@ -168,7 +147,7 @@ function Plan({ acts, goal, ahead }) {
   const wp = weekPlan(acts, goal, next);
   if (!wp) return null;
   if (wp.starts) return <p className="road-note">Your {goal.label} plan for {next.name} starts in {wp.starts} {wp.starts === 1 ? 'week' : 'weeks'}. Till then, easy steady weeks.</p>;
-  const [w] = wp.rows, top = Math.max(...wp.rows.map((r) => r.km));
+  const [w] = wp.rows;
   return (
     <div className="plan">
       <h3>Plan to {next.name}</h3>
@@ -176,13 +155,7 @@ function Plan({ acts, goal, ahead }) {
         <div><dt>This week</dt><dd>{w.phase === 'race' ? 'Race week' : `${w.km} km`}</dd></div>
         <div><dt>{w.phase === 'race' ? 'Race' : 'Long run'}</dt><dd>{w.long} km</dd></div>
       </dl>
-      <div className="road-bars plan-bars" role="img" aria-label={`Run km each week for ${wp.rows.length} weeks to race day`}>
-        {wp.rows.map((r, i) => (
-          <span key={i} className="road-bar" data-phase={r.phase} data-now={i === 0 || undefined} title={`Week ${i + 1}: ${r.km} km, long run ${r.long} km (${r.phase})`}>
-            <span className="stack" style={{ height: `${Math.max(4, (r.km / top) * 100)}%` }}><i style={{ height: '100%' }} /></span>
-          </span>
-        ))}
-      </div>
+      <PlanBars rows={wp.rows} />
       <p className="road-note muted">{wp.rows.length === 1 ? 'Race week.' : `${wp.rows.length} weeks to go, this one a ${w.phase} week.`} Rebuilt every Monday from your last four weeks ({Math.round(wp.base)} km a week): at most 10% more a week, every fourth week lighter, then a taper. A guide, not a coach.</p>
     </div>
   );

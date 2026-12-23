@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { istDay } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { SignInForm } from '@/components/account/SignIn';
 import useHoneypot from '@/components/ui/useHoneypot';
@@ -9,7 +10,7 @@ import useHoneypot from '@/components/ui/useHoneypot';
 const STATUS = { pending: 'In review', approved: 'Approved', rejected: 'Not approved' };
 
 export default function SubmitForm({ races }) {
-  const { user, enabled, say } = useSession();
+  const { user, ready, enabled, say } = useSession();
   const params = useSearchParams();
   const pre = params.get('race');
   const [tab, setTab] = useState(pre ? 'claim' : 'new');
@@ -21,12 +22,13 @@ export default function SubmitForm({ races }) {
 
   const load = async () => {
     if (!user) return;
-    const { data } = await supabase.from('submissions').select('id, kind, payload, race_id, status, review_note, created_at').order('created_at', { ascending: false });
-    setMine(data || []);
+    const { data, error } = await supabase.from('submissions').select('id, kind, payload, race_id, status, review_note, created_at').order('created_at', { ascending: false });
+    if (!error) setMine(data);
   };
   useEffect(() => { load(); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!enabled) return <p className="muted">Submissions open once accounts are switched on for this build.</p>;
+  if (!ready) return null;
   if (!user) {
     return (
       <section className="card card-pad" style={{ maxWidth: 440 }}>
@@ -127,7 +129,7 @@ export default function SubmitForm({ races }) {
               <tbody>
                 {mine.map((s) => (
                   <tr key={s.id}>
-                    <td>{s.payload?.name || races.find((r) => r.id === s.race_id)?.name || 'Race'}<small>{{ new: 'New race', claim: 'Claim', update: 'Correction' }[s.kind]} · {s.created_at.slice(0, 10)}</small></td>
+                    <td>{s.payload?.name || races.find((r) => r.id === s.race_id)?.name || 'Race'}<small>{{ new: 'New race', claim: 'Claim', update: 'Correction' }[s.kind]} · {istDay(s.created_at)}</small></td>
                     <td className="act"><span className={`reg reg-${s.status === 'approved' ? 'open' : s.status === 'rejected' ? 'closed' : 'opens'}`}>{STATUS[s.status]}</span></td>
                   </tr>
                 ))}

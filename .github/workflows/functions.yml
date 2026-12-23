@@ -3,6 +3,7 @@
 name: Function tests
 on:
   push:
+    branches: [main]
     paths: ['supabase/functions/**', '.github/workflows/functions.yml']
   pull_request:
     paths: ['supabase/functions/**', '.github/workflows/functions.yml']
@@ -15,4 +16,6 @@ jobs:
         with: { deno-version: v2.x }
       - run: deno check supabase/functions/strava/index.ts
       - run: deno check supabase/functions/result/index.ts
+      - run: deno check supabase/functions/coros/index.ts
+      - run: deno check supabase/functions/garmin/index.ts
       - run: deno test --allow-env supabase/functions/strava/

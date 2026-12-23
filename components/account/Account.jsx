@@ -1,16 +1,17 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { byDate, medDate, regState } from '@/lib/dates';
+import { medDate, regState } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
 import { useToday } from '@/components/calendar/RegBadge';
 import { SignInForm } from '@/components/account/SignIn';
 import FollowButton from '@/components/calendar/FollowButton';
-import { ConnectStrava } from '@/components/runs/Strava';
-import ConnectCoros from '@/components/runs/Coros';
-import ConnectGarmin from '@/components/runs/Garmin';
+import ConnectStrava from '@/components/account/ConnectStrava';
+import ConnectWatch from '@/components/account/ConnectWatch';
 import Goals from '@/components/account/Goals';
-import Hello, { dashOn } from '@/components/account/Hello';
+import Hello from '@/components/account/Hello';
+import { DASH_KEY, dashOn } from '@/lib/dash';
+import { myRaces } from '@/lib/plan';
 import Recap from '@/components/account/Recap';
 import Birthday from '@/components/account/Birthday';
 import PlansCard from '@/components/account/Plans';
@@ -18,10 +19,9 @@ import Heatmap from '@/components/account/Heatmap';
 import RaceWeek from '@/components/account/RaceWeek';
 import WhatsNew from '@/components/account/WhatsNew';
 
-// What this page shows, kept on this device. All on until turned off.
-const DASH_KEY = 'runcal:dash';
 const TILES = [['t_today', 'Today'], ['t_streak', 'Streak'], ['t_week', 'This week'], ['t_year', 'Year so far'], ['t_race', 'Next race']];
 const DASH = [['race_week', 'Race week'], ['heatmap', 'Heatmap'], ['goals', 'Goals'], ['plans', 'Plans'], ['recap', 'Recap'], ['birthday', 'Birthday']];
+const GUESTS = [['zed', 'Zed, a cyborg'], ['mitthu', 'Mitthu, a bird']];
 
 export default function Account({ races, buildDay }) {
   const { user, noMail, ready, follows, rsvps, profile, saveProfile, signOut, deleteAccount, say, enabled } = useSession();
@@ -34,7 +34,7 @@ export default function Account({ races, buildDay }) {
   const [showMe, setShowMe] = useState(false);
   const [dash, setDash] = useState({});
   useEffect(() => { try { setDash(JSON.parse(localStorage.getItem(DASH_KEY) || '{}') || {}); } catch {} }, []);
-  const flipDash = (k, v) => { const d = { ...dash, [k]: v }; setDash(d); try { localStorage.setItem(DASH_KEY, JSON.stringify(d)); } catch {} };
+  const flipDash = (k, v) => { const d = { ...dash, [k]: v }; setDash(d); try { localStorage.setItem(DASH_KEY, JSON.stringify(d)); window.dispatchEvent(new Event(DASH_KEY)); } catch {} };
   useEffect(() => {
     setName(profile?.display_name || ''); setCity(profile?.city || ''); setPub(profile?.visibility === 'public'); setHandle(profile?.handle || '');
     setInsta(profile?.instagram || ''); setShowMe(profile?.show_me === true);
@@ -53,18 +53,13 @@ export default function Account({ races, buildDay }) {
 
   // Every race the runner has a stake in: the ones they said they are going to,
   // and the ones whose deadlines they asked to be reminded of.
-  const going = (r) => !!r.editionId && rsvps.has(r.editionId);
-  const followed = races.filter((r) => follows.has(r.id) || going(r)).sort((a, b) => byDate(a.date, b.date));
-
-  // Races still to come: the ones he is going to first, then the ones he follows, each by date.
-  const coming = followed.filter((r) => r.hasNext && r.date >= today);
-  const ahead = [...coming.filter(going), ...coming.filter((r) => !going(r))];
+  const { followed, goingTo, ahead } = myRaces(races, follows, rsvps, today);
 
   return (
     <>
       <Hello ahead={ahead} dash={dash} />
       <WhatsNew />
-      {dashOn(dash, 'race_week') && <RaceWeek going={coming.filter(going)} today={today} buildDay={buildDay} />}
+      {dashOn(dash, 'race_week') && <RaceWeek going={goingTo} today={today} buildDay={buildDay} />}
       <header className="page-head">
         <h2>Your races</h2>
         <p className="muted">{noMail ? 'Going to or following. Bell on keeps a race here.' : 'Going to or following. Bell on, and we email you before entries close.'}</p>
@@ -78,7 +73,7 @@ export default function Account({ races, buildDay }) {
               const s = r.hasNext ? regState(r, today) : { label: null };
               return (
                 <tr key={r.id}>
-                  <td><Link href={`/race/${r.slug}/`}>{r.name}</Link><small>{r.city}{going(r) && <> · <span className="going-n">Going{rsvps.get(r.editionId) ? ` ${rsvps.get(r.editionId)}` : ''}</span></>}</small></td>
+                  <td><Link href={`/race/${r.slug}/`}>{r.name}</Link><small>{r.city}{!!r.editionId && rsvps.has(r.editionId) && <> · <span className="going-n">Going{rsvps.get(r.editionId) ? ` ${rsvps.get(r.editionId)}` : ''}</span></>}</small></td>
                   <td>{s.label ? <span className={`reg reg-${s.kind}`}>{s.label}</span> : <span className="muted">Not published</span>}</td>
                   <td>{r.hasNext ? medDate(r.date) : <span className="muted">Date not announced</span>}</td>
                   <td className="act"><FollowButton compact raceId={r.id} name={r.name} /></td>
@@ -89,8 +84,8 @@ export default function Account({ races, buildDay }) {
         </table>
       </section>
 
-      <ConnectCoros />
-      <ConnectGarmin />
+      <ConnectWatch who="COROS" />
+      <ConnectWatch who="Garmin" />
 
       <section id="strava" className="card card-pad" style={{ marginBottom: 16 }}>
         <h2>Strava</h2>
@@ -106,7 +101,7 @@ export default function Account({ races, buildDay }) {
 
       <details id="dash" className="more-opts dash-opts">
         <summary>Customize this page</summary>
-        {[['Tiles', TILES], ['Cards', DASH]].map(([h, list]) => (
+        {[['Tiles', TILES], ['Cards', DASH], ['More pets', GUESTS]].map(([h, list]) => (
           <div key={h} className="dash-row">
             <span className="muted small">{h}</span>
             {list.map(([k, label]) => (
@@ -119,7 +114,7 @@ export default function Account({ races, buildDay }) {
       <form className="card card-pad form" onSubmit={async (e) => {
         e.preventDefault();
         const { error } = await saveProfile({ display_name: name.trim(), city: city.trim(), visibility: pub ? 'public' : 'private', handle: handle || null, instagram: insta || null, show_me: showMe });
-        say(!error ? 'Saved.' : error.code === '23505' ? `@${handle} is taken. Try another.` : /handle/.test(error.message) ? 'A page name is 3 to 20 letters, digits or underscores.'
+        say(!error ? 'Saved.' : error.message === 'not loaded' ? 'Your profile has not loaded, so nothing was changed. Reload and try again.' : error.code === '23505' ? `@${handle} is taken. Try another.` : /handle/.test(error.message) ? 'A page name is 3 to 20 letters, digits or underscores.'
           : /host_keeps_instagram/.test(error.message) ? 'You host an open run, so your Instagram stays. Make the run private or cancel it first.'
           : /instagram/.test(error.message) ? 'An Instagram name is up to 30 letters, digits, dots or underscores.' : 'Name and city need 2 to 40 characters.');
       }}>

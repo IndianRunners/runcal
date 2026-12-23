@@ -6,8 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import People from '@/components/ui/People';
-
-const pace = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} /km`;
+import { pace } from '@/lib/runs';
 
 export default function Buddies() {
   const { user, ready, profile, saveProfile, say } = useSession();

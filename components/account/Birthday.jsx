@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { BDAY_GOALS, nextBirthday } from '@/lib/birthday';
@@ -11,17 +11,21 @@ export default function Birthday() {
   const [row, setRow] = useState(undefined);
   const [day, setDay] = useState('');
   const [goal, setGoal] = useState(null);
+  const was = useRef(null); // the goal as saved
+  const line = useRef(Promise.resolve()); // one save after another: leaving the date to tap a goal starts two at once
   useEffect(() => {
     if (!supabase || !user) return;
     supabase.from('profile_private').select('birthday, bday_goal').maybeSingle()
-      .then(({ data }) => { setRow(data || null); setDay(data?.birthday || ''); setGoal(data?.bday_goal || null); });
+      .then(({ data, error }) => { if (error) return; setRow(data || null); setDay(data?.birthday || ''); setGoal(data?.bday_goal || null); was.current = data?.bday_goal || null; });
   }, [user]);
   if (row === undefined) return null;
   const nb = row?.birthday && row.birthday === day ? nextBirthday(day) : null;
 
-  const save = async (next) => {
+  const save = (next) => { line.current = line.current.then(() => put(next)); };
+  const put = async (next) => {
     const { error } = await supabase.from('profile_private').upsert({ user_id: user.id, birthday: next.day || null, bday_goal: next.goal, updated_at: new Date().toISOString() });
-    if (error) { say(/check/.test(error.message) ? 'That birthday does not look right.' : 'Could not save. Try again.'); return; }
+    if (error) { say(/check/.test(error.message) ? 'That birthday does not look right.' : 'Could not save. Try again.'); setGoal(was.current); return; }
+    was.current = next.goal;
     setRow({ birthday: next.day, bday_goal: next.goal });
     say('Saved.');
   };

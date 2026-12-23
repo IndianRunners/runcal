@@ -6,9 +6,11 @@ import { useSession } from '@/components/account/Session';
 import { medDate, parts, istDay } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import { RUN_TYPES } from '@/lib/plan';
-import { decodePolyline } from '@/components/runs/RoadToRace';
-import { exactKm, finishCard, gpxPoints, looksFor, parseTime, showTime, trim } from '@/lib/finishcard';
+import { decodePolyline } from '@/lib/polyline';
+import { finishCard, gpxPoints, looksFor, trim } from '@/lib/finishcard';
+import { exactKm, parseTime, showTime } from '@/lib/time';
 import { receiptCard } from '@/lib/receipt';
+import { shareCard } from '@/lib/share';
 import { distIn, fetchResult, readResult, resultLink, runResult } from '@/lib/result';
 import { sameRace } from '@/lib/watch';
 
@@ -105,16 +107,19 @@ export default function Finish({ races }) {
   // Their own run on race day, the one nearest the distance, for the route.
   useEffect(() => {
     setRun(null);
-    if (!supabase || !user || !day) return;
+    if (!supabase || !user || !day) return undefined;
+    let gone = false;
     const from = Date.parse(`${day}T00:00:00+05:30`);
     supabase.from('runner_activities').select('sport_type, distance_m, summary_polyline')
       .gte('started_at', new Date(from).toISOString()).lt('started_at', new Date(from + 864e5).toISOString())
       .then(({ data }) => {
+        if (gone) return;
         const want = (exactKm(km(dist)) || 0) * 1000;
         const runs = (data || []).filter((a) => RUN_TYPES.includes(a.sport_type) && a.summary_polyline);
         runs.sort((a, b) => Math.abs(a.distance_m - want) - Math.abs(b.distance_m - want));
         setRun(runs[0] ? decodePolyline(runs[0].summary_polyline) : null);
       });
+    return () => { gone = true; };
   }, [user, day, dist]);
 
   // A results link, a Strava link of their own, or the copied page. Only what it says is filled in.
@@ -161,20 +166,24 @@ export default function Finish({ races }) {
   const have = gpx || run;
   const pts = (lines && have) || NONE;
 
-  useEffect(() => {
-    if (!race.name || !secs) { canvas.current = null; if (shown.current) shown.current.replaceChildren(); setThumbs([]); return; }
-    let gone = false;
+  // What every picture of this run shows, and the fonts to draw it in.
+  const drawing = () => {
     const sans = `${getComputedStyle(document.documentElement).getPropertyValue('--font-sans').trim() || 'system-ui'}, system-ui, sans-serif`;
     const f = { body: sans, cond: `${barlow.style.fontFamily}, ${sans}`, serif: `${serif.style.fontFamily}, Georgia, serif`, wide: `${wide.style.fontFamily}, ${sans}` };
-    Promise.all([`800 100px ${f.cond}`, `400 100px ${f.serif}`, `italic 400 100px ${f.serif}`, `800 100px ${f.wide}`, `500 30px ${f.wide}`, `600 40px ${sans}`, `700 40px ${sans}`].map((q) => document.fonts.load(q))).catch(() => {}).then(() => {
+    const p = day ? parts(day) : null;
+    const c = { ...found, say, goal: aims, day: day ? new Date(`${day}T12:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' }) : '', race: race.name, city: race.city, dist, km: km(dist), date: p ? `${p.day} ${p.mon} ${p.year}` : '', time: secs, bib: bib.trim(), pts, photo };
+    return Promise.all([`800 100px ${f.cond}`, `400 100px ${f.serif}`, `italic 400 100px ${f.serif}`, `800 100px ${f.wide}`, `500 30px ${f.wide}`, `600 40px ${sans}`, `700 40px ${sans}`].map((q) => document.fonts.load(q))).catch(() => {}).then(() => ({ c, f }));
+  };
+  const slipOf = (c) => receiptCard({ ...c, name: name.trim(), url: `https://runcal.link/${race.slug ? `race/${race.slug}/` : ''}` });
+
+  useEffect(() => {
+    if (!race.name || !secs) { canvas.current = null; if (shown.current) shown.current.replaceChildren(); return; }
+    let gone = false;
+    drawing().then(({ c, f }) => {
       if (gone) return;
-      const p = day ? parts(day) : null;
-      const c = { ...found, ink, say, goal: aims, day: day ? new Date(`${day}T12:00:00Z`).toLocaleDateString('en-IN', { weekday: 'long', timeZone: 'UTC' }) : '', race: race.name, city: race.city, dist, km: km(dist), date: p ? `${p.day} ${p.mon} ${p.year}` : '', time: secs, bib: bib.trim(), pts, photo };
       const looks = looksFor(c), draw = looks.some(([k]) => k === look) ? look : 'minimal'; // their look needs what this run lacks
       if (draw !== look) { setLook(draw); return; }
-      const slip = receiptCard({ ...c, name: name.trim(), url: `https://runcal.link/${race.slug ? `race/${race.slug}/` : ''}` });
-      const cv = look === 'receipt' ? slip : finishCard(c, look, size, clear, f);
-      setThumbs(looks.map(([k, label]) => [k, label, k === 'receipt' ? slip : trim(finishCard({ ...c, ink: '#ffffff', bare: true }, k, 'post', true, f, 0.4))]));
+      const cv = look === 'receipt' ? slipOf(c) : finishCard({ ...c, ink }, look, size, clear, f);
       canvas.current = cv;
       cv.className = `finish-canvas${look === 'receipt' ? ' is-receipt' : ''}`;
       cv.setAttribute('role', 'img');
@@ -184,15 +193,21 @@ export default function Finish({ races }) {
     return () => { gone = true; };
   }, [race, dist, day, secs, bib, pts, photo, look, size, clear, time, name, found, ink, say, aims]);
 
+  // The small previews, apart: they stay as they are while a look, size, colour or name is tried.
+  useEffect(() => {
+    if (!race.name || !secs) { setThumbs([]); return undefined; }
+    let gone = false;
+    drawing().then(({ c, f }) => {
+      if (!gone) setThumbs(looksFor(c).map(([k, label]) => [k, label, k === 'receipt' ? slipOf(c) : trim(finishCard({ ...c, ink: '#ffffff', bare: true }, k, 'post', true, f, 0.4))]));
+    });
+    return () => { gone = true; };
+  }, [race, dist, day, secs, bib, pts, photo, found, say, aims]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const pick = (file, then) => { if (file) then(file); };
-  const onPhoto = (file) => { const img = new Image(); img.onload = () => setPhoto(img); img.src = URL.createObjectURL(file); };
+  const onPhoto = (file) => { const img = new Image(); const url = URL.createObjectURL(file); const end = (ok) => { URL.revokeObjectURL(url); if (ok) setPhoto(img); setNote(ok ? '' : 'This browser cannot open that photo. Try a JPG or PNG.'); }; img.onload = () => end(true); img.onerror = () => end(false); img.src = url; };
   const onGpx = async (file) => { const p = gpxPoints(await file.text()); setGpx(p.length > 1 ? p : null); setNote(p.length > 1 ? '' : 'No route in that file.'); };
 
-  const save = () => canvas.current?.toBlob(async (blob) => {
-    const file = new File([blob], `${race.slug || 'race'}-${look}${clear && !PAGES.includes(look) ? '-clear' : ''}.png`, { type: 'image/png' });
-    try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-  }, 'image/png');
+  const save = () => canvas.current?.toBlob((blob) => shareCard(blob, `${race.slug || 'race'}-${look}${clear && !PAGES.includes(look) ? '-clear' : ''}`), 'image/png');
 
   return (
     <div className="finish">

@@ -6,10 +6,10 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { medDate, todayIST } from '@/lib/dates';
 import { useSession } from '@/components/account/Session';
-import { RunList } from '@/components/runs/Runs';
+import RunList from '@/components/runs/RunList';
 import { band } from '@/lib/band';
 import Icon from '@/components/ui/Icon';
-import { StravaRuns } from '@/components/runs/Strava';
+import StravaRuns from '@/components/runs/StravaRuns';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

@@ -8,15 +8,16 @@
 // guidance is general, is cited, and says it is not medical advice.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { supabase, saveConn } from '@/lib/supabase';
+import { saveConn } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
 import { SignInForm } from '@/components/account/SignIn';
-import { myActivities } from '@/components/account/Goals';
-import { goalOf } from '@/components/account/Training';
+import PlanBars from '@/components/account/PlanBars';
+import { useActivities, useConn } from '@/components/account/useAthlete';
+import { goalOf } from '@/lib/goal';
 import { PLANS, PlansOff, setPlans } from '@/components/account/Plans';
-import { weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
+import { myRaces, weekPlan, raceFor, RUN_TYPES } from '@/lib/plan';
 import { pace } from '@/lib/runs';
-import { byDate, istDay, medDate, shortDate, startOfIST, todayIST } from '@/lib/dates';
+import { istDay, medDate, shortDate, startOfIST, todayIST } from '@/lib/dates';
 import {
   DAY_NAMES, DAY_FULL, layout, replan, dow, recentPace, typicalSession,
   inferDays, inferLongDay, minutesFor, cleanDays, strengthDays, REST, EASY, LONG, RACE,
@@ -25,38 +26,14 @@ import {
 const DAY = 86400000;
 const one = (n) => (Math.round(n * 10) / 10).toString();
 
-// A signed-in runner's own plan, or the same page with sample data for the demo.
-export default function Week({ races = [], sample = null }) {
-  if (sample) {
-    return (
-      <>
-        <Plan acts={sample.acts} conn={sample.conn} ahead={sample.ahead} now={sample.now} sample />
-      </>
-    );
-  }
-  return <Live races={races} />;
-}
-
-function Live({ races }) {
+// A signed-in runner's own plan.
+export default function Week({ races = [] }) {
   const { user, ready, enabled, follows, rsvps } = useSession();
-  const [data, setData] = useState(undefined); // { conn, acts } | null
+  const [conn] = useConn(), acts = useActivities();
   const [now, setNow] = useState(0);
 
   // The clock, and so the week, is read on the runner's own device, never on the server.
   useEffect(() => setNow(Date.now()), []);
-
-  useEffect(() => {
-    if (!supabase || !user) { setData(null); return; }
-    let alive = true;
-    Promise.all([
-      supabase.from('strava_connections').select('revoked, goals, prefs, scope').maybeSingle(),
-      myActivities(user.id),
-    ]).then(([c, acts]) => {
-      if (!alive) return;
-      setData({ conn: c.data && !c.data.revoked ? c.data : null, acts: acts || [] });
-    }).catch(() => { if (alive) setData(null); });
-    return () => { alive = false; };
-  }, [user]);
 
   if (!enabled) return <p className="muted">Accounts are not switched on for this build.</p>;
   if (!ready || !now) return null;
@@ -71,23 +48,17 @@ function Live({ races }) {
       </>
     );
   }
-  if (data === undefined) return null;
+  if (conn === undefined || !acts) return null;
 
-  const going = (r) => !!r.editionId && rsvps.has(r.editionId);
-  const today = todayIST(now);
-  const followed = races.filter((r) => follows.has(r.id) || going(r)).sort((a, b) => byDate(a.date, b.date));
-  const coming = followed.filter((r) => r.hasNext && r.date >= today);
-  const ahead = [...coming.filter(going), ...coming.filter((r) => !going(r))];
+  const { ahead } = myRaces(races, follows, rsvps, todayIST(now));
 
   return (
-    <>
-      <Plan acts={data?.acts || []} conn={data?.conn} ahead={ahead} now={now} signedIn />
-    </>
+    <Plan acts={acts} conn={conn} ahead={ahead} now={now} />
   );
 }
 
 // One week, from what the runner has already told the site with their runs.
-function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
+function Plan({ acts, conn, ahead, now }) {
   const { user, say } = useSession();
   const [prefs, setPrefs] = useState(conn?.prefs || {});
   const [busy, setBusy] = useState(false);
@@ -130,7 +101,7 @@ function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
 
   // One tap saves a schedule change; the week is rebuilt from it at once.
   const savePrefs = async (change) => {
-    if (sample || !signedIn || !user) return;
+    if (!user) return;
     const next = { ...prefs, ...change };
     for (const [k, v] of Object.entries(change)) if (v == null) delete next[k];
     const before = prefs;
@@ -147,7 +118,7 @@ function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
         disabled={!conn}
         note={conn ? null : 'Training plans read your runs, so they need Strava connected. Connect it on your account page.'}
         onEnable={async () => {
-          if (sample || !conn) return;
+          if (!conn) return;
           setBusy(true);
           const next = await setPlans(user, prefs, true, say);
           setBusy(false);
@@ -158,7 +129,7 @@ function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
 
   return (
     <>
-      <WeekCard {...{ week, base, wp, phase, race, goal, raceWeek, today, dayISO, ranOn, lifts, paceS, usual, chosen, pickedLong, longDay, sample, savePrefs }} />
+      <WeekCard {...{ week, base, wp, phase, race, goal, raceWeek, today, dayISO, ranOn, lifts, paceS, usual, chosen, longDay, savePrefs }} />
       {week && <MileageCard {...{ wp, phase, race, goal }} />}
       <Guidance />
     </>
@@ -167,7 +138,7 @@ function Plan({ acts, conn, ahead, now, sample = false, signedIn = false }) {
 
 // ---------------------------------------------------------------- the week
 
-function WeekCard({ week, base, wp, phase, race, goal, raceWeek, today, dayISO, ranOn, lifts, paceS, usual, chosen, longDay, sample, savePrefs }) {
+function WeekCard({ week, base, wp, phase, race, goal, raceWeek, today, dayISO, ranOn, lifts, paceS, usual, chosen, longDay, savePrefs }) {
   const longName = week ? DAY_FULL[(week.days.find((x) => x.kind === LONG || x.kind === RACE)?.d || 1) - 1] : null;
   const grew = week ? week.days.filter((x) => x.km > x.was + 0.001) : [];
   const label = (day) => (day.skipped ? 'skipped'
@@ -294,7 +265,7 @@ function WeekCard({ week, base, wp, phase, race, goal, raceWeek, today, dayISO, 
                     const d = i + 1;
                     const on = chosen.includes(d);
                     return (
-                      <button key={name} type="button" aria-pressed={on} className={on ? 'on' : ''} disabled={sample}
+                      <button key={name} type="button" aria-pressed={on} className={on ? 'on' : ''}
                         onClick={() => savePrefs({ plan_days: on ? chosen.filter((x) => x !== d) : [...chosen, d].sort((a, b) => a - b) })}>{name}</button>
                     );
                   })}
@@ -305,7 +276,7 @@ function WeekCard({ week, base, wp, phase, race, goal, raceWeek, today, dayISO, 
                   <span style={{ fontSize: 11, letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--muted)' }}>Long run day</span>
                   <div className="chips" role="radiogroup" aria-label="Long run day" style={{ marginTop: 5 }}>
                     {chosen.map((d) => (
-                      <button key={d} type="button" role="radio" aria-checked={d === longDay} className={d === longDay ? 'on' : ''} disabled={sample}
+                      <button key={d} type="button" role="radio" aria-checked={d === longDay} className={d === longDay ? 'on' : ''}
                         onClick={() => savePrefs({ plan_long: d })}>{DAY_NAMES[d - 1]}</button>
                     ))}
                   </div>
@@ -326,7 +297,6 @@ function WeekCard({ week, base, wp, phase, race, goal, raceWeek, today, dayISO, 
 // ------------------------------------------------------------- the mileage
 
 function MileageCard({ wp, phase, race, goal }) {
-  const top = Math.max(...wp.rows.map((r) => r.km));
   return (
     <section className="card card-pad" style={{ marginBottom: 16 }} aria-labelledby="mile-title">
       <h2 id="mile-title">How the week keeps your mileage</h2>
@@ -334,13 +304,7 @@ function MileageCard({ wp, phase, race, goal }) {
         This week asks {one(wp.rows[0].km)} km, built from your own last four weeks ({Math.round(wp.base)} km a week):
         at most 10% more a week, every fourth week lighter, then a taper into the race.
       </p>
-      <div className="road-bars plan-bars" role="img" aria-label={`Run kilometres each week for ${wp.rows.length} weeks to race day`}>
-        {wp.rows.map((r, i) => (
-          <span key={i} className="road-bar" data-phase={r.phase} data-now={i === 0 || undefined} title={`Week ${i + 1}: ${r.km} km, long run ${r.long} km (${r.phase})`}>
-            <span className="stack" style={{ height: `${Math.max(4, (r.km / top) * 100)}%` }}><i style={{ height: '100%' }} /></span>
-          </span>
-        ))}
-      </div>
+      <PlanBars rows={wp.rows} />
       <p className="road-note muted" style={{ marginTop: 10 }}>
         {wp.rows.length === 1 ? 'Race week.' : `${wp.rows.length} weeks to go, this one a ${phase} week.`} The same curve your race goal shows on your
         {' '}<Link href="/account/" style={{ textDecoration: 'underline' }}>account page</Link>, laid out on the days you run.

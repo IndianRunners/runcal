@@ -1,19 +1,19 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
-import { weekly } from '@/components/runs/RoadToRace';
+import { useActivities, useConn } from '@/components/account/useAthlete';
 import { pace } from '@/lib/runs';
 import { startOfIST, todayIST } from '@/lib/dates';
 import Training from '@/components/account/Training';
-import { GEAR_KEY } from '@/components/runs/Strava';
-import { RUN_TYPES, weekStreak } from '@/lib/plan';
+import { GEAR_KEY } from '@/lib/strava';
+import { RIDE_TYPES, RUN_TYPES, weekStreak, weekly } from '@/lib/plan';
 
 // The same three kinds the strava function counts. Rides and walks only show
 // once he has one this year or a goal for them: the page stays about running.
 const SPORTS = [
   { k: 'run', name: 'Running', noun: 'runs', types: RUN_TYPES },
-  { k: 'ride', name: 'Riding', noun: 'rides', types: ['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide'] },
+  { k: 'ride', name: 'Riding', noun: 'rides', types: RIDE_TYPES },
   { k: 'walk', name: 'Walking', noun: 'walks', types: ['Walk', 'Hike'] },
   { k: 'swim', name: 'Swimming', noun: 'swims', types: ['Swim'] },
 ];
@@ -34,40 +34,17 @@ const startOf = startOfIST;
 const fmt = (n) => Math.round(n).toLocaleString('en-IN');
 const WEEKS = 12;
 
-// The account page's one read of his activities, shared by the hello card and
-// these cards: the last 366 days covers this year and the 16 weeks of bars.
-// Reused for a few seconds only, so moving between pages never shows old runs.
-let shared = null;
-export function myActivities(userId) {
-  if (shared?.userId !== userId || Date.now() - shared.at > 10000) {
-    const from = new Date(Date.now() - 366 * DAY).toISOString();
-    shared = { userId, at: Date.now(), p: supabase.from('runner_activities').select('sport_type, distance_m, moving_time_s, started_at, elevation_m').gte('started_at', from).limit(5000).then((r) => r.data ?? []) };
-  }
-  return shared.p;
-}
-
 export default function Goals({ ahead }) {
   const { user, say } = useSession();
-  const [conn, setConn] = useState(undefined);
-  const [acts, setActs] = useState([]);
+  const [conn, setConn] = useConn(), read = useActivities(), acts = read || [];
   const [busy, setBusy] = useState(false);
   const [period, setPeriod] = useState({ run: 'month_km', ride: 'month_km', walk: 'week_km', swim: 'week_km' });
   const [unitOf, setUnitOf] = useState('km'); // the mileage table in km or hours
   const [more, setMore] = useState(false); // sports they have not done this year, shown on ask
 
-  const load = useCallback(async () => {
-    if (!supabase || !user) { setConn(null); return; }
-    const [c, a] = await Promise.all([
-      supabase.from('strava_connections').select('revoked, goals, prefs, scope, gear, gear_limits').maybeSingle(),
-      myActivities(user.id),
-    ]);
-    const live = c.data && !c.data.revoked ? c.data : null;
-    try { localStorage.setItem(GEAR_KEY, live?.prefs?.gear === true ? '1' : '0'); } catch {}
-    setConn(live);
-    setActs(a);
-  }, [user]);
-  useEffect(() => { load().catch(() => setConn(null)); }, [load]);
-  if (!conn) return null;
+  const gear = conn && conn.prefs?.gear === true;
+  useEffect(() => { if (conn !== undefined) try { localStorage.setItem(GEAR_KEY, gear ? '1' : '0'); } catch {} }, [conn === undefined, gear]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!conn || !read) return null;
 
   const of = (sport, unit) => acts.filter((a) => sport.types.includes(a.sport_type) && Date.parse(a.started_at) >= startOf(unit));
   const km = (rows) => rows.reduce((s, a) => s + Number(a.distance_m || 0), 0) / 1000;

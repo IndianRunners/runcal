@@ -1,9 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { useSession } from '@/components/account/Session';
-import { myActivities } from '@/components/account/Goals';
+import { useActivities } from '@/components/account/useAthlete';
 import { istDay, todayIST } from '@/lib/dates';
 
 const DAY = 864e5;
@@ -12,9 +9,7 @@ const level = (m) => (m >= 21000 ? 4 : m >= 10000 ? 3 : m >= 5000 ? 2 : 1);
 
 // The last 53 weeks, one square a day, Monday on top. From the activities already read for the page.
 export default function Heatmap() {
-  const { user } = useSession();
-  const [acts, setActs] = useState(null);
-  useEffect(() => { if (supabase && user) myActivities(user.id).then(setActs).catch(() => setActs([])); }, [user]);
+  const acts = useActivities();
   if (!acts?.length) return null;
 
   const byDay = new Map();

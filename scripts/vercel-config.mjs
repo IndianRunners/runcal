@@ -29,6 +29,8 @@ const config = {
     // The account page and the sign-in sheet both call /coros/ on this site.
     { source: '/coros/', destination: `${SUPABASE}/functions/v1/coros` },
     { source: '/coros', destination: `${SUPABASE}/functions/v1/coros` },
+    // MySamay and Time Keeper results, read for the finish card.
+    { source: '/result/', destination: `${SUPABASE}/functions/v1/result` },
     { source: '/garmin/', destination: `${SUPABASE}/functions/v1/garmin` },
     { source: '/garmin', destination: `${SUPABASE}/functions/v1/garmin` },
     { source: '/feed/:token/', destination: `${SUPABASE}/rest/v1/rpc/run_feed?token=:token&apikey=${ANON}` },
@@ -41,7 +43,7 @@ const config = {
       headers: [
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self), interest-cohort=()' },
+        { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), interest-cohort=()' },
         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
         { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         { key: 'Content-Security-Policy', value: `${CSP} 'self'` },
@@ -57,5 +59,5 @@ const config = {
     { source: '/widget.js', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }, { key: 'Access-Control-Allow-Origin', value: '*' }] },
   ],
 };
-writeFileSync(new URL('../vercel.json', import.meta.url), JSON.stringify(config, null, 2) + '\n');
+writeFileSync(process.argv[2] || new URL('../vercel.json', import.meta.url), JSON.stringify(config, null, 2) + '\n');
 console.log('vercel.json written,', BLOCKED.length, 'blocked agents');

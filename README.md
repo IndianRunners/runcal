@@ -153,6 +153,7 @@ to `.env.local` and fill in the two public values from `supabase status`.
 | Command | Does |
 | --- | --- |
 | `npm run build` | Reads the database once and writes the static site to `out/`. |
+| `npm run test:unit` | Everything that needs no database. |
 | `npm run test:db` | Access rules, reminders, daily runs and Strava against the local database. |
 | `npm run seed:sql` | Regenerates `supabase/seed.sql` and `data/sources.md` from `data/races.json`. |
 | `deno test --allow-all supabase/functions/strava/` | The edge function's own tests. |
@@ -183,9 +184,9 @@ ones in `.env.production`.
 | Deploy | every merge to `main`, and after a database deploy | Builds the site and ships it to Vercel. |
 | Database deploy | merges that touch migrations or the seed | Applies pending migrations, then loads the races. |
 | Race update | every 8 hours | Checks the race data against its sources and reports what needs a look, rebuilds from the database, then pings IndexNow. |
+| Checks | every pull request | Runs the tests that need no database, and builds the site. |
 | Database tests | changes to `supabase/`, `tests/` or the race data | Runs every migration on a fresh database, then the access-rule tests. |
-| Function tests | changes to `supabase/functions/` | Type-checks and tests the Strava function. |
-| keep-warm | every three days | One small read so the database is not paused. |
+| Function tests | changes to `supabase/functions/` | Type-checks every function and tests the Strava one. |
 
 The edge functions are deployed by hand: `supabase functions deploy strava --no-verify-jwt`, and
 `supabase functions deploy result --no-verify-jwt` for the race receipt's result lookup.
