@@ -1,4 +1,4 @@
-import { legs, looksFor } from '../lib/finishcard.js';
+import { debrief, legs, looksFor } from '../lib/finishcard.js';
 import assert from 'node:assert/strict';
 import { distIn, distOf, forward, runResult, myRaceResult, readResult, resultLink } from '../lib/result.js';
 import { lookUp, timeKeeper } from '../supabase/functions/result/sites.js';
@@ -62,4 +62,16 @@ assert.deepEqual(legs([{ km: 5, time: 1500 }, { km: 10, time: 2900 }]), [{ km: 5
 const keys = (c) => looksFor(c).map(([k]) => k);
 assert.ok(!keys({ km: null, pts: [], splits: [] }).some((k) => ['bars', 'route', 'tally'].includes(k)));
 assert.ok(['bars', 'route', 'tally'].every((k) => keys({ km: 10, pts: [[1, 1], [2, 2]], splits: [{}, {}] }).includes(k)));
+// A debrief: the curve ends at the goal's margin, halves and parts add up, and what the marks cannot tell is left out.
+const kmsOf = (...t) => t.map((_, i) => ({ km: i + 1, time: t.slice(0, i + 1).reduce((a, b) => a + b, 0) }));
+const ten = { km: 10, time: 2950, kms: kmsOf(300, 300, 300, 300, 300, 290, 290, 290, 290) }, d = debrief({ ...ten, goal: 3000 });
+assert.deepEqual([d.curve.at(-1), d.curve[5].up, d.avg, d.halves], [{ km: 10, up: 50 }, 0, 295, -50]);
+assert.deepEqual(d.parts, [{ from: 0, to: 3, pace: 300 }, { from: 3, to: 7, pace: 295 }, { from: 7, to: 10, pace: 290 }]);
+assert.deepEqual([d.steady, debrief(ten).curve.at(-1).up, debrief({ ...ten, time: 3400 }).steady], [{ near: 10, of: 10, best: 290 }, 0, { near: 0, of: 10, best: 290 }]);
+const mats = debrief({ km: 21.1, time: 6300, splits: [5, 10, 15, 20].map((n) => ({ km: n, time: n * 300 })) });
+assert.deepEqual([mats.halves, mats.steady, mats.parts.map((p) => p.to)], [null, null, [5, 15, 21.0975]]);
+for (const no of [{ km: 10, time: 3000, splits: [{ km: 5, time: 1500 }] }, { km: null, time: 3000, kms: ten.kms }, { km: 5, time: null }]) assert.equal(debrief(no), null);
+assert.deepEqual([ran.kms.length, ran.hr], [21, null]);
+const pulse = [{ distance: 1000, moving_time: 300, average_heartrate: 140 }, { distance: 500, moving_time: 100, average_heartrate: 160 }];
+assert.deepEqual([runResult(act(1, { splits: pulse })).hr, runResult(act(1, { splits: [...pulse, { distance: 9, moving_time: 5 }] })).hr], [145, null]);
 console.log('pass  result: links, pasted pages, only what they say');

@@ -151,7 +151,7 @@ export default function Privacy() {
         </ul>
         <p>
           <b>What RunCal reads.</b> Your Strava name and city, and your runs: name, date, distance, moving
-          time, splits and the route line. These are stored in your own rows in the database. The database
+          time, splits (with heart rate when your watch gave it) and the route line. These are stored in your own rows in the database. The database
           enforces that only you can read them. Runners going to the same race or run see a link to your
           Strava profile, unless you hide yourself; nothing else from Strava is shown to anyone. RunCal shows you your own recent runs and a road to this race view built from them.
           Older activities are read once, a page at a time, so a first half marathon or a first 100K ride can
