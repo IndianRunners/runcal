@@ -1223,6 +1223,7 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .top { overflow-x: clip; } /* a lane is as wide as its pet can walk, and moves with it */
 .cat-lane { position: absolute; z-index: 6; inset: auto 0 0; transition: transform linear; }
 .cat-lane button { position: relative; display: block; padding: 10px 0 0; border: 0; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.cat-lane button { transition: translate .35s ease-out; }
 .cat-body { position: relative; display: block; }
 .cat-body > svg { display: block; }
 .cat-want { position: absolute; left: 50%; bottom: calc(100% - 9px); display: grid; place-items: center; width: 18px; height: 18px; margin-left: -9px; border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); }
@@ -1234,6 +1235,11 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .cat-mouth { position: absolute; right: -8px; bottom: 7px; width: 11px; height: 11px; }
 .cat-menu { position: absolute; top: calc(100% + 8px); z-index: 7; display: flex; flex-wrap: wrap; width: 296px; padding: 10px 6px 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 6px 20px rgba(0,0,0,.14); transform: translateX(-50%); pointer-events: auto; font-size: 13px; }
 .cat-menu p { flex: 0 0 100%; margin: 0 0 6px; padding: 0 8px; color: var(--muted); }
+.cat-menu p small { display: block; margin-top: 2px; font-size: 12px; }
+.cat-menu .cat-ask { flex: 0 0 100%; height: 36px; margin-bottom: 4px; background: var(--accent-bg); color: var(--accent-ink); }
+.cat-yarn.is-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff2f3f; box-shadow: 0 0 6px 2px rgba(255,47,63,.6); }
+.cat-yarn.is-dot > * { display: none; }
+.cat-lane i.is-note { color: var(--accent); }
 .cat-menu b { margin-right: 4px; color: var(--ink); }
 .cat-menu button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 3px; height: 48px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; }
 .cat-menu button svg, .cat-menu button span { width: 16px; height: 16px; line-height: 16px; }
