@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buzz, celebrate } from '@/lib/fx';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/components/account/Session';
@@ -7,8 +7,10 @@ import { todayIST } from '@/lib/dates';
 import { MOODS, thoughts, quiet, fresh } from '@/lib/feel';
 import { RUN_TYPES } from '@/lib/plan';
 import { PETS, NEEDS, wake, asker, wants, turnsDown, alone, pastime, together, favourite, sleepy, begs, races, dayKind } from '@/lib/pets';
+import { today, meet, HABITS } from '@/lib/petlife';
+import { answers } from '@/lib/zed';
 
-// Three pixel cats and a golden retriever on the header's bottom line, in the gap before Search.
+// Three pixel cats, a golden retriever, a robot and a parakeet on the header's bottom line, in the gap before Search.
 // Each has its own character and gets on with its own day, or with the others. Now and then one asks
 // for something; if nobody comes, it sees to itself.
 const KEY = 'runcal:pets', SAID = 'runcal:pets-said', MOOD = 'runcal:mood';
@@ -45,13 +47,32 @@ const POSES = {
     nap: [['', '', '', '', '', '', '', '', '......oooooooo........', '...ooooooooooooooo....', '..oooooooooooooddooo..', '..oooooooooooooddoooon', '.wwoooowwwwwwoooowwww.']],
   },
 };
+// Zed floats: what flickers under it is its engine. Asleep it is switched off, eating it is charging, washing it is scanning.
+const zed = (face, tail = ['....tttttt....', '......tt......']) => ['......n.......', '......d.......', '..oooooooooo..', '.oooooooooooo.', ...face.map((f) => `.oo${f}o`), '.oooooooooooo.', '..wwwwwwwwww..', '....wooow.....', '...wwonoww....', ...tail];
+const VISOR = 'dddddddddd', EYES = 'ddeedddeed', LOW = ['......tt......', '..............'];
+POSES.bot = {
+  walk: [zed([VISOR, EYES, EYES, VISOR]), zed([VISOR, EYES, EYES, VISOR], LOW)],
+  sit: [zed([VISOR, EYES, EYES, VISOR], LOW), zed([VISOR, VISOR, EYES, VISOR], LOW)],
+  groom: [zed([VISOR, 'eeeddddddd', 'eeeddddddd', VISOR]), zed([VISOR, 'dddddddeee', 'dddddddeee', VISOR], LOW)],
+  eat: [zed([VISOR, 'deedddddde', 'deedddddde', VISOR], LOW), zed([VISOR, 'deeeeeedde', 'deeeeeedde', VISOR], LOW)],
+  bow: [['', '', ...zed([VISOR, EYES, EYES, VISOR], []).slice(0, 12)]],
+  nap: [['', '', '......w.......', ...zed([VISOR, VISOR, VISOR, VISOR], []).slice(1)]],
+};
+POSES.bird = {
+  walk: [['....dd.......', '....ddd......', '.....ddd.ooo.', 'dd...odddoeon', '.dddooooooonn', '...ooowwtt.n.', '.....www.....', '', '', ''], ['', '', '.........ooo.', 'dd...ooooeon.', '.dddooooooonn', '...ooddwtt.n.', '....ddd......', '...ddd.......', '...dd........', '']],
+  sit: [['.......oooo..', '......oooeonn', '......ooooonn', '......tttt.n.', '.....oowww...', '....oodwww...', '...ooddwww...', '..ooddwww....', '.ddd..n.n....', 'dd...........'], ['.......oooo..', '......ooodonn', '......ooooonn', '......tttt.n.', '.....oowww...', '....oodwww...', '...ooddwww...', '..ooddwww....', 'dddd..n.n....', '.............']],
+  groom: [['', '.....oooo....', '....ooodoo...', '....nnooow...', '....nnttww...', '....oodwww...', '...ooddwww...', '..ooddwww....', '.ddd..n.n....', 'dd...........'], ['', '.....oooo....', '....ooodoo...', '...nnoooww...', '....nottww...', '....oodwww...', '...ooddwww...', '..ooddwww....', '.ddd..n.n....', 'dd...........']],
+  eat: [['', '', 'dd...........', '.ddd.........', '..ooddoo.....', '...oodddooo..', '....owwtoeoo.', '.....wwtooonn', '.....n.n..nn.', '..........n..']],
+  nap: [['', '', '......ooo....', '.....oooooo..', '....oodddoo..', '....ooddwww..', '...oodddwww..', '..oooddwww...', '.ddd..n.n....', 'dd...........']],
+};
+POSES.bird.bow = POSES.bird.eat; POSES.bird.trot = [POSES.bird.sit[0], ['', ...POSES.bird.sit[0].slice(0, 9)]];
 // A trot is a walk on the spot, and a roll is one upside down. A swat is a wash with the eyes open.
 // A dog neither loafs nor washes: it sits.
 POSES.cat.swat = [POSES.cat.sit[0], POSES.cat.groom[0].map((r) => r.replace('oodod', 'ooeoe'))];
-for (const k of Object.values(POSES)) { k.trot = k.walk; k.loaf ||= k.sit; k.groom ||= k.sit; k.swat ||= k.walk; k.roll = k.walk.map((f) => [...f].reverse()); }
+for (const k of Object.values(POSES)) { k.trot ||= k.walk; k.loaf ||= k.sit; k.groom ||= k.sit; k.swat ||= k.walk; k.roll = k.walk.map((f) => [...f].reverse()); }
 const squares = (rows, c) => rows.map((r, y) => [...r].map((k, x) => (k === c ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');
-const Frame = ({ rows, pet: { coat, eye, kind }, className }) => (
-  <g className={className}>{[['o', coat[0]], ['d', coat[1]], ['w', coat[2]], ['e', eye], ['n', kind === 'dog' ? eye : '#e87a8b'], ['t', '#ee6f86']].map(([c, fill]) => <path key={c} d={squares(rows, c)} fill={fill} />)}</g>
+const Frame = ({ rows, pet: { coat, eye, kind, nose, tongue }, className }) => (
+  <g className={className}>{[['o', coat[0]], ['d', coat[1]], ['w', coat[2]], ['e', eye], ['n', nose || (kind === 'dog' ? eye : '#e87a8b')], ['t', tongue || '#ee6f86']].map(([c, fill]) => <path key={c} d={squares(rows, c)} fill={fill} />)}</g>
 );
 // What a pet asks for, drawn in its thought bubble.
 const ICON = {
@@ -60,6 +81,12 @@ const ICON = {
   pet: <path d="M6 11 1.500 6.300a2.600 2.600 0 0 1 4.500-3 2.600 2.600 0 0 1 4.500 3z" fill="#ee4f7b" />,
   play: <><circle cx="6" cy="6" r="4.500" fill="#d9486e" /><path d="M2.500 4.500c3 0 5 2 5.500 5.500M5 2c3 .5 5 2.500 5.500 5" stroke="#f6a5ba" fill="none" /></>,
 };
+// A robot is charged and oiled, a parakeet has a chilli.
+const OWN = {
+  bot: { food: <path d="M7 0 2 7h3l-1 5 6-7H7z" fill="#e0a100" />, water: <path d="M6 1c2 3 4 4.500 4 7a4 4 0 0 1-8 0c0-2.500 2-4 4-7z" fill="#8a6d3b" /> },
+  bird: { food: <><path d="M2 3c0 5 3 8 8 8-3-1-4-4-4-8z" fill="#dc3b2e" /><path d="M3 3h3V1" stroke="#2b8049" fill="none" /></> },
+};
+const iconOf = (p, n) => OWN[p.kind]?.[n] || ICON[n];
 const Ball = (p) => <svg viewBox="0 0 12 12" aria-hidden="true" {...p}>{ICON.play}</svg>;
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,10 +100,10 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
   // Free to join in: at rest or dozing, not asked to sleep, not asking, not being looked after.
   where.current[pet.name] = { x: a.x, free: !nap && !held && !want && (a.mode === pet.rest || a.mode === 'nap') && !a.next.length };
   const step = useCallback((p, [s, ...next]) => {
-    if (!s) return { ...p, mode: pet.rest, secs: 0, item: null, carry: false, run: false, hop: false, heart: false, next: [] };
-    if (s.to === undefined) return { ...p, secs: 0, carry: false, run: false, hop: false, heart: false, item: null, ...s, hold: s.secs, next };
+    if (!s) return { ...p, mode: pet.rest, secs: 0, item: null, carry: false, run: false, hop: false, heart: false, note: false, up: 0, as: null, next: [] };
+    if (s.to === undefined) return { ...p, secs: 0, carry: false, run: false, hop: false, heart: false, note: false, up: 0, as: null, item: null, ...s, hold: s.secs, next };
     const x = keepIn(s.to), secs = still() ? 0 : s.secs || Math.max(0.3, (Math.abs(x - p.x) * room) / (pet.speed * (s.run || 1)));
-    return { x, back: s.back ?? (x === p.x ? p.back : x < p.x), secs, run: s.run > 1, carry: s.carry, mode: 'walk', hop: false, heart: false, item: null, next };
+    return { x, back: s.back ?? (x === p.x ? p.back : x < p.x), secs, run: s.run > 1, carry: s.carry, mode: 'walk', hop: false, heart: false, note: !!s.note, item: null, as: s.as, up: s.up ?? (pet.kind === 'bird' ? (Math.abs(x - p.x) * room > 40 ? 22 : 6) : 0), next };
   }, [pet, room]);
   const lane = useRef(null);
   const here = () => { const el = lane.current; return keepIn((el.firstChild.getBoundingClientRect().left - el.parentNode.getBoundingClientRect().left) / room); };
@@ -90,7 +117,7 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
       if (!resting) return step(p, p.next);
       if (Math.random() < sleepy(pet, new Date().getHours(), dayKind(todayIST()))) return step(p, [{ mode: 'nap', secs: between([15, 40]) }]);
       if (Math.random() < (pet.zooms || 0)) return step(p, [{ to: p.x < 0.5 ? 1 : 0, run: 3 }, { to: p.x, run: 3 }]);
-      if (Math.random() < 0.5) return step(p, pastime(pet, p.x));
+      if (Math.random() < 0.5) return step(p, Math.random() < 0.4 ? HABITS[pet.habit](p.x) : pastime(pet, p.x));
       return step(p, [{ to: p.x + (Math.random() - 0.5) * 0.7 }]);
     }), (resting ? between(pet.idle) : a.mode === 'walk' ? a.secs : a.hold) * 1000);
     return () => clearTimeout(t);
@@ -101,22 +128,23 @@ function Pet({ pet, home, room, where, look, nap, held, want, todo, hearts, onTa
     setA((p) => (p.mode === 'walk' ? { ...step(p, []), x } : { ...p, next: [] }));
     onTap(a.mode === 'walk' ? x : a.x);
   };
-  const pose = nap ? 'nap' : want && a.mode === 'nap' ? pet.rest : a.mode, frames = POSES[pet.kind][pose], rows = POSES[pet.kind].walk[0], happy = want || a.heart || hearts.length > 0;
+  const pose = nap ? 'nap' : want && a.mode === 'nap' ? pet.rest : a.as || a.mode, frames = POSES[pet.kind][pose], rows = POSES[pet.kind].walk[0], happy = want || a.heart || hearts.length > 0;
   // At rest, it turns to face the pointer.
   const back = look !== null && !pet.aloof && a.mode === pet.rest && !a.next.length ? look < a.x : a.back;
   return (
     <div className="cat-lane" ref={lane} style={{ right: pet.w, '--blink': `${4 + pet.w / 20 + pet.speed / 30}s`, '--gait': `${(12 / pet.speed).toFixed(2)}s`, transform: `translateX(${(a.x * 100).toFixed(1)}%)`, transitionDuration: `${a.mode === 'walk' ? a.secs : 0}s` }}>
-      <button type="button" style={{ width: pet.w }} onClick={tap} aria-expanded={held} aria-label={`${pet.name}, ${pet.about}${want ? `. ${pet.says[want]}` : ''}`}>
+      <button type="button" style={{ width: pet.w, translate: `0 ${nap ? 0 : -(a.up || 0)}px` }} onClick={tap} aria-expanded={held} aria-label={`${pet.name}, ${pet.about}${want ? `. ${pet.says[want]}` : ''}`}>
         <span className={`cat-body cat-${pose} is-${pet.kind}${a.run ? ' is-fast' : ''}${happy ? ' is-happy' : ''}${a.hop ? ' is-hop' : ''}`} style={back ? { transform: 'scaleX(-1)' } : undefined}>
           <svg viewBox={`0 0 ${rows[0].length} ${rows.length}`} width={pet.w} height={rows.length * 2} shapeRendering="crispEdges" aria-hidden="true">
             {frames.length > 1 ? <><Frame rows={frames[0]} pet={pet} className="step-a" /><Frame rows={frames[1]} pet={pet} className="step-b" /></> : <Frame rows={frames[0]} pet={pet} />}
           </svg>
           {a.carry && <Ball className="cat-mouth" />}
-          {pose === 'eat' && a.item && <svg className="cat-bowl" viewBox="0 0 8 4" shapeRendering="crispEdges" aria-hidden="true"><path className="cat-food" d="M2 0h4v1h1v1H1V1h1z" fill={a.item === 'water' ? '#8fd0f5' : '#a8683a'} /><path d="M0 2h8v1H7v1H1V3H0z" fill="#3b7dd8" /></svg>}
+          {pose === 'eat' && a.item && pet.kind !== 'bot' && <svg className="cat-bowl" viewBox="0 0 8 4" shapeRendering="crispEdges" aria-hidden="true"><path className="cat-food" d="M2 0h4v1h1v1H1V1h1z" fill={a.item === 'water' ? '#8fd0f5' : pet.kind === 'bird' ? '#dc3b2e' : '#a8683a'} /><path d="M0 2h8v1H7v1H1V3H0z" fill="#3b7dd8" /></svg>}
         </span>
-        {want && !held && <span className="cat-want" aria-hidden="true"><svg viewBox="0 0 12 12">{ICON[want]}</svg></span>}
+        {want && !held && <span className="cat-want" aria-hidden="true"><svg viewBox="0 0 12 12">{iconOf(pet, want)}</svg></span>}
         {pose === 'nap' && <span className="cat-z" aria-hidden="true">z</span>}
         {a.heart && <i className="is-slow" style={{ '--x': '0px' }} aria-hidden="true">♥</i>}
+        {a.note && <i className="is-slow is-note" style={{ '--x': '8px' }} aria-hidden="true">♪</i>}
         {hearts.map((h) => <i key={h.id} style={{ '--x': `${h.x}px` }} aria-hidden="true">♥</i>)}
       </button>
     </div>
@@ -132,6 +160,8 @@ export default function Pets() {
   const [todo, setTodo] = useState({});
   const [hearts, setHearts] = useState([]);
   const [ball, setBall] = useState(null);
+  const [crew, setCrew] = useState([]); // who is here on this visit, most certain first
+  const asked = useRef(0), told = useRef(null); // Zed: how often asked, and what it has looked up
   const [look, setLook] = useState(null); // where along the gap the mouse is, while it is near the header
   const came = useRef(0), greeted = useRef(false);
   const { user, rsvps } = useSession();
@@ -148,7 +178,10 @@ export default function Pets() {
     } catch {}
     const m = stored(MOOD);
     if (m?.day === todayIST() && MOODS[m.mood]) setMood(m.mood); else if (m) try { localStorage.removeItem(MOOD); } catch {}
-    setState(wake(saved, Date.now())); setNow(Date.now());
+    const up = wake(saved, Date.now()), turn = Math.floor(Math.random() * 5), rest = PETS.filter((p) => p.name !== 'Zed').map((p) => p.name);
+    // Where there is no room for all: Zed, whoever knows this runner best, then others in turn.
+    setCrew([...new Set(['Zed', favourite(PETS, up), ...rest.slice(turn), ...rest])].filter(Boolean));
+    setState(up); setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 3000);
     return () => clearInterval(t);
   }, []);
@@ -168,8 +201,9 @@ export default function Pets() {
   useEffect(() => { if (!ball) return undefined; const t = setTimeout(setBall, ball.secs * 1000, null); return () => clearTimeout(t); }, [ball]);
 
   const skip = state && still() ? ['play'] : [];
-  // As many as the gap holds: all four, or two on the smallest phones.
-  const pets = state && width ? PETS.slice(0, width < 100 ? 2 : width < 130 ? 3 : 4) : [];
+  // As many as the gap holds: all six, or two on the smallest phones. Each as it is today.
+  const day = todayIST(now || undefined), all = useMemo(() => PETS.map((p) => today(p, day)), [day]);
+  const pets = state && width ? crew.slice(0, width < 100 ? 2 : width < 130 ? 3 : width < 300 ? 4 : 6).map((n) => all.find((p) => p.name === n)) : [];
   moodNow.current = mood; menuNow.current = menu;
   const calm = MOODS[mood]?.calm || (!mood && spoken?.calm);
   const ask = pets.length && !menu && !spoken?.up ? asker(pets, state, now, skip) : null;
@@ -179,7 +213,12 @@ export default function Pets() {
     const [name, need] = asking.split(' '), p = PETS.find((q) => q.name === name);
     const t = setTimeout(() => {
       setState((s) => ({ ...s, [name]: { ...s[name], [need]: Date.now() } }));
-      setTodo((q) => ({ ...q, [name]: alone[need](p) }));
+      // Nobody came: Zed brings it, if it is free. Otherwise the pet sees to itself.
+      const at = free(), x = where.current[name]?.x;
+      if ((need === 'food' || need === 'water') && name !== 'Zed' && at.Zed !== undefined && x !== undefined && !still()) {
+        const to = keepIn(x + (at.Zed < x ? -touch : touch)), secs = Math.max(0.6, Math.abs(to - at.Zed) * 4);
+        setTodo((q) => ({ ...q, Zed: [{ to, secs }, { mode: 'sit', secs: 4, heart: true, back: to > x }], [name]: [{ mode: 'sit', secs }, ...alone[need](p)] }));
+      } else setTodo((q) => ({ ...q, [name]: alone[need](p) }));
     }, 20000);
     return () => clearTimeout(t);
   }, [asking]);
@@ -217,19 +256,29 @@ export default function Pets() {
     }, 1200);
     return () => clearTimeout(t);
   }, [look, menu]); // eslint-disable-line
-  // Now and then one of them has something to say about the runner's race or their running.
-  useEffect(() => {
-    if (!user || !pets.length || quiet(stored(SAID))) return undefined;
-    let gone = false, t;
-    const going = [...rsvps.keys()];
-    Promise.all([
+  // Takes down what was said, unless something else has been said since.
+  const done = (text) => setSpoken((s) => (s?.text === text ? { ...s, up: false } : s));
+  // The runner's races ahead and last five weeks of runs, looked up once.
+  const known = () => {
+    const going = user ? [...rsvps.keys()] : [], key = `${user?.id} ${going}`;
+    if (!user) return Promise.resolve({ races: [], runs: [] });
+    if (told.current?.key !== key) told.current = { key, p: Promise.all([
       going.length ? supabase.from('race_editions').select('date, races(name)').in('id', going).neq('status', 'provisional').neq('status', 'cancelled')
         .gte('date', todayIST(Date.now() - 864e5)).order('date').limit(5) : { data: [] },
       supabase.from('runner_activities').select('started_at, distance_m').in('sport_type', RUN_TYPES)
         .gte('started_at', new Date(Date.now() - 35 * 864e5).toISOString()).limit(500),
     ]).then(([e, a]) => {
-      const said = stored(SAID), races = (e.data || []).filter((r) => r.races?.name).map((r) => ({ name: r.races.name, date: r.date }));
-      const one = fresh(thoughts({ races, runs: a.data || [], mood: moodNow.current }), said);
+      if (e.error || a.error) told.current = null; // asked again next time
+      return { failed: !!(e.error || a.error), races: (e.data || []).filter((r) => r.races?.name).map((r) => ({ name: r.races.name, date: r.date })), runs: a.data || [] };
+    }) };
+    return told.current.p;
+  };
+  // Now and then one of them has something to say about the runner's race or their running.
+  useEffect(() => {
+    if (!user || !pets.length || quiet(stored(SAID))) return undefined;
+    let gone = false, t, words;
+    known().then(({ races, runs }) => {
+      const said = stored(SAID), one = fresh(thoughts({ races, runs, mood: moodNow.current }), said);
       if (!one) return;
       // Said by the one it suits, or by whoever is awake and free.
       const speak = () => {
@@ -240,35 +289,37 @@ export default function Pets() {
         store(SAID, { at: Date.now(), day, texts: [...(said?.day === day ? said.texts || [] : []), one.text] });
         setTodo((q) => ({ ...q, [name]: [{ mode: 'sit', secs: 9, heart: true }] }));
         setSpoken({ name, x: at[name], text: one.text, calm: one.calm, up: true });
-        t = setTimeout(() => setSpoken((s) => s && { ...s, up: false }), 9000);
+        words = one.text;
+        t = setTimeout(done, 9000, one.text);
       };
       t = setTimeout(speak, 6000);
     }).catch(() => {});
-    return () => { gone = true; clearTimeout(t); setSpoken((s) => s && { ...s, up: false }); };
+    return () => { gone = true; clearTimeout(t); done(words); };
   }, [user, rsvps, pets.length]); // eslint-disable-line
   // Now and then those who are free do something together, more often on a feisty day.
   const busy = !!menu || !!ball || !!spoken?.up;
   useEffect(() => {
     if (!width || busy || still()) return undefined;
-    const day = dayKind(todayIST());
+    const kind = dayKind(day);
     const t = setInterval(() => {
       if (document.hidden) return;
-      const s = together(free(), touch, { calm, day });
+      // Half the time a scene of their own, half the time a meeting made up on the spot.
+      const s = (Math.random() < 0.5 && meet(free(), touch, calm || kind === 'lazy')) || together(free(), touch, { calm, day: kind });
       if (!s) return;
       setTodo((q) => ({ ...q, ...s.plans }));
-      if (s.ball) setTimeout(() => setBall({ id: Math.random(), rally: true, from: s.ball[0] * (width - 40) + 20, to: s.ball[1] * (width - 40) + 20, secs: 5.4 }), s.ball[2] * 1000);
-    }, between(day === 'feisty' ? [10, 18] : [16, 30]) * 1000);
+      if (s.ball) setTimeout(() => setBall({ id: Math.random(), rally: true, red: s.red, from: s.ball[0] * (width - 40) + 20, to: s.ball[1] * (width - 40) + 20, secs: 5.4 }), s.ball[2] * 1000);
+    }, between(kind === 'feisty' ? [10, 18] : [16, 30]) * 1000);
     return () => clearInterval(t);
   }, [width, busy, calm]); // eslint-disable-line
 
-  const pet = menu && PETS.find((p) => p.name === menu.name), mine = pet && state[pet.name];
+  const pet = menu && all.find((p) => p.name === menu.name), mine = pet && state[pet.name];
   const send = (steps) => setTodo((t) => ({ ...t, [pet.name]: steps }));
   const had = (need) => setState((s) => ({ ...s, [pet.name]: { ...s[pet.name], [need]: Date.now(), nap: false, care: s[pet.name].care + 1 } }));
   const bump = (away) => keepIn(menu.x + (menu.x < 0.5 ? away : -away));
   const serve = (item) => {
     if (turnsDown(pet, mine, item, Date.now())) return setMenu({ ...menu, line: pet.says.full });
     had(item); setMenu(null);
-    const guest = item === 'food' && !still() && begs(free(), pet.name, menu.x, touch);
+    const guest = item === 'food' && pet.kind !== 'bot' && !still() && begs(free(), pet.name, menu.x, touch);
     setTodo((t) => ({ ...t, [pet.name]: [{ mode: 'eat', secs: item === 'food' ? 5 : 3.5, item, back: menu.x > 0.5 }], ...(guest && { [guest.name]: guest.plan }) }));
     return undefined;
   };
@@ -282,11 +333,16 @@ export default function Pets() {
     const room = width - pet.w, right = menu.x < 0.5, to = right ? width - 12 : 0, spot = right ? (room - 14) / room : 14 / room;
     had('play'); setMenu(null);
     const secs = Math.max(0.3, (Math.abs(spot - menu.x) * room) / (pet.speed * 2));
-    // A dog brings it back. A cat considers the matter closed.
-    setBall({ id: Math.random(), from: menu.x * room + pet.w / 2, to, secs: pet.kind === 'dog' ? secs : secs + 3 });
-    send(pet.kind === 'dog' ? [{ to: spot, run: 2 }, { to: menu.x, run: 1.5, carry: true }] : [{ to: spot, run: 2 }, { mode: 'eat', secs: 0.8 }, { mode: 'sit', secs: 2 }]);
+    // A dog brings it back, and so does a robot. A cat considers the matter closed.
+    const fetches = pet.kind === 'dog' || pet.kind === 'bot';
+    setBall({ id: Math.random(), from: menu.x * room + pet.w / 2, to, secs: fetches ? secs : secs + 3 });
+    send(fetches ? [{ to: spot, run: 2 }, { to: menu.x, run: 1.5, carry: true }] : [{ to: spot, run: 2 }, { mode: 'eat', secs: 0.8 }, { mode: 'sit', secs: 2 }]);
     const rival = races(free(), pet.name, spot, touch);
     if (rival) setTodo((t) => ({ ...t, [rival.name]: rival.plan }));
+  };
+  const askZed = async () => {
+    const info = await known().catch(() => ({ failed: true })), list = answers({ ...info, user, mood, pets, state });
+    setMenu((m) => m?.name === 'Zed' ? { ...m, line: list[asked.current++ % list.length] } : m);
   };
   const tap = (p, x) => { pats.current = 0; setMenu(menu?.name === p.name ? null : { name: p.name, x }); };
   // Told how the runner feels, the one who understands comes close. Tapped again, it is taken back.
@@ -300,7 +356,7 @@ export default function Pets() {
     const { who, line } = MOODS[next], name = pets.some((p) => p.name === who) && !state[who].nap ? who : pet.name;
     if (next !== 'good' && !still()) setTodo((q) => ({ ...q, [name]: [{ to: 0.5, run: 1.3 }, { mode: 'sit', secs: 7, heart: true }, ...(next === 'tired' ? [{ mode: 'nap', secs: 40 }] : [{ mode: 'sit', secs: 20 }])] }));
     setSpoken({ name, x: 0.5, text: line, calm: false, up: true });
-    clearTimeout(hush.current); hush.current = setTimeout(() => setSpoken((s) => s && { ...s, up: false }), 7000);
+    clearTimeout(hush.current); hush.current = setTimeout(done, 7000, line);
   };
   const need = pet && wants(pet, mine, now, skip);
   // Under its pet, but always wholly on the screen.
@@ -311,17 +367,18 @@ export default function Pets() {
   return (
     <div className="cat" ref={bar}>
       {pets.map((p, i) => (
-        <Pet key={p.name} pet={p} home={[0.02, 0.98, 0.34, 0.66][i]} room={width - p.w} where={where} look={look} nap={state[p.name].nap} held={menu?.name === p.name}
+        <Pet key={p.name} pet={p} home={[0.02, 0.98, 0.34, 0.66, 0.5, 0.18][i]} room={width - p.w} where={where} look={look} nap={state[p.name].nap} held={menu?.name === p.name}
           want={ask?.name === p.name ? ask.need : null} todo={todo[p.name]} hearts={hearts.filter((h) => h.name === p.name)} onTap={(x) => tap(p, x)} />
       ))}
-      {ball && <Ball key={ball.id} className={`cat-yarn${ball.rally ? ' is-rally' : ''}`} style={{ '--from': `${ball.from}px`, '--to': `${ball.to}px` }} />}
+      {ball && <Ball key={ball.id} className={`cat-yarn${ball.rally ? ' is-rally' : ''}${ball.red ? ' is-dot' : ''}`} style={{ '--from': `${ball.from}px`, '--to': `${ball.to}px` }} />}
       {spoken?.up && !menu && <p className="cat-menu cat-says" role="status" style={{ left: left(spoken) }}><b>{spoken.name}</b> {spoken.text}</p>}
       {menu && (
         <div className="cat-menu" role="group" aria-label={pet.name} style={{ left: left(menu) }}>
-          <p aria-live="polite"><b>{pet.name}</b> {menu.line || (mine.nap ? pet.says.nap : need ? pet.says[need] : pet.name === best ? 'You again. Good.' : pet.says.ok)}</p>
+          <p aria-live="polite"><b>{pet.name}</b> {menu.line || (mine.nap ? pet.says.nap : need ? pet.says[need] : pet.name === best ? 'You again. Good.' : pet.says.ok)}<small>{pet.temper[0].toUpperCase() + pet.temper.slice(1)} today, keeps {pet.habit}</small></p>
+          {pet.name === 'Zed' && !mine.nap && <button type="button" className="cat-ask" onClick={askZed}>Ask Zed</button>}
           {NEEDS.filter((n) => !skip.includes(n)).map((n) => (
             <button key={n} type="button" className={need === n ? 'on' : ''} onClick={{ food: () => serve('food'), water: () => serve('water'), pet: stroke, play }[n]}>
-              <svg viewBox="0 0 12 12" aria-hidden="true">{ICON[n]}</svg>{{ food: 'Food', water: 'Water', pet: 'Pet', play: 'Play' }[n]}
+              <svg viewBox="0 0 12 12" aria-hidden="true">{iconOf(pet, n)}</svg>{pet.label?.[n] || { food: 'Food', water: 'Water', pet: 'Pet', play: 'Play' }[n]}
             </button>
           ))}
           <button type="button" onClick={() => { setState((s) => ({ ...s, [pet.name]: { ...mine, nap: !mine.nap } })); setMenu(null); }}><span aria-hidden="true">{mine.nap ? '☀' : 'z'}</span>{mine.nap ? 'Wake' : 'Nap'}</button>
