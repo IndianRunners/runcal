@@ -208,11 +208,9 @@ export function SessionProvider({ children }) {
     return { error };
   }, [user]);
 
-  // Signing out everywhere needs the network. When that fails, this device is
-  // still signed out, which is what the button is for.
+  // This device only: the client's default would end the sign-in on every other one too.
   const signOut = useCallback(async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) await supabase.auth.signOut({ scope: 'local' });
+    await supabase.auth.signOut({ scope: 'local' });
     const { data } = await supabase.auth.getSession();
     say(data.session ? 'Could not sign out. Try again.' : 'Signed out.');
   }, [say]);
