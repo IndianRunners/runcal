@@ -17,6 +17,11 @@ const config = {
   // Redirects run before static files, so a blocked crawler never reaches a page.
   redirects: [
     { source: '/:path((?!blocked\\.txt).*)', has: [{ type: 'header', key: 'user-agent', value: ua }], destination: '/blocked.txt', permanent: false },
+    // A browser keeps a sign-in per address, so www must not be a second copy of the site.
+    { source: '/:path(.*)', has: [{ type: 'host', value: 'www.runcal.link' }], destination: 'https://runcal.link/:path', permanent: true },
+    // When a page request is cut off (leaving for Strava, no signal), Next.js opens the page's data file instead.
+    // Its own requests carry the rsc header; a person opening the file does not.
+    { source: '/:path(.*/|)index.txt', missing: [{ type: 'header', key: 'rsc' }], destination: '/:path', permanent: false },
     { source: '/deadlines/', destination: '/', permanent: true },
     { source: '/results/', destination: '/', permanent: true },
     // Short and mis-cased links to the wrap, with and without the slash.
