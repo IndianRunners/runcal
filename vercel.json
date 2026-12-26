@@ -37,12 +37,12 @@
       "permanent": false
     },
     {
-      "source": "/:slug(ahmedabad|auroville|bengaluru|bhopal|bhubaneswar|bodh-gaya|chandigarh|chennai|dehradun|dholavira|durgapur|hyderabad|indore|jaipur|jammu|kapilash|kochi|kolkata|leh|lonavala|mount-abu|mumbai|new-delhi|panaji|pangong-tso|pune|satara|sohra|spiti|srinagar|tawang|thiruvananthapuram|udaipur|vadodara|vasco-da-gama){/}?",
+      "source": "/:slug(agra|ahmedabad|aizawl|alibaug|alwar|amboli|amravati|amritsar|ankleshwar|auroville|avadi|ayodhya|balangir|bargarh|beed|belagavi|bengaluru|bhimavaram|bhopal|bhubaneswar|bir|bodh-gaya|burla|chakung|chandigarh|chennai|chhatrapati-sambhajinagar|chikkamagaluru|chiplun|chumoukedima|coimbatore|daund|dehradun|deolsari|devgad|dharampur|dharamshala|dholavira|dombivli|durgapur|erode|faridabad|gangtok|ganpatipule|gorakhpur|gunji|gurugram|guwahati|hampi|hyderabad|imphal|indore|jabalpur|jagdalpur|jaipur|jaisalmer|jammu|jamshedpur|jodhpur|kalimpong|kannur|kanpur|kapilash|karad|khajuraho|khopoli|kochi|kodagu|kohima|kolad|kolhapur|kolkata|kollam|kozhikode|lahaul|leh|lohajung|lonavala|loni|lucknow|madgaon|mahad|manali|mangaluru|manipal|mashobra|matheran|mayem|meerut|mount-abu|mumbai|munnar|mussoorie|muvattupuzha|mysuru|nagaon|nagpur|namsai|narayanpur|narkanda|nashik|new-delhi|noida|ooty|pachmarhi|pahine|palakkad|panaji|pangong-tso|patna|patnitop|pench|phaltan|phulbani|pimpri-chinchwad|porbandar|port-blair|prayagraj|pune|puri|raipur|ranchi|ratnagiri|rimbick|rishikesh|rourkela|salem|sambalpur|sangareddy|satara|shillong|shiposhi|sohna|sohra|solang-valley|solapur|spiti|srinagar|tawang|thane|thiruvananthapuram|tiruchirappalli|trimbak|udaipur|udupi|umling-la|vadodara|vapi|vasco-da-gama|vijayapura|virar|visakhapatnam|wai|warangal|yercaud){/}?",
       "destination": "/city/:slug/",
       "permanent": false
     },
     {
-      "source": "/:slug(goa|gujarat|jammu-and-kashmir|kerala|ladakh|madhya-pradesh|maharashtra|odisha|rajasthan|tamil-nadu|west-bengal){/}?",
+      "source": "/:slug(andhra-pradesh|arunachal-pradesh|bihar|chhattisgarh|goa|gujarat|haryana|himachal-pradesh|jammu-and-kashmir|jharkhand|karnataka|kerala|ladakh|madhya-pradesh|maharashtra|meghalaya|nagaland|odisha|rajasthan|sikkim|tamil-nadu|telangana|uttar-pradesh|uttarakhand|west-bengal){/}?",
       "destination": "/state/:slug/",
       "permanent": false
     },
