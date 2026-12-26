@@ -1398,32 +1398,30 @@ a.month-sheet-day:hover { background: color-mix(in srgb, var(--accent) 22%, var(
   .month-sheet-day i { display: block; font-style: normal; font-size: 12px; font-weight: 650; line-height: 1; color: var(--accent); }
 }
 
-/* Runner tools: /pace/, /predict/, /timer/, /race-morning/ */
+/* /tools/ */
+.tools > section { margin-top: 28px; scroll-margin-top: 70px; }
+.tools > section > h2 { font-size: 20px; margin-bottom: 10px; }
+.hour-list summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+.words details:first-child { border-top: 0; }
 .tool { display: grid; gap: 16px; }
-.tool h2 { font-size: 13px; font-weight: 650; color: var(--ink-2); margin-bottom: 6px; }
-.tool-row { display: flex; flex-wrap: wrap; gap: 16px 24px; }
-.clock { display: inline-flex; align-items: center; gap: 4px; border: 0; padding: 0; margin: 0; }
-.clock input { width: 58px; height: 48px; text-align: center; font: 700 20px var(--font-display); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); }
-.clock input:focus { outline: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-color: var(--info); }
-.clock small { color: var(--muted); font-size: 12px; margin: 0 6px 0 4px; }
-.tool-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 0; }
-.tool-out div { background: var(--sunk); border-radius: 10px; padding: 10px 12px; }
-.tool-out dt { font-size: 12px; color: var(--muted); }
-.tool-out dd { margin: 0; font: 750 20px var(--font-display); font-variant-numeric: tabular-nums; }
-.band { columns: 2; column-gap: 24px; list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
-.band li { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px solid var(--line); break-inside: avoid; font-size: 14px; }
-.timer-face { text-align: center; border-radius: 16px; padding: 28px 12px; background: var(--sunk); }
-.timer-face.run { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
-.timer-face.walk { background: color-mix(in srgb, var(--info) 16%, var(--surface)); }
-.timer-face b { display: block; font: 800 76px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.timer-face span { font-size: 18px; font-weight: 700; }
-.timer-face small { color: var(--ink-2); }
-.tool-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.tool-list a { display: grid; gap: 2px; padding: 14px 16px; }
-.tool-list small { color: var(--muted); font-size: 13px; }
-@media print {
-  body:has(.band) :is(.crumbs, .page-head, .tool > :not(.band-card), .band-card button, .src) { display: none !important; }
-  .band-card { width: 62mm; border: 1px dashed #000; box-shadow: none; }
-  .band { columns: 1; }
-  .band li { padding: 2px 0; font-size: 11pt; }
-}
+.best { display: grid; gap: 4px; }
+.best b { font: 800 44px/1.05 var(--font-display); letter-spacing: -0.02em; }
+.hours { list-style: none; margin: 0; padding: 0; display: grid; }
+.hours li { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.hours li:first-child { border-top: 0; }
+.hours i { display: block; height: 10px; border-radius: 99px; background: var(--line-2); }
+.hours li.easy i { background: var(--accent); }
+.hours li.easy b, .hours li.usual b { color: var(--ink); }
+.hours b { font-weight: 600; color: var(--ink-2); }
+.hours small { color: var(--muted); font-size: 12.5px; }
+.reach-set b { font: 800 34px/1 var(--font-display); }
+.reach-set input { width: 100%; accent-color: var(--accent); min-height: 32px; }
+.reach { border-bottom: 1px solid var(--line); }
+.reach .row { border-bottom: 0; padding-bottom: 6px; }
+.reach-why { margin: 0 16px 14px; font-size: 13.5px; color: var(--ink-2); }
+.lingo { margin: 0; display: grid; }
+.lingo div { padding: 10px 0; border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+.lingo div:first-child { border-top: 0; }
+.lingo div:target { background: var(--sunk); }
+.lingo dt { font-weight: 700; }
+.lingo dd { margin: 2px 0 0; color: var(--ink-2); }

@@ -32,7 +32,7 @@ export default function Home() {
       <HomeRuns />
       <div id="races">
         <Calendar rows={flagship.map(row)} cities={cities} distances={distances} buildDay={BUILD_DAY} />
-        <p className="all-races"><Link href="/races/">All {races.length} races</Link><Link href="/weekend/">This weekend</Link><Link href="/tools/">Runner tools</Link></p>
+        <p className="all-races"><Link href="/races/">All {races.length} races</Link><Link href="/weekend/">This weekend</Link><Link href="/tools/">Your next run</Link></p>
       </div>
       <nav className="browse" aria-label="Browse races">
         <details>

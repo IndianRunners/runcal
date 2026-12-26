@@ -52,6 +52,21 @@
       "permanent": false
     },
     {
+      "source": "/now{/}?",
+      "destination": "/tools/#now",
+      "permanent": false
+    },
+    {
+      "source": "/match{/}?",
+      "destination": "/tools/#reach",
+      "permanent": false
+    },
+    {
+      "source": "/lingo{/}?",
+      "destination": "/tools/#words",
+      "permanent": false
+    },
+    {
       "source": "/deadlines/",
       "destination": "/",
       "permanent": true

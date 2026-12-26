@@ -51,8 +51,8 @@ export default function Privacy() {
         <p>Two other requests leave your browser while you browse:</p>
         <ul>
           <li>
-            A race page asks Open-Meteo, a free weather service, for the forecast at the race city. It
-            receives the city&rsquo;s coordinates, not yours.
+            A race page and the tools page ask Open-Meteo, a free weather service, for the forecast at
+            the city shown. It receives the city&rsquo;s coordinates, not yours.
           </li>
           <li>Fonts are served from RunCal&rsquo;s own files, so no font service sees your visit.</li>
         </ul>
@@ -239,7 +239,7 @@ export default function Privacy() {
             <b>Strava</b> is involved only if you connect it, under the permissions above.
           </li>
           <li>
-            <b>Open-Meteo</b> receives the coordinates of a race city when a race page asks for the weather. It
+            <b>Open-Meteo</b> receives the coordinates of the city shown when a page asks for the weather. It
             never receives anything about you.
           </li>
           <li>

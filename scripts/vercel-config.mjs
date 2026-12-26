@@ -32,6 +32,7 @@ const config = {
     // Its own requests carry the rsc header; a person opening the file does not.
     { source: '/:path(.*/|)index.txt', missing: [{ type: 'header', key: 'rsc' }], destination: '/:path', permanent: false },
     ...short,
+    ...Object.entries({ now: 'now', match: 'reach', lingo: 'words' }).map(([s, id]) => ({ source: `/${s}{/}?`, destination: `/tools/#${id}`, permanent: false })),
     { source: '/deadlines/', destination: '/', permanent: true },
     { source: '/results/', destination: '/', permanent: true },
     // Short and mis-cased links to the wrap, with and without the slash.

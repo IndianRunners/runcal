@@ -1,32 +1,36 @@
-import Link from 'next/link';
+import BestHour from '@/components/tools/BestHour';
+import Match from '@/components/tools/Match';
+import Lingo from '@/components/tools/Lingo';
+import cities from '@/data/cities.json';
+import groups from '@/data/lingo.json';
+import { upcoming, row, slugify, BUILD_DAY, SITE } from '@/lib/catalog';
+import { ld } from '@/lib/seo';
+
+const words = groups.flatMap((g) => g.words);
+const slug = Object.fromEntries(words.map((x) => [x.w, slugify(x.w)]));
 
 export const metadata = {
-  title: 'Running tools: pace calculator, predictor, run-walk timer',
-  description: 'Small tools for runners: a pace calculator with a printable pace band, a race time predictor, a run-walk timer, a race morning planner and more.',
+  title: 'Best time to run today, races within reach and running terms',
+  description: 'The best hour to run today in your Indian city by heat and air quality, the races you could train for in time, and running terms in plain English.',
   alternates: { canonical: '/tools/' },
 };
 
-const TOOLS = [
-  ['/pace/', 'Pace calculator', 'Pace, finish time, treadmill speed and a pace band'],
-  ['/predict/', 'Race time predictor', 'One race time, and what it suggests for the others'],
-  ['/timer/', 'Run-walk timer', 'Beeps when to run and when to walk'],
-  ['/race-morning/', 'Race morning', 'When to wake up, eat and leave'],
-  ['/compare/', 'Compare races', 'Two or three races side by side'],
-  ['/checklist/', 'Race checklist', 'Certified, roads, water, medical'],
-  ['/finish/', 'Finish card and receipt', 'Your race to share or print'],
-  ['/weekend/', 'This weekend', 'Races this Saturday and Sunday'],
-];
+const terms = {
+  '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: 'Running terms', url: `${SITE}/tools/#words`,
+  hasDefinedTerm: words.map((x) => ({ '@type': 'DefinedTerm', name: x.w, description: x.m, url: `${SITE}/tools/#${slug[x.w]}` })),
+};
 
 export default function ToolsPage() {
   return (
-    <main className="page">
+    <main className="page page-narrow tools">
+      <script type="application/ld+json" dangerouslySetInnerHTML={ld(terms)} />
       <header className="page-head">
-        <h1>Runner tools</h1>
-        <p>Nothing to install, no sign-in. Easy to remember too: runcal.link/pace, /timer, /weekend.</p>
+        <h1>Your next run</h1>
+        <p>It changes with the weather, the air and how far you have been running.</p>
       </header>
-      <nav className="tool-list" aria-label="Tools">
-        {TOOLS.map(([h, name, what]) => <Link key={h} href={h} className="card"><b>{name}</b><small>{what}</small></Link>)}
-      </nav>
+      <section id="now"><h2>Best hour to run</h2><BestHour cities={cities} /></section>
+      <section id="reach"><h2>Races within your reach</h2><Match rows={upcoming.filter((r) => r.next.date).map(row)} buildDay={BUILD_DAY} /></section>
+      <section id="words"><h2>Runner words</h2><Lingo groups={groups} slug={slug} /></section>
     </main>
   );
 }
