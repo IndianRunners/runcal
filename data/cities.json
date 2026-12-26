@@ -1,18 +1,88 @@
 {
+  "Agra": {
+    "lat": 27.183,
+    "lon": 78.017,
+    "alt": 166
+  },
   "Ahmedabad": {
     "lat": 23.026,
     "lon": 72.587,
     "alt": 56
+  },
+  "Aizawl": {
+    "lat": 23.729,
+    "lon": 92.718,
+    "alt": 1080
+  },
+  "Alwar": {
+    "lat": 27.562,
+    "lon": 76.625,
+    "alt": 269
+  },
+  "Amboli": {
+    "lat": 18.32,
+    "lon": 72.986,
+    "alt": 8
+  },
+  "Amravati": {
+    "lat": 20.933,
+    "lon": 77.75,
+    "alt": 341
+  },
+  "Amritsar": {
+    "lat": 31.622,
+    "lon": 74.875,
+    "alt": 244
+  },
+  "Ankleshwar": {
+    "lat": 21.632,
+    "lon": 72.99,
+    "alt": 22
   },
   "Auroville": {
     "lat": 12.005,
     "lon": 79.809,
     "alt": 55
   },
+  "Avadi": {
+    "lat": 13.115,
+    "lon": 80.11,
+    "alt": 29
+  },
+  "Ayodhya": {
+    "lat": 26.799,
+    "lon": 82.205,
+    "alt": 102
+  },
+  "Balangir": {
+    "lat": 20.704,
+    "lon": 83.49,
+    "alt": 187
+  },
+  "Bargarh": {
+    "lat": 21.333,
+    "lon": 83.619,
+    "alt": 179
+  },
+  "Beed": {
+    "lat": 18.989,
+    "lon": 75.756,
+    "alt": 512
+  },
+  "Belagavi": {
+    "lat": 15.852,
+    "lon": 74.504,
+    "alt": 769
+  },
   "Bengaluru": {
     "lat": 12.972,
     "lon": 77.594,
     "alt": 920
+  },
+  "Bhimavaram": {
+    "lat": 16.541,
+    "lon": 81.523,
+    "alt": 11
   },
   "Bhopal": {
     "lat": 23.255,
@@ -29,6 +99,16 @@
     "lon": 84.987,
     "alt": 124
   },
+  "Burla": {
+    "lat": 21.51,
+    "lon": 83.873,
+    "alt": 167
+  },
+  "Chakung": {
+    "lat": 27.151,
+    "lon": 88.244,
+    "alt": 1352
+  },
   "Chandigarh": {
     "lat": 30.736,
     "lon": 76.788,
@@ -39,45 +119,210 @@
     "lon": 80.278,
     "alt": 14
   },
+  "Chhatrapati Sambhajinagar": {
+    "lat": 19.878,
+    "lon": 75.342,
+    "alt": 588
+  },
+  "Chikkamagaluru": {
+    "lat": 13.322,
+    "lon": 75.774,
+    "alt": 1042
+  },
+  "Chiplun": {
+    "lat": 17.533,
+    "lon": 73.509,
+    "alt": 14
+  },
+  "Coimbatore": {
+    "lat": 11.006,
+    "lon": 76.966,
+    "alt": 411
+  },
+  "Daund": {
+    "lat": 18.465,
+    "lon": 74.584,
+    "alt": 517
+  },
   "Dehradun": {
     "lat": 30.324,
     "lon": 78.034,
     "alt": 664
+  },
+  "Devgad": {
+    "lat": 16.378,
+    "lon": 73.371,
+    "alt": 17
+  },
+  "Dharampur": {
+    "lat": 20.537,
+    "lon": 73.174,
+    "alt": 76
   },
   "Durgapur": {
     "lat": 23.516,
     "lon": 87.308,
     "alt": 100
   },
+  "Erode": {
+    "lat": 11.343,
+    "lon": 77.727,
+    "alt": 170
+  },
+  "Faridabad": {
+    "lat": 28.411,
+    "lon": 77.313,
+    "alt": 209
+  },
+  "Gangtok": {
+    "lat": 27.326,
+    "lon": 88.612,
+    "alt": 1654
+  },
+  "Ganpatipule": {
+    "lat": 17.151,
+    "lon": 73.275,
+    "alt": 18
+  },
+  "Gorakhpur": {
+    "lat": 26.766,
+    "lon": 83.369,
+    "alt": 83
+  },
+  "Gunji": {
+    "lat": 30.18,
+    "lon": 80.858,
+    "alt": 3198
+  },
+  "Gurugram": {
+    "lat": 28.46,
+    "lon": 77.026,
+    "alt": 228
+  },
+  "Guwahati": {
+    "lat": 26.184,
+    "lon": 91.746,
+    "alt": 59
+  },
+  "Hampi": {
+    "lat": 15.335,
+    "lon": 76.46,
+    "alt": 428
+  },
   "Hyderabad": {
     "lat": 17.384,
     "lon": 78.456,
     "alt": 515
+  },
+  "Imphal": {
+    "lat": 24.808,
+    "lon": 93.944,
+    "alt": 784
   },
   "Indore": {
     "lat": 22.718,
     "lon": 75.833,
     "alt": 550
   },
+  "Jabalpur": {
+    "lat": 23.167,
+    "lon": 79.95,
+    "alt": 416
+  },
+  "Jagdalpur": {
+    "lat": 19.081,
+    "lon": 82.021,
+    "alt": 562
+  },
   "Jaipur": {
     "lat": 26.92,
     "lon": 75.788,
     "alt": 435
+  },
+  "Jaisalmer": {
+    "lat": 26.918,
+    "lon": 70.904,
+    "alt": 234
   },
   "Jammu": {
     "lat": 32.735,
     "lon": 74.862,
     "alt": 357
   },
+  "Jamshedpur": {
+    "lat": 22.803,
+    "lon": 86.185,
+    "alt": 171
+  },
+  "Jodhpur": {
+    "lat": 26.268,
+    "lon": 73.006,
+    "alt": 237
+  },
+  "Kalimpong": {
+    "lat": 27.035,
+    "lon": 88.631,
+    "alt": 1566
+  },
+  "Kannur": {
+    "lat": 11.868,
+    "lon": 75.358,
+    "alt": 13
+  },
+  "Kanpur": {
+    "lat": 26.465,
+    "lon": 80.35,
+    "alt": 137
+  },
+  "Karad": {
+    "lat": 17.289,
+    "lon": 74.182,
+    "alt": 579
+  },
+  "Khajuraho": {
+    "lat": 24.848,
+    "lon": 79.934,
+    "alt": 218
+  },
+  "Khopoli": {
+    "lat": 18.786,
+    "lon": 73.346,
+    "alt": 89
+  },
   "Kochi": {
     "lat": 9.94,
     "lon": 76.26,
     "alt": 9
   },
+  "Kohima": {
+    "lat": 25.675,
+    "lon": 94.111,
+    "alt": 1463
+  },
+  "Kolad": {
+    "lat": 18.4,
+    "lon": 73.2,
+    "alt": 60
+  },
+  "Kolhapur": {
+    "lat": 16.696,
+    "lon": 74.232,
+    "alt": 559
+  },
   "Kolkata": {
     "lat": 22.563,
     "lon": 88.363,
     "alt": 11
+  },
+  "Kollam": {
+    "lat": 8.881,
+    "lon": 76.585,
+    "alt": 13
+  },
+  "Kozhikode": {
+    "lat": 11.248,
+    "lon": 75.78,
+    "alt": 9
   },
   "Leh": {
     "lat": 34.165,
@@ -89,6 +334,61 @@
     "lon": 73.406,
     "alt": 631
   },
+  "Loni": {
+    "lat": 20.791,
+    "lon": 77.678,
+    "alt": 335
+  },
+  "Lucknow": {
+    "lat": 26.839,
+    "lon": 80.923,
+    "alt": 126
+  },
+  "Madgaon": {
+    "lat": 15.275,
+    "lon": 73.958,
+    "alt": 22
+  },
+  "Mahad": {
+    "lat": 18.083,
+    "lon": 73.417,
+    "alt": 11
+  },
+  "Manali": {
+    "lat": 32.257,
+    "lon": 77.175,
+    "alt": 2108
+  },
+  "Mangaluru": {
+    "lat": 12.917,
+    "lon": 74.856,
+    "alt": 27
+  },
+  "Manipal": {
+    "lat": 13.35,
+    "lon": 74.783,
+    "alt": 73
+  },
+  "Mashobra": {
+    "lat": 31.134,
+    "lon": 77.227,
+    "alt": 2259
+  },
+  "Matheran": {
+    "lat": 18.983,
+    "lon": 73.265,
+    "alt": 740
+  },
+  "Mayem": {
+    "lat": 15.58,
+    "lon": 73.926,
+    "alt": 16
+  },
+  "Meerut": {
+    "lat": 28.98,
+    "lon": 77.706,
+    "alt": 228
+  },
   "Mount Abu": {
     "lat": 24.594,
     "lon": 72.718,
@@ -99,25 +399,190 @@
     "lon": 72.883,
     "alt": 8
   },
+  "Munnar": {
+    "lat": 10.088,
+    "lon": 77.062,
+    "alt": 1470
+  },
+  "Mussoorie": {
+    "lat": 30.455,
+    "lon": 78.071,
+    "alt": 1824
+  },
+  "Muvattupuzha": {
+    "lat": 9.98,
+    "lon": 76.574,
+    "alt": 41
+  },
+  "Mysuru": {
+    "lat": 12.298,
+    "lon": 76.639,
+    "alt": 757
+  },
+  "Nagaon": {
+    "lat": 18.872,
+    "lon": 72.926,
+    "alt": 10
+  },
+  "Nagpur": {
+    "lat": 21.146,
+    "lon": 79.085,
+    "alt": 319
+  },
+  "Namsai": {
+    "lat": 27.669,
+    "lon": 95.864,
+    "alt": 149
+  },
+  "Narayanpur": {
+    "lat": 19.718,
+    "lon": 81.244,
+    "alt": 558
+  },
+  "Narkanda": {
+    "lat": 31.257,
+    "lon": 77.461,
+    "alt": 2681
+  },
+  "Nashik": {
+    "lat": 19.997,
+    "lon": 73.791,
+    "alt": 584
+  },
   "New Delhi": {
     "lat": 28.621,
     "lon": 77.215,
     "alt": 211
+  },
+  "Noida": {
+    "lat": 28.58,
+    "lon": 77.33,
+    "alt": 206
+  },
+  "Ooty": {
+    "lat": 11.413,
+    "lon": 76.695,
+    "alt": 2242
+  },
+  "Pachmarhi": {
+    "lat": 22.468,
+    "lon": 78.433,
+    "alt": 1061
+  },
+  "Palakkad": {
+    "lat": 10.773,
+    "lon": 76.654,
+    "alt": 87
   },
   "Panaji": {
     "lat": 15.496,
     "lon": 73.826,
     "alt": 16
   },
+  "Patna": {
+    "lat": 25.594,
+    "lon": 85.136,
+    "alt": 53
+  },
+  "Patnitop": {
+    "lat": 33.084,
+    "lon": 75.334,
+    "alt": null
+  },
+  "Phaltan": {
+    "lat": 17.991,
+    "lon": 74.432,
+    "alt": 560
+  },
+  "Phulbani": {
+    "lat": 20.481,
+    "lon": 84.231,
+    "alt": 482
+  },
+  "Pimpri-Chinchwad": {
+    "lat": 18.619,
+    "lon": 73.804,
+    "alt": 568
+  },
+  "Porbandar": {
+    "lat": 21.642,
+    "lon": 69.609,
+    "alt": 7
+  },
+  "Port Blair": {
+    "lat": 11.666,
+    "lon": 92.746,
+    "alt": 36
+  },
+  "Prayagraj": {
+    "lat": 25.445,
+    "lon": 81.843,
+    "alt": 99
+  },
   "Pune": {
     "lat": 18.52,
     "lon": 73.855,
     "alt": 554
   },
+  "Puri": {
+    "lat": 19.798,
+    "lon": 85.825,
+    "alt": 16
+  },
+  "Raipur": {
+    "lat": 21.233,
+    "lon": 81.633,
+    "alt": 296
+  },
+  "Ranchi": {
+    "lat": 23.343,
+    "lon": 85.309,
+    "alt": 643
+  },
+  "Ratnagiri": {
+    "lat": 16.992,
+    "lon": 73.31,
+    "alt": 66
+  },
+  "Rishikesh": {
+    "lat": 30.108,
+    "lon": 78.293,
+    "alt": 361
+  },
+  "Rourkela": {
+    "lat": 22.225,
+    "lon": 84.864,
+    "alt": 195
+  },
+  "Salem": {
+    "lat": 11.654,
+    "lon": 78.155,
+    "alt": 283
+  },
+  "Sambalpur": {
+    "lat": 21.465,
+    "lon": 83.976,
+    "alt": 152
+  },
   "Satara": {
     "lat": 17.686,
     "lon": 73.993,
     "alt": 709
+  },
+  "Shillong": {
+    "lat": 25.569,
+    "lon": 91.883,
+    "alt": 1507
+  },
+  "Sohna": {
+    "lat": 28.247,
+    "lon": 77.065,
+    "alt": 212
+  },
+  "Solapur": {
+    "lat": 17.672,
+    "lon": 75.91,
+    "alt": 473
   },
   "Srinagar": {
     "lat": 34.086,
@@ -129,24 +594,79 @@
     "lon": 91.795,
     "alt": 2304
   },
+  "Thane": {
+    "lat": 19.197,
+    "lon": 72.964,
+    "alt": 23
+  },
   "Thiruvananthapuram": {
     "lat": 8.486,
     "lon": 76.949,
     "alt": 18
+  },
+  "Tiruchirappalli": {
+    "lat": 10.816,
+    "lon": 78.697,
+    "alt": 79
+  },
+  "Trimbak": {
+    "lat": 19.933,
+    "lon": 73.529,
+    "alt": 724
   },
   "Udaipur": {
     "lat": 24.586,
     "lon": 73.713,
     "alt": 565
   },
+  "Udupi": {
+    "lat": 13.335,
+    "lon": 74.746,
+    "alt": 33
+  },
   "Vadodara": {
     "lat": 22.299,
     "lon": 73.208,
     "alt": 46
   },
+  "Vapi": {
+    "lat": 20.372,
+    "lon": 72.905,
+    "alt": 30
+  },
   "Vasco da Gama": {
     "lat": 15.396,
     "lon": 73.816,
     "alt": 7
+  },
+  "Vijayapura": {
+    "lat": 13.297,
+    "lon": 77.802,
+    "alt": 886
+  },
+  "Virar": {
+    "lat": 19.456,
+    "lon": 72.811,
+    "alt": 9
+  },
+  "Visakhapatnam": {
+    "lat": 17.68,
+    "lon": 83.202,
+    "alt": 24
+  },
+  "Wai": {
+    "lat": 17.953,
+    "lon": 73.891,
+    "alt": 710
+  },
+  "Warangal": {
+    "lat": 18,
+    "lon": 79.583,
+    "alt": 258
+  },
+  "Yercaud": {
+    "lat": 11.776,
+    "lon": 78.209,
+    "alt": 1414
   }
 }

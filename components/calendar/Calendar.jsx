@@ -97,6 +97,7 @@ function Sheet({ rows, today }) {
 
 // sheet: the wall calendar and a place filter, for the page with every race.
 export default function Calendar({ rows, cities, distances, buildDay, lockCity = null, lockDistance = null, sheet = false }) {
+  const [undated, setUndated] = useState(false); // the long list with no date stays folded until asked for
   // '' is everywhere, 'pune' a city, 'state:Maharashtra' a state.
   const [city, setCity] = useState(lockCity || '');
   const [dist, setDist] = useState(lockDistance || '');
@@ -197,7 +198,8 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
         {months.map(([k, list]) => (
           <section key={k} id={`m-${k}`} className="month-group" aria-label={monthName(k)}>
             <h3 className="month-head">{monthName(k)} <span>{list.length}</span></h3>
-            {list.map((r, n) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity} id={sheet && r.date && r.date !== list[n - 1]?.date ? `d-${r.date}` : undefined} />)}
+            {(k === 'tba' && sheet && !filteredOn && !undated ? [] : list).map((r, n) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity} id={sheet && r.date && r.date !== list[n - 1]?.date ? `d-${r.date}` : undefined} />)}
+            {k === 'tba' && sheet && !filteredOn && !undated && <button type="button" className="btn" style={{ margin: 14 }} onClick={() => setUndated(true)}>Show {list.length} races waiting for a date</button>}
           </section>
         ))}
       </div>
