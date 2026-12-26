@@ -1057,6 +1057,15 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
   .finish-canvas.is-receipt { page: receipt; display: block; width: 72mm; box-shadow: none; }
 }
 .finish-empty { text-align: center; padding: 40px 0; }
+.medal { display: grid; gap: 14px; justify-items: center; }
+.medal-first .medal { order: -1; }
+.medal > .finish-opts { width: min(100%, 360px); }
+.medal-view { position: relative; width: min(100%, 360px); border-radius: 14px; overflow: hidden; background: #0c0f0e; box-shadow: var(--shadow); }
+.medal-view.see-through { background: repeating-conic-gradient(#4a4a50 0 25%, #5c5c63 0 50%) 0 0 / 24px 24px; }
+.medal-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.medal-view canvas + canvas { cursor: grab; touch-action: pan-y; }
+.medal-view canvas + canvas:active { cursor: grabbing; }
+.medal-view p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; text-align: center; color: #fff; }
 
 /* ----------------------------------------------------------- motion
    One small set used across the site. None of it runs for anyone whose device
@@ -1425,14 +1434,3 @@ a.month-sheet-day:hover { background: color-mix(in srgb, var(--accent) 22%, var(
 .lingo div:target { background: var(--sunk); }
 .lingo dt { font-weight: 700; }
 .lingo dd { margin: 2px 0 0; color: var(--ink-2); }
-
-/* /map/ */
-.race-map { display: grid; gap: 14px; }
-.map-view { position: relative; height: min(62vh, 600px, 100vw); min-height: 320px; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); cursor: grab; user-select: none; -webkit-user-select: none; }
-.map-view:active { cursor: grabbing; }
-.map-view canvas { display: block; }
-.map-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; text-align: center; color: var(--muted); }
-.map-name { position: absolute; left: 0; top: 0; cursor: pointer; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font-size: 12px; font-weight: 650; white-space: nowrap; }
-.map-name.on { background: var(--hot); color: var(--surface); }
-.map-now { margin: 0; color: var(--ink-2); }
-.map-now b { color: var(--ink); margin-right: 4px; }

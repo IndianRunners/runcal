@@ -52,6 +52,11 @@
       "permanent": false
     },
     {
+      "source": "/medal{/}?",
+      "destination": "/finish/#medal",
+      "permanent": false
+    },
+    {
       "source": "/now{/}?",
       "destination": "/tools/#now",
       "permanent": false
