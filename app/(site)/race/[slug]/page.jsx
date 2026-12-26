@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { races, raceBySlug, upcoming, distances, months, BUILD_DAY, SITE } from '@/lib/catalog';
+import { races, raceBySlug, upcoming, distances, months, states, cityDistances, before, BUILD_DAY, SITE } from '@/lib/catalog';
 import { longDate, medDate, monthKey, parts } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }) {
     'Cut-offs, registration dates and results.',
   ].filter(Boolean).join(' ');
   return {
-    title: r.next?.date ? `${r.name} ${parts(r.next.date).year}: date, registration, cut-offs` : `${r.name}: next date, registration, results`,
+    title: r.next?.date ? `${r.name} ${parts(r.next.date).year}: date and registration` : `${r.name}: next date and results`,
     description: desc,
     alternates: { canonical: `/race/${r.slug}/` },
     openGraph: { title: r.name, description: desc, url: `/race/${r.slug}/`, siteName: 'RunCal', locale: 'en_IN', type: 'website' },
@@ -58,7 +58,9 @@ export default async function RacePage({ params }) {
   const hasDistTable = dists.length > 0 && dists.some((d) => show.cutoffs?.[d] || show.start_times?.[d]);
   const where = [show?.venue, r.city, r.state].filter(Boolean).join(', ');
   const mapQ = encodeURIComponent([show?.venue, r.city, r.state, 'India'].filter(Boolean).join(', '));
-  const nearby = upcoming.filter((x) => x.slug !== r.slug && x.citySlug === r.citySlug).slice(0, 3);
+  const warmups = before(r);
+  const nearby = upcoming.filter((x) => x.slug !== r.slug && !warmups.includes(x) && x.citySlug === r.citySlug).slice(0, 3);
+  const state = states.find((s) => s.name === r.state);
   const event = eventLd(r);
   const gcal = e?.date ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(r.name)}&dates=${e.date.replace(/-/g, '')}/${e.date.replace(/-/g, '')}&location=${mapQ}&details=${encodeURIComponent(`${SITE}/race/${r.slug}/`)}` : null;
   const month = e?.date ? months.find((m) => m.key === monthKey(e.date)) : null;
@@ -172,10 +174,20 @@ export default async function RacePage({ params }) {
             </section>
           </div>
 
+          {warmups.length > 0 && (
+            <section className="card cal static">
+              <h3 className="month-head">A shorter distance first, 2 to 8 weeks before</h3>
+              <div className="list">{warmups.map((x) => <RaceRow key={x.slug} r={row(x)} buildDay={BUILD_DAY} />)}</div>
+            </section>
+          )}
+
           <nav className="browse more" aria-label="More races">
             <p>
+              {e && <Link href={`/compare/?races=${r.slug}`}>Compare with another race</Link>}
               <Link href={`/city/${r.citySlug}/`}>Races in {r.city}</Link>
               {sameDistance.map((d) => <Link key={d.slug} href={`/distance/${d.slug}/`}>{d.title} in India</Link>)}
+              {cityDistances.filter((x) => x.city.slug === r.citySlug && r.buckets.includes(x.distance.slug)).map((x) => <Link key={x.distance.slug} href={`/city/${r.citySlug}/${x.distance.slug}/`}>{x.distance.title} in {r.city}</Link>)}
+              {state && <Link href={`/state/${state.slug}/`}>Races in {r.state}</Link>}
               {month && <Link href={`/month/${month.slug}/`}>Races in {month.name}</Link>}
             </p>
           </nav>

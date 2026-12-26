@@ -152,7 +152,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
             : 'The big-city marquee races and the destination races runners travel for.'}
         </p>
       )}
-      <div className="cal-filters">
+      {!(lockCity && lockDistance) && <div className="cal-filters">
         {!lockDistance && (
           <div className="seg" role="group" aria-label="Distance">
             <button className={!dist ? 'on' : ''} onClick={() => setDist('')}>All</button>
@@ -163,14 +163,14 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
           </div>
         )}
         {near && myCity && cityPicker}
-        {lockDistance && (
+        {lockDistance && !lockCity && (
           <select className="select" value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
             <option value="">All cities</option>
             {cities.map((c) => ({ ...c, n: scoped.filter((r) => r.citySlug === c.slug).length })).filter((c) => c.n > 0)
               .map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.n})</option>)}
           </select>
         )}
-      </div>
+      </div>}
 
       <nav className="months" aria-label="Months">
         {allMonths.map(([k, n]) => (

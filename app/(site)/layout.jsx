@@ -2,7 +2,7 @@ import Link from 'next/link';
 import CLUBS from '@/data/clubs.json';
 import Header, { TabBar } from '@/components/ui/Header';
 import Palette from '@/components/ui/Palette';
-import { races, cities, distances, slugify, BUILD_DAY } from '@/lib/catalog';
+import { races, cities, distances, states, slugify, BUILD_DAY } from '@/lib/catalog';
 import { RUN_CITIES } from '@/lib/runs';
 import { shortDate, daysBetween, parts } from '@/lib/dates';
 
@@ -12,11 +12,12 @@ const when = (iso) => (daysBetween(BUILD_DAY, iso) > 300 ? `${shortDate(iso)} ${
 // Everything quick search can jump to. k is the lower-case text it matches on.
 const index = [
   { t: 'page', n: 'Calendar', h: '/' }, { t: 'page', n: 'Daily runs', h: '/runs/' },
-  { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'Race checklist', h: '/checklist/' }, { t: 'page', n: 'Follow a runner live', h: '/checklist/#live' }, { t: 'page', n: 'Your running, drawn', h: '/routes/' }, { t: 'page', n: 'How RunCal works', h: '/guide/' }, { t: 'page', n: 'Race countdown for Chrome', h: '/extension/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
+  { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'Race checklist', h: '/checklist/' }, { t: 'page', n: 'Compare races', h: '/compare/' }, { t: 'page', n: 'Certified races', h: '/certified/' }, { t: 'page', n: 'Follow a runner live', h: '/checklist/#live' }, { t: 'page', n: 'Your running, drawn', h: '/routes/' }, { t: 'page', n: 'How RunCal works', h: '/guide/' }, { t: 'page', n: 'Race countdown for Chrome', h: '/extension/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
   ...CLUBS.map((c) => ({ t: 'page', n: c.name, s: c.city, h: `/clubs/${c.slug}/` })),
   ...RUN_CITIES.map((c) => ({ t: 'page', n: `Runs in ${c}`, h: `/runs/${slugify(c)}/` })),
   ...races.map((r) => ({ t: 'race', n: r.name, s: [r.city, r.next?.date ? when(r.next.date) : null].filter(Boolean).join(' · '), h: `/race/${r.slug}/` })),
   ...cities.filter((c) => c.count > 0).map((c) => ({ t: 'city', n: `Races in ${c.name}`, s: `${c.count}`, h: `/city/${c.slug}/` })),
+  ...states.map((s) => ({ t: 'city', n: `Races in ${s.name}`, h: `/state/${s.slug}/` })),
   ...distances.filter((d) => d.count > 0).map((d) => ({ t: 'distance', n: d.title, s: `${d.count}`, h: `/distance/${d.slug}/` })),
 ].map((it) => ({ ...it, k: `${it.n} ${it.s || ''}`.toLowerCase() }));
 

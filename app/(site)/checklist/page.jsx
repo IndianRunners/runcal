@@ -4,11 +4,10 @@ import { checklist, Findings } from '@/components/race/Checklist';
 import { upcoming, undated } from '@/lib/catalog';
 import { medDate } from '@/lib/dates';
 
-const title = 'Race checklist: is the marathon certified, are roads closed, is there water?';
+const title = 'Race checklist: certified, roads closed, water, medical';
 const description = 'Tap a race in India to see what it has published: course certification, road closures, police, water stations, medical help, route map and more, each with its source.';
 export const metadata = {
   title, description, alternates: { canonical: '/checklist/' },
-  openGraph: { title, description, url: '/checklist/', siteName: 'RunCal', locale: 'en_IN', type: 'website' },
 };
 
 export default function ChecklistPage() {

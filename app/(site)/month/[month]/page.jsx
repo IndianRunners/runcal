@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
   const m = monthBySlug((await params).month);
   if (!m) return {};
   return {
-    title: `Running races in India in ${m.name}: marathons, halfs and 10Ks`,
+    title: `Marathons and running races in India, ${m.name}`,
     description: `${m.count} running ${m.count === 1 ? 'race' : 'races'} in India in ${m.name}, with dates, cities, distances and registration deadlines.`,
     alternates: { canonical: `/month/${m.slug}/` },
   };
