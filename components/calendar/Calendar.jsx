@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { monthKey, monthShort, monthName, parts, regState, longDate } from '@/lib/dates';
 import RegBadge, { useToday } from '@/components/calendar/RegBadge';
 import FollowButton from '@/components/calendar/FollowButton';
-import { useSession } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import { band } from '@/lib/band';
 
@@ -28,10 +27,10 @@ function Distances({ list }) {
   );
 }
 
-export function RaceRow({ r, buildDay, showCity = true, showCert = true }) {
+export function RaceRow({ r, id, buildDay, showCity = true, showCert = true }) {
   const p = r.date ? parts(r.date) : null;
   return (
-    <div className="row">
+    <div className="row" id={id}>
       <div className={`row-date${p ? '' : ' tba'}`} aria-hidden="true">
         {p ? <><span className="d">{p.day}</span><span className="w">{p.dow}</span></> : <span className="w">TBA</span>}
       </div>
@@ -59,32 +58,61 @@ export function RaceRow({ r, buildDay, showCity = true, showCert = true }) {
   );
 }
 
-// On the home page the list has two scopes: flagship races across India, and
-// every race in the runner's own city. The city is remembered on the device.
-export default function Calendar({ rows, cities, distances, buildDay, lockCity = null, lockDistance = null, home = false }) {
-  const session = useSession();
-  const split = home && rows.some((r) => r.flagship) && rows.some((r) => !r.flagship);
-  const [scope, setScope] = useState('flagship');
-  const myCity = cities.find((c) => c.name.toLowerCase() === (session.city || '').toLowerCase()) || null;
-  const near = split && scope === 'near';
-  const scoped = useMemo(() => (!split ? rows
-    : near ? rows.filter((r) => myCity && r.citySlug === myCity.slug)
-      : rows.filter((r) => r.flagship)), [rows, split, near, myCity]);
-  const flagshipCount = useMemo(() => rows.filter((r) => r.flagship).length, [rows]);
-  const nearCount = useMemo(() => (myCity ? rows.filter((r) => r.citySlug === myCity.slug).length : 0), [rows, myCity]);
+// One month as a wall calendar. A race day jumps to its races in the list below.
+function Sheet({ rows, today }) {
+  const keys = [...new Set(rows.filter((r) => r.date).map((r) => monthKey(r.date)))].sort();
+  const [picked, setPicked] = useState(null);
+  const at = Math.max(0, keys.indexOf(picked)); // a filter can take the picked month away
+  const key = keys[at];
+  if (!key) return null;
+  const [y, m] = key.split('-').map(Number);
+  const blanks = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // weeks start on Monday
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return (
+    <section className="month-sheet" aria-label={monthName(key)}>
+      <header>
+        <button type="button" className="btn small" disabled={!at} onClick={() => setPicked(keys[at - 1])} aria-label="Earlier month">‹</button>
+        <h2 aria-live="polite">{monthName(key)}</h2>
+        <button type="button" className="btn small" disabled={at === keys.length - 1} onClick={() => setPicked(keys[at + 1])} aria-label="Later month">›</button>
+      </header>
+      <div className="month-sheet-grid">
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="month-sheet-dow" aria-hidden="true">{d}</span>)}
+        {Array.from({ length: days }, (_, i) => {
+          const date = `${key}-${String(i + 1).padStart(2, '0')}`;
+          const on = rows.filter((r) => r.date === date);
+          const place = { className: `month-sheet-day${date === today ? ' today' : ''}`, style: i ? undefined : { gridColumnStart: blanks + 1 } };
+          return on.length === 0 ? <span key={date} {...place}><b>{i + 1}</b></span> : (
+            <a key={date} {...place} href={`#d-${date}`} aria-label={`${longDate(date)}: ${on.map((r) => r.name).join(', ')}`}>
+              <b>{i + 1}</b>
+              {on.slice(0, 2).map((r) => <span key={r.slug} className="month-sheet-race">{r.name}</span>)}
+              {on.length > 2 && <span className="month-sheet-race more">+{on.length - 2} more</span>}
+              <i>{on.length}</i>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+// sheet: the wall calendar and a place filter, for the page with every race.
+export default function Calendar({ rows, cities, distances, buildDay, lockCity = null, lockDistance = null, sheet = false }) {
+  // '' is everywhere, 'pune' a city, 'state:Maharashtra' a state.
   const [city, setCity] = useState(lockCity || '');
   const [dist, setDist] = useState(lockDistance || '');
   const [openOnly, setOpenOnly] = useState(false);
   const today = useToday(buildDay);
+  const shown = useMemo(() => distances.filter((d) => rows.some((r) => r.buckets.includes(d.slug))), [rows, distances]);
+  const states = useMemo(() => [...new Set(rows.map((r) => r.state))].sort(), [rows]);
 
   const filtered = useMemo(() => {
-    return scoped.filter((r) =>
+    return rows.filter((r) =>
       // Built up to 8 hours ago: a race that has happened since leaves the list now.
       (!r.date || r.date >= today) &&
-      (near || !city || r.citySlug === city) &&
+      (!city || (city.startsWith('state:') ? r.state === city.slice(6) : r.citySlug === city)) &&
       (!dist || r.buckets.includes(dist)) &&
       (!openOnly || ['open', 'closing'].includes(regState(r, today).kind)));
-  }, [scoped, near, city, dist, openOnly, today]);
+  }, [rows, city, dist, openOnly, today]);
 
   const months = useMemo(() => {
     const m = new Map();
@@ -98,10 +126,10 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
 
   const allMonths = useMemo(() => {
     const m = new Map();
-    for (const r of scoped) m.set(monthKey(r.date), 0);
+    for (const r of rows) m.set(monthKey(r.date), 0);
     for (const r of filtered) m.set(monthKey(r.date), (m.get(monthKey(r.date)) || 0) + 1);
     return [...m.entries()].sort(([a], [b]) => byMonth(a, b));
-  }, [scoped, filtered]);
+  }, [rows, filtered]);
   const max = Math.max(1, ...allMonths.map(([, n]) => n));
   // A month that shows up twice (Dec 2026 and Dec 2027) gets its year.
   const repeated = useMemo(() => {
@@ -113,65 +141,41 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
   const reset = () => { if (!lockCity) setCity(''); if (!lockDistance) setDist(''); setOpenOnly(false); };
   const filteredOn = (!lockCity && city) || (!lockDistance && dist) || openOnly;
 
-  // State first, then the cities in it: a short list instead of every city.
-  const states = useMemo(() => [...new Set(cities.filter((c) => c.count > 0).map((c) => c.state))].sort(), [cities]);
-  const [pickState, setPickState] = useState('');
-  const state = pickState || myCity?.state || '';
-  const inState = cities.filter((c) => c.count > 0 && c.state === state).sort((x, y) => x.name.localeCompare(y.name));
-  const chooseState = (v) => {
-    setPickState(v);
-    const only = cities.filter((c) => c.count > 0 && c.state === v);
-    if (only.length === 1) session.setCity(only[0].name); // one city in the state: nothing left to pick
-  };
-  const cityPicker = (
-    <span className="place-pick">
-      <select className="select" value={state} onChange={(e) => chooseState(e.target.value)} aria-label="Your state">
-        <option value="" disabled>State</option>
-        {states.map((x) => <option key={x} value={x}>{x}</option>)}
-      </select>
-      <select className="select" value={myCity && myCity.state === state ? myCity.slug : ''} disabled={!state} onChange={(e) => session.setCity(cities.find((c) => c.slug === e.target.value)?.name || '')} aria-label="Your city">
-        <option value="" disabled>City</option>
-        {inState.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-      </select>
-    </span>
-  );
+  const inState = (x) => cities.filter((c) => c.state === x && rows.some((r) => r.citySlug === c.slug));
 
   return (
     <div className="cal">
-      {split && (
-        <div className="scope" role="tablist" aria-label="Which races">
-          <button role="tab" aria-selected={!near} className={!near ? 'on' : ''} onClick={() => setScope('flagship')}>Flagship races<span>{flagshipCount}</span></button>
-          <button role="tab" aria-selected={near} className={near ? 'on' : ''} onClick={() => setScope('near')}>
-            {myCity ? <>In {myCity.name}<span>{nearCount}</span></> : 'In your city'}
-          </button>
-        </div>
-      )}
-      {split && (
-        <p className="scope-note">
-          {near ? (myCity ? `Every race in ${myCity.name}, big and small.` : 'Every race in your city, big and small.')
-            : 'The big-city marquee races and the destination races runners travel for.'}
-        </p>
-      )}
       {!(lockCity && lockDistance) && <div className="cal-filters">
         {!lockDistance && (
           <div className="seg" role="group" aria-label="Distance">
             <button className={!dist ? 'on' : ''} onClick={() => setDist('')}>All</button>
-            {distances.filter((d) => d.count > 0).map((d) => (
+            {shown.map((d) => (
               <button key={d.slug} data-band={d.slug} className={dist === d.slug ? 'on' : ''} onClick={() => setDist(dist === d.slug ? '' : d.slug)}>{d.name}</button>
             ))}
             <button className={`open-only ${openOnly ? 'on' : ''}`} aria-pressed={openOnly} onClick={() => setOpenOnly(!openOnly)}>Entries open</button>
           </div>
         )}
-        {near && myCity && cityPicker}
+        {sheet && (
+          <select className="select" value={city} onChange={(e) => setCity(e.target.value)} aria-label="Place">
+            <option value="">All of India</option>
+            {states.map((x) => (
+              <optgroup key={x} label={x}>
+                {inState(x).length > 1 && <option value={`state:${x}`}>All of {x}</option>}
+                {inState(x).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        )}
         {lockDistance && !lockCity && (
           <select className="select" value={city} onChange={(e) => setCity(e.target.value)} aria-label="City">
             <option value="">All cities</option>
-            {cities.map((c) => ({ ...c, n: scoped.filter((r) => r.citySlug === c.slug).length })).filter((c) => c.n > 0)
+            {cities.map((c) => ({ ...c, n: rows.filter((r) => r.citySlug === c.slug).length })).filter((c) => c.n > 0)
               .map((c) => <option key={c.slug} value={c.slug}>{c.name} ({c.n})</option>)}
           </select>
         )}
       </div>}
 
+      {sheet ? <Sheet rows={filtered} today={today} /> : (
       <nav className="months" aria-label="Months">
         {allMonths.map(([k, n]) => (
           <a key={k} href={`#m-${k}`} className={`month ${n ? '' : 'empty'}`} aria-label={`${monthName(k)}: ${n} races`}>
@@ -181,15 +185,10 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
           </a>
         ))}
       </nav>
+      )}
 
       <div className="list" role="list">
-        {near && !myCity && (
-          <div className="empty-state">
-            <p>Pick your state, then your city, to see every race there.</p>
-            {cityPicker}
-          </div>
-        )}
-        {months.length === 0 && !(near && !myCity) && (
+        {months.length === 0 && (
           <div className="empty-state">
             <p>No races match.</p>
             {filteredOn && <button className="btn small" onClick={reset}>Clear filters</button>}
@@ -198,7 +197,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
         {months.map(([k, list]) => (
           <section key={k} id={`m-${k}`} className="month-group" aria-label={monthName(k)}>
             <h3 className="month-head">{monthName(k)} <span>{list.length}</span></h3>
-            {list.map((r) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity && !near} />)}
+            {list.map((r, n) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity} id={sheet && r.date && r.date !== list[n - 1]?.date ? `d-${r.date}` : undefined} />)}
           </section>
         ))}
       </div>

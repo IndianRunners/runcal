@@ -1,0 +1,211 @@
+[
+ {
+  "group": "Race day",
+  "words": [
+   {
+    "w": "Bib",
+    "m": "The number pinned to your front. Yours only: the timing follows it."
+   },
+   {
+    "w": "Expo",
+    "m": "Where you collect your bib, usually a day or two before. Many big races give none out on race morning."
+   },
+   {
+    "w": "Gun time",
+    "m": "Your time from the start signal, however far back you stood."
+   },
+   {
+    "w": "Chip time",
+    "m": "Your own time, from when you cross the start line to when you cross the finish. Also called net time."
+   },
+   {
+    "w": "Corral",
+    "m": "The pen you start from, sorted by speed so nobody gets trampled."
+   },
+   {
+    "w": "Pacer",
+    "m": "A runner with a flag or balloons who aims to finish in a set time. Follow the one with your goal."
+   },
+   {
+    "w": "Bus",
+    "m": "The crowd running behind one pacer."
+   },
+   {
+    "w": "Cut-off",
+    "m": "The time by which you must reach a point, or the finish, to stay in the race."
+   },
+   {
+    "w": "Sweep",
+    "m": "The last vehicle on the course. It collects whoever is behind the cut-off."
+   },
+   {
+    "w": "Aid station",
+    "m": "A table with water, and often salt, fruit or electrolyte."
+   },
+   {
+    "w": "Bandit",
+    "m": "Someone running the race without entering it. Not a compliment."
+   },
+   {
+    "w": "Gel",
+    "m": "Sugar in a sachet. Try it in training first, never on race day."
+   }
+  ]
+ },
+ {
+  "group": "Results",
+  "words": [
+   {
+    "w": "PB",
+    "m": "Personal best: your fastest time at a distance. Americans say PR."
+   },
+   {
+    "w": "Sub",
+    "m": "Under. A sub-2 half is a half marathon in less than two hours."
+   },
+   {
+    "w": "DNF",
+    "m": "Did not finish. It happens to the best."
+   },
+   {
+    "w": "DNS",
+    "m": "Did not start. Sometimes the wisest result there is."
+   },
+   {
+    "w": "Podium",
+    "m": "The first three. Many races also have one for each age group."
+   },
+   {
+    "w": "BQ",
+    "m": "Boston qualifier: a marathon time fast enough to apply for Boston."
+   },
+   {
+    "w": "Certified course",
+    "m": "A course measured to an agreed standard, so the distance can be trusted."
+   }
+  ]
+ },
+ {
+  "group": "In the race",
+  "words": [
+   {
+    "w": "The wall",
+    "m": "The point late in a marathon, often after 30 km, where the legs run out of fuel."
+   },
+   {
+    "w": "Bonk",
+    "m": "Hitting the wall. Cyclists say it too."
+   },
+   {
+    "w": "Negative split",
+    "m": "Running the second half faster than the first. Everybody plans it, few do it."
+   },
+   {
+    "w": "Kick",
+    "m": "The last fast stretch when you see the finish."
+   },
+   {
+    "w": "Second wind",
+    "m": "When it suddenly gets easier, for no clear reason."
+   }
+  ]
+ },
+ {
+  "group": "Training",
+  "words": [
+   {
+    "w": "Easy run",
+    "m": "Slow enough to talk in full sentences. Most of your running should be this."
+   },
+   {
+    "w": "Long run",
+    "m": "The longest run of the week. LSD, long slow distance, is the same thing."
+   },
+   {
+    "w": "Tempo",
+    "m": "Hard but steady: a pace you could hold for about an hour."
+   },
+   {
+    "w": "Intervals",
+    "m": "Fast repeats with a rest between them."
+   },
+   {
+    "w": "Fartlek",
+    "m": "Swedish for speed play: fast and slow as you like, to that tree, to that gate."
+   },
+   {
+    "w": "Strides",
+    "m": "Short, relaxed bursts of about 20 seconds, usually after an easy run."
+   },
+   {
+    "w": "Hill repeats",
+    "m": "Up fast, down slow, again."
+   },
+   {
+    "w": "Recovery run",
+    "m": "Very short and very slow, the day after something hard."
+   },
+   {
+    "w": "Shakeout run",
+    "m": "A few easy kilometres the day before a race, to calm the legs and the head."
+   },
+   {
+    "w": "Brick",
+    "m": "Two sports back to back, usually a bike ride and then a run."
+   },
+   {
+    "w": "Base",
+    "m": "Weeks of easy running that everything else is built on."
+   },
+   {
+    "w": "Taper",
+    "m": "Running less in the last weeks before a race, so you start it rested."
+   },
+   {
+    "w": "Maranoia",
+    "m": "The taper’s side effect: every sneeze and twinge feels like the end of your race."
+   },
+   {
+    "w": "Carb loading",
+    "m": "Eating more rice, bread and potatoes in the last days before a long race."
+   },
+   {
+    "w": "Streak",
+    "m": "Running every day without a gap."
+   }
+  ]
+ },
+ {
+  "group": "Body and numbers",
+  "words": [
+   {
+    "w": "Pace",
+    "m": "Minutes per kilometre. A smaller number is faster."
+   },
+   {
+    "w": "Cadence",
+    "m": "Steps per minute."
+   },
+   {
+    "w": "Zone 2",
+    "m": "An easy heart-rate range, where talking is still comfortable."
+   },
+   {
+    "w": "VO2 max",
+    "m": "How much oxygen your body can use at full effort. A watch only estimates it."
+   },
+   {
+    "w": "Heel drop",
+    "m": "How much higher the heel of a shoe sits than the toes, in millimetres."
+   },
+   {
+    "w": "DOMS",
+    "m": "Delayed soreness that peaks a day or two after a hard run. Stairs will tell you."
+   },
+   {
+    "w": "Runner’s knee",
+    "m": "Pain around or behind the kneecap. A sign to ease off and have it looked at."
+   }
+  ]
+ }
+]

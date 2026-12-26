@@ -6,7 +6,7 @@ export const dynamic = 'force-static';
 
 // Only a date that is true: Google stops reading lastmod on a site that stamps every page at every build.
 export default function sitemap() {
-  const pages = ['', 'runs/', 'finish/', 'checklist/', 'certified/', 'compare/', 'shakeout-runs/', 'about/', 'guide/', 'stravawrap2026/', 'routes/', 'submit/', 'extension/', 'embed/', 'privacy/', 'terms/',
+  const pages = ['', 'races/', 'weekend/', 'tools/', 'runs/', 'finish/', 'checklist/', 'certified/', 'compare/', 'shakeout-runs/', 'about/', 'guide/', 'stravawrap2026/', 'routes/', 'submit/', 'extension/', 'embed/', 'privacy/', 'terms/',
     ...CLUBS.map((c) => `clubs/${c.slug}/`),
     ...RUN_CITIES.map((c) => `runs/${slugify(c)}/`),
     ...cities.map((c) => `city/${c.slug}/`),

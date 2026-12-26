@@ -12,7 +12,10 @@ export function GET() {
 Updated ${BUILT_AT.slice(0, 10)}. Full facts for every race: ${SITE}/llms-full.txt
 
 ## Key pages
-- [Race calendar](${SITE}/): every upcoming race by date
+- [Race calendar](${SITE}/): the flagship races by date
+- [All races](${SITE}/races/): every race on one calendar, by month, city and distance
+- [This weekend](${SITE}/weekend/): races this Saturday and Sunday
+- [Your next run](${SITE}/tools/): the best hour to run in an Indian city by heat, air, rain and light, races a runner could build up to, and running terms explained
 - [RunCal explained](${SITE}/about/): how the calendar, group runs and the Strava dashboard work, and how to use them
 - [Daily runs](${SITE}/runs/): open group runs runners host, and a personal run planner
 - [Race checklist](${SITE}/checklist/): what each race has published on certification, road closures, water and medical help, with sources

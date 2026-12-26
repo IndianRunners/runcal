@@ -37,6 +37,36 @@
       "permanent": false
     },
     {
+      "source": "/:slug(ahmedabad|auroville|bengaluru|bhopal|bhubaneswar|bodh-gaya|chandigarh|chennai|dehradun|dholavira|durgapur|hyderabad|indore|jaipur|jammu|kapilash|kochi|kolkata|leh|lonavala|mount-abu|mumbai|new-delhi|panaji|pangong-tso|pune|satara|sohra|spiti|srinagar|tawang|thiruvananthapuram|udaipur|vadodara|vasco-da-gama){/}?",
+      "destination": "/city/:slug/",
+      "permanent": false
+    },
+    {
+      "source": "/:slug(goa|gujarat|jammu-and-kashmir|kerala|ladakh|madhya-pradesh|maharashtra|odisha|rajasthan|tamil-nadu|west-bengal){/}?",
+      "destination": "/state/:slug/",
+      "permanent": false
+    },
+    {
+      "source": "/:slug(10k|5k|half-marathon|marathon|ultra){/}?",
+      "destination": "/distance/:slug/",
+      "permanent": false
+    },
+    {
+      "source": "/now{/}?",
+      "destination": "/tools/#now",
+      "permanent": false
+    },
+    {
+      "source": "/match{/}?",
+      "destination": "/tools/#reach",
+      "permanent": false
+    },
+    {
+      "source": "/lingo{/}?",
+      "destination": "/tools/#words",
+      "permanent": false
+    },
+    {
       "source": "/deadlines/",
       "destination": "/",
       "permanent": true

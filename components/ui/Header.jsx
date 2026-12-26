@@ -20,7 +20,7 @@ const NAV = [
 // Phones get the same destinations as a bar under the thumb.
 export function TabBar() {
   const path = usePathname();
-  const on = (href) => (href === '/' ? path === '/' || path.startsWith('/race/') || path.startsWith('/city/') || path.startsWith('/distance/') : path.startsWith(href));
+  const on = (href) => (href === '/' ? path === '/' || path.startsWith('/race/') || path === '/races/' || path.startsWith('/state/') || path === '/weekend/' || path.startsWith('/city/') || path.startsWith('/distance/') : path.startsWith(href));
   return (
     <nav className="tabbar" aria-label="Sections">
       {NAV.map(([href, label, icon]) => (
