@@ -1,5 +1,5 @@
 // llms.txt: a plain map of the site for AI assistants (https://llmstxt.org).
-import { upcoming, cities, distances, months, SITE, BUILT_AT } from '@/lib/catalog';
+import { upcoming, cities, distances, months, states, SITE, BUILT_AT } from '@/lib/catalog';
 import { medDate } from '@/lib/dates';
 
 export const dynamic = 'force-static';
@@ -16,6 +16,8 @@ Updated ${BUILT_AT.slice(0, 10)}. Full facts for every race: ${SITE}/llms-full.t
 - [RunCal explained](${SITE}/about/): how the calendar, group runs and the Strava dashboard work, and how to use them
 - [Daily runs](${SITE}/runs/): open group runs runners host, and a personal run planner
 - [Race checklist](${SITE}/checklist/): what each race has published on certification, road closures, water and medical help, with sources
+- [Certified races](${SITE}/certified/): races listed by AIMS or World Athletics
+- [Compare races](${SITE}/compare/): two or three races side by side
 - [Shakeout runs](${SITE}/shakeout-runs/): what a shakeout run is, and when hosting opens for each race
 - [Calendar feed (.ics)](${SITE}/calendar.ics): subscribe in any calendar app
 
@@ -24,6 +26,9 @@ ${upcoming.map((r) => `- [${r.name}](${SITE}/race/${r.slug}/): ${medDate(r.next.
 
 ## Races by city
 ${cities.filter((c) => c.count).map((c) => `- [${c.name}](${SITE}/city/${c.slug}/)`).join('\n')}
+
+## Races by state
+${states.map((s) => `- [${s.name}](${SITE}/state/${s.slug}/)`).join('\n')}
 
 ## Races by distance
 ${distances.filter((d) => d.count).map((d) => `- [${d.title}](${SITE}/distance/${d.slug}/)`).join('\n')}

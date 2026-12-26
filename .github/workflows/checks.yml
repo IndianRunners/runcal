@@ -11,3 +11,4 @@ jobs:
       - run: npm ci
       - run: npm run test:unit
       - run: npm run build
+      - run: node tests/site.mjs

@@ -7,7 +7,6 @@ export const metadata = {
   title: 'RunCal explained: how India’s race calendar works, and how to use it',
   description: 'The full guide to RunCal: finding marathons, half marathons and 10Ks in India, saying you are going, hosting and joining group runs and shakeouts, and what Strava adds: goals, streaks, a training plan and lines on your activities.',
   alternates: { canonical: '/about/' },
-  openGraph: { type: 'article' },
 };
 
 // One article, written to be read top to bottom or jumped into. Every claim

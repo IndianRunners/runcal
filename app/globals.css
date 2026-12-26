@@ -1366,3 +1366,17 @@ video.connect-code { aspect-ratio: 1; object-fit: cover; background: #000; }
 .check-list .checklist { padding: 0 16px 16px; }
 .check-list .checklist ul { margin-top: 4px; }
 .check-list .src { margin-top: 12px; }
+
+/* Compare races */
+.cmp-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.cmp-picks .select { width: 100%; min-width: 0; }
+.tbl.cmp { table-layout: fixed; }
+.tbl.cmp:has(thead th + th + th) { min-width: 520px; }
+.tbl.cmp th, .tbl.cmp td { vertical-align: top; font-weight: 450; overflow-wrap: break-word; }
+.tbl.cmp tr > :first-child { width: 124px; }
+.tbl.cmp tbody th { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.cmp-picks ~ .src { margin-top: 10px; }
+.tbl.cmp thead th { font-size: 14px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.tbl.cmp small, .cmp-line { display: block; }
+.tbl.cmp small { color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) { .tbl.cmp th, .tbl.cmp td { padding: 10px 8px; } .tbl.cmp tr > :first-child { width: 84px; } }
