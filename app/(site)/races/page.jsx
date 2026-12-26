@@ -16,7 +16,7 @@ export default function RacesPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={ld(crumbs([['Calendar', '/'], ['All races', '/races/']]))} />
       <header className="page-head">
         <h1>All {races.length} races</h1>
-        <p>Big and small, across India. Short links work too: <Link href="/city/pune/">runcal.link/pune</Link>, <Link href="/state/maharashtra/">/maharashtra</Link>, <Link href="/weekend/">/weekend</Link>.</p>
+        <p>Big and small, across India. See them on the <Link href="/map/" style={{ textDecoration: 'underline' }}>3D map</Link>. Short links work too: <Link href="/city/pune/">runcal.link/pune</Link>, <Link href="/state/maharashtra/">/maharashtra</Link>, <Link href="/weekend/">/weekend</Link>.</p>
       </header>
       <Calendar rows={upcoming.map(row)} cities={cities} distances={distances} buildDay={BUILD_DAY} sheet />
       {undated.length > 0 && (

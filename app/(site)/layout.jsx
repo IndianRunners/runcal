@@ -11,7 +11,7 @@ const when = (iso) => (daysBetween(BUILD_DAY, iso) > 300 ? `${shortDate(iso)} ${
 
 // Everything quick search can jump to. k is the lower-case text it matches on.
 const index = [
-  { t: 'page', n: 'Calendar', h: '/' }, { t: 'page', n: 'All races', h: '/races/' }, { t: 'page', n: 'Races this weekend', h: '/weekend/' }, { t: 'page', n: 'Best hour to run', h: '/tools/#now' }, { t: 'page', n: 'Races within reach', h: '/tools/#reach' }, { t: 'page', n: 'Runner words', h: '/tools/#words' }, { t: 'page', n: 'Daily runs', h: '/runs/' },
+  { t: 'page', n: 'Calendar', h: '/' }, { t: 'page', n: 'All races', h: '/races/' }, { t: 'page', n: 'Race map', h: '/map/' }, { t: 'page', n: 'Races this weekend', h: '/weekend/' }, { t: 'page', n: 'Best hour to run', h: '/tools/#now' }, { t: 'page', n: 'Races within reach', h: '/tools/#reach' }, { t: 'page', n: 'Runner words', h: '/tools/#words' }, { t: 'page', n: 'Daily runs', h: '/runs/' },
   { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'Race checklist', h: '/checklist/' }, { t: 'page', n: 'Compare races', h: '/compare/' }, { t: 'page', n: 'Certified races', h: '/certified/' }, { t: 'page', n: 'Follow a runner live', h: '/checklist/#live' }, { t: 'page', n: 'Your running, drawn', h: '/routes/' }, { t: 'page', n: 'How RunCal works', h: '/guide/' }, { t: 'page', n: 'Race countdown for Chrome', h: '/extension/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
   ...CLUBS.map((c) => ({ t: 'page', n: c.name, s: c.city, h: `/clubs/${c.slug}/` })),
   ...RUN_CITIES.map((c) => ({ t: 'page', n: `Runs in ${c}`, h: `/runs/${slugify(c)}/` })),
