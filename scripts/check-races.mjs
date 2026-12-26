@@ -17,11 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { plainText, futureDates, entriesOpen, stsEvents, sameRace } from '../lib/watch.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
-const flagship = new Set(read('flagship.json').slugs);
-const rc = read('run-cities.json');
-const cities = new Set([...rc.cities, ...rc.races_also]);
-const all = read('races.json').races;
-const races = all.filter((r) => flagship.has(r.slug) || cities.has(r.city));
+const races = read('races.json').races;
 const offline = process.argv.includes('--offline');
 const today = new Date(Date.now() + 198e5).toISOString().slice(0, 10); // the day in India
 

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Calendar from '@/components/calendar/Calendar';
 import HomeRuns from '@/components/runs/HomeRuns';
 import Icon from '@/components/ui/Icon';
-import { upcoming, undated, cities, distances, months, states, row, BUILD_DAY, SEASON } from '@/lib/catalog';
+import { races, upcoming, cities, distances, months, states, row, BUILD_DAY, SEASON } from '@/lib/catalog';
 import { itemList, ld } from '@/lib/seo';
 
 const title = `RunCal · India’s Marathon & Race Calendar ${SEASON}`;
@@ -15,10 +15,10 @@ export const metadata = {
 };
 
 export default function Home() {
-  const rows = upcoming.map(row);
+  const flagship = upcoming.filter((r) => r.flagship);
   return (
     <main className="home">
-      <script type="application/ld+json" dangerouslySetInnerHTML={ld(itemList('Upcoming running races in India', upcoming))} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ld(itemList('Flagship running races in India', flagship))} />
       <div className="home-head">
         <h1>See who’s running. <em>Go together.</em></h1>
         <p>India’s running race calendar. Say you’re going to a marathon, host a run others can join, and share your whole season as one link. <Link href="/guide/">New here? See how it works</Link></p>
@@ -31,7 +31,8 @@ export default function Home() {
       </nav>
       <HomeRuns />
       <div id="races">
-        <Calendar rows={rows} cities={cities} distances={distances} buildDay={BUILD_DAY} home />
+        <Calendar rows={flagship.map(row)} cities={cities} distances={distances} buildDay={BUILD_DAY} />
+        <p className="all-races"><Link href="/races/">All {races.length} races</Link><Link href="/weekend/">This weekend</Link><Link href="/tools/">Runner tools</Link></p>
       </div>
       <nav className="browse" aria-label="Browse races">
         <details>
@@ -42,12 +43,6 @@ export default function Home() {
           <summary>By distance and month</summary>
           <p>{distances.filter((d) => d.count > 0).map((d) => <Link key={d.slug} href={`/distance/${d.slug}/`}>{d.title}</Link>)}{months.map((m) => <Link key={m.slug} href={`/month/${m.slug}/`}>{m.name}</Link>)}<Link href="/certified/">Certified races</Link><Link href="/compare/">Compare races</Link></p>
         </details>
-        {undated.length > 0 && (
-          <details>
-            <summary>{undated.length === 1 ? "1 race" : `${undated.length} races`} with no date yet</summary>
-            <p>{undated.map((r) => <Link key={r.slug} href={`/race/${r.slug}/`}>{r.name}</Link>)}</p>
-          </details>
-        )}
       </nav>
     </main>
   );

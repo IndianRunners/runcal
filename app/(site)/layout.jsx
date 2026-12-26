@@ -11,7 +11,7 @@ const when = (iso) => (daysBetween(BUILD_DAY, iso) > 300 ? `${shortDate(iso)} ${
 
 // Everything quick search can jump to. k is the lower-case text it matches on.
 const index = [
-  { t: 'page', n: 'Calendar', h: '/' }, { t: 'page', n: 'Daily runs', h: '/runs/' },
+  { t: 'page', n: 'Calendar', h: '/' }, { t: 'page', n: 'All races', h: '/races/' }, { t: 'page', n: 'Races this weekend', h: '/weekend/' }, { t: 'page', n: 'Runner tools', h: '/tools/' }, { t: 'page', n: 'Pace calculator', h: '/pace/' }, { t: 'page', n: 'Race time predictor', h: '/predict/' }, { t: 'page', n: 'Run-walk timer', h: '/timer/' }, { t: 'page', n: 'Race morning', h: '/race-morning/' }, { t: 'page', n: 'Daily runs', h: '/runs/' },
   { t: 'page', n: 'Shakeout runs', h: '/shakeout-runs/' }, { t: 'page', n: 'Race checklist', h: '/checklist/' }, { t: 'page', n: 'Compare races', h: '/compare/' }, { t: 'page', n: 'Certified races', h: '/certified/' }, { t: 'page', n: 'Follow a runner live', h: '/checklist/#live' }, { t: 'page', n: 'Your running, drawn', h: '/routes/' }, { t: 'page', n: 'How RunCal works', h: '/guide/' }, { t: 'page', n: 'Race countdown for Chrome', h: '/extension/' }, { t: 'page', n: 'Add your race', h: '/submit/' },
   ...CLUBS.map((c) => ({ t: 'page', n: c.name, s: c.city, h: `/clubs/${c.slug}/` })),
   ...RUN_CITIES.map((c) => ({ t: 'page', n: `Runs in ${c}`, h: `/runs/${slugify(c)}/` })),
@@ -41,6 +41,8 @@ export default function SiteLayout({ children }) {
           <Link href="/about/">RunCal explained</Link>
           <Link href="/guide/">Every feature</Link>
           <Link href="/guide/#suggest">Suggest a feature</Link>
+          <Link href="/races/">All races</Link>
+          <Link href="/tools/">Runner tools</Link>
           <Link href="/runs/">Runs</Link>
           <Link href="/shakeout-runs/">Shakeout runs</Link>
           <Link href="/checklist/">Race checklist</Link>

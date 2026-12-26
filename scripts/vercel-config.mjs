@@ -1,6 +1,6 @@
 // Writes vercel.json from lib/bots.js so the edge block list and robots.txt agree.
 // Run after editing the bot lists: node scripts/vercel-config.mjs
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { BLOCKED, PRIVATE } from '../lib/bots.js';
 
 const ua = `(?i).*(${BLOCKED.map((b) => b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s')).join('|')}).*`;
@@ -11,6 +11,15 @@ const ANON = 'sb_publishable__vGt15hSXmIKOs54idVsIg_QIDmp8XD';
 // inline scripts, so script-src stays open; plugins, a moved <base> and forms
 // posting off-site are shut. Framing is the one thing the widget changes.
 const CSP = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors";
+// Short links: runcal.link/pune, /maharashtra, /half-marathon.
+const { races } = JSON.parse(readFileSync(new URL('../data/races.json', import.meta.url)));
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-'); // as slugify in lib/catalog.js
+const inState = Map.groupBy(races, (r) => slug(r.state));
+const short = [
+  ['city', [...new Set(races.map((r) => slug(r.city)))]],
+  ['state', [...inState].filter(([, list]) => new Set(list.map((r) => r.city)).size > 1).map(([s]) => s)],
+  ['distance', ['ultra', 'marathon', 'half-marathon', '10k', '5k']],
+].map(([to, slugs]) => ({ source: `/:slug(${slugs.sort().join('|')}){/}?`, destination: `/${to}/:slug/`, permanent: false }));
 const config = {
   $schema: 'https://openapi.vercel.sh/vercel.json',
   trailingSlash: true,
@@ -22,6 +31,7 @@ const config = {
     // When a page request is cut off (leaving for Strava, no signal), Next.js opens the page's data file instead.
     // Its own requests carry the rsc header; a person opening the file does not.
     { source: '/:path(.*/|)index.txt', missing: [{ type: 'header', key: 'rsc' }], destination: '/:path', permanent: false },
+    ...short,
     { source: '/deadlines/', destination: '/', permanent: true },
     { source: '/results/', destination: '/', permanent: true },
     // Short and mis-cased links to the wrap, with and without the slash.

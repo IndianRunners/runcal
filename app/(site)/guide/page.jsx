@@ -16,7 +16,7 @@ const IDEA = `mailto:${MAIL}?subject=${encodeURIComponent('RunCal feature idea')
 // [icon, title, what it does, how, [link, label]]
 const GROUPS = [
   { id: 'races', title: 'Find a race', items: [
-    ['cal', 'The calendar', 'India’s flagship races and more: date, city, distances and whether entries are open.', 'Open the calendar. Filter by city or distance, or search.', ['/', 'Open the calendar']],
+    ['cal', 'The calendar', 'Every race on one calendar: date, city, distances and whether entries are open. The home page keeps to the flagship ones.', 'Open all races. Tap a day, filter by place or distance, or search. Short links work: runcal.link/pune.', ['/races/', 'See all races']],
     ['trophy', 'The race page', 'Start times, cut-offs, entry dates, a countdown, race-morning weather and a finish-time calculator.', 'Tap any race.'],
     ['badge', 'Race checklist', 'Certification, road closures, water, medical help, route map and more, each with its source. What we could not find is listed too, with a message to ask the organiser.', 'Home, then Check a race. It is on each race page too.', ['/checklist/', 'Check a race']],
     ['pin', 'Follow a runner live', 'The races that let family follow a runner on race day, and where.', 'Check a race, then Live tracking.', ['/checklist/#live', 'See them']],
