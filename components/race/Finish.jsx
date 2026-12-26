@@ -9,10 +9,12 @@ import { RUN_TYPES } from '@/lib/plan';
 import { decodePolyline } from '@/lib/polyline';
 import { finishCard, gpxPoints, looksFor, trim } from '@/lib/finishcard';
 import { exactKm, parseTime, showTime } from '@/lib/time';
+import { medalThumb } from '@/lib/medal';
 import { receiptCard } from '@/lib/receipt';
 import { shareCard } from '@/lib/share';
 import { distIn, fetchResult, readResult, resultLink, runResult } from '@/lib/result';
 import { sameRace } from '@/lib/watch';
+import Medal from './Medal';
 
 const barlow = localFont({ src: '../../fonts/barlow-condensed-800-latin.woff2', weight: '800', style: 'normal' });
 const serif = localFont({ src: [
@@ -61,6 +63,8 @@ export default function Finish({ races }) {
   const [lines, setLines] = useState(true);
   const [size, setSize] = useState('story');
   const [note, setNote] = useState('');
+  const [medal, setMedal] = useState(null); // what to engrave: { c, f }
+  const [lead, setLead] = useState(false); // they came for the medal: it stands above the form
   const shown = useRef(null);
   const canvas = useRef(null);
 
@@ -69,6 +73,7 @@ export default function Finish({ races }) {
   useEffect(() => {
     const s = new URLSearchParams(location.search).get('race');
     if (s && races.some((r) => r.slug === s)) choose(s);
+    if (location.hash === '#medal') { picked.current = true; setLook('medal'); setLead(true); }
     if (!location.hash.startsWith('#page=')) return;
     touched.current = true;
     try {
@@ -177,12 +182,13 @@ export default function Finish({ races }) {
   const slipOf = (c) => receiptCard({ ...c, name: name.trim(), url: `https://runcal.link/${race.slug ? `race/${race.slug}/` : ''}` });
 
   useEffect(() => {
-    if (!race.name || !secs) { canvas.current = null; if (shown.current) shown.current.replaceChildren(); return; }
+    if (!race.name || (!secs && look !== 'medal')) { canvas.current = null; if (shown.current) shown.current.replaceChildren(); return; }
     let gone = false;
     drawing().then(({ c, f }) => {
       if (gone) return;
       const looks = looksFor(c), draw = looks.some(([k]) => k === look) ? look : 'minimal'; // their look needs what this run lacks
       if (draw !== look) { setLook(draw); return; }
+      if (look === 'medal') { canvas.current = null; shown.current?.replaceChildren(); setMedal({ c: { ...c, name: name.trim() }, f }); return; }
       const cv = look === 'receipt' ? slipOf(c) : finishCard({ ...c, ink }, look, size, clear, f);
       canvas.current = cv;
       cv.className = `finish-canvas${look === 'receipt' ? ' is-receipt' : ''}`;
@@ -198,7 +204,7 @@ export default function Finish({ races }) {
     if (!race.name || !secs) { setThumbs([]); return undefined; }
     let gone = false;
     drawing().then(({ c, f }) => {
-      if (!gone) setThumbs(looksFor(c).map(([k, label]) => [k, label, k === 'receipt' ? slipOf(c) : trim(finishCard({ ...c, ink: '#ffffff', bare: true }, k, 'post', true, f, 0.4))]));
+      if (!gone) setThumbs(looksFor(c).map(([k, label]) => [k, label, k === 'medal' ? medalThumb(c, f) : k === 'receipt' ? slipOf(c) : trim(finishCard({ ...c, ink: '#ffffff', bare: true }, k, 'post', true, f, 0.4))]));
     });
     return () => { gone = true; };
   }, [race, dist, day, secs, bib, pts, photo, found, say, aims]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -210,7 +216,7 @@ export default function Finish({ races }) {
   const save = () => canvas.current?.toBlob((blob) => shareCard(blob, `${race.slug || 'race'}-${look}${clear && !PAGES.includes(look) ? '-clear' : ''}`), 'image/png');
 
   return (
-    <div className="finish">
+    <div className={`finish${lead ? ' medal-first' : ''}`}>
       <form className="card card-pad form" onSubmit={(e) => e.preventDefault()} onChange={() => { touched.current = true; }}>
         {mine.length > 0 && <label className="field"><span>Your run</span>
           <select value={one} onChange={(e) => { const r = mine.find((x) => x.id === e.target.value); if (r) { setOne(r.id); setSaid(''); fill(runResult(r, r.race)); } }}>
@@ -251,7 +257,7 @@ export default function Finish({ races }) {
           <label className="field"><span>Bib <small>optional</small></span>
             <input maxLength={8} value={bib} onChange={(e) => setBib(e.target.value.replace(/[^0-9A-Za-z-]/g, ''))} />
           </label>
-          {look === 'receipt' && <label className="field"><span>Your name <small>optional</small></span><input maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>}
+          {['receipt', 'medal'].includes(look) && <label className="field"><span>Your name <small>optional</small></span><input maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>}
         </div>
         {race.results && <p className="small"><a href={race.results} target="_blank" rel="noopener">Find your time in the official results{race.timing ? ` by ${race.timing}` : ''} ↗</a></p>}
         <div className="btn-row">
@@ -274,7 +280,7 @@ export default function Finish({ races }) {
           <label className="btn">{photo ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files[0], onPhoto)} /></label>
           {photo && <button type="button" className="btn ghost" onClick={() => setPhoto(null)}>No photo</button>}
         </div>}
-        {![...PAGES, 'bib'].includes(look) && secs && <label className="check small"><input type="color" value={ink} onChange={(e) => setInk(e.target.value)} /><span>Colour</span></label>}
+        {![...PAGES, 'bib', 'medal'].includes(look) && secs && <label className="check small"><input type="color" value={ink} onChange={(e) => setInk(e.target.value)} /><span>Colour</span></label>}
         {look !== 'receipt' && <div className="chips" role="radiogroup" aria-label="Size">
           {[['story', 'Story'], ['post', 'Post']].map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={size === k} className={size === k ? 'on' : ''} onClick={() => setSize(k)}>{label}</button>)}
         </div>}
@@ -282,10 +288,11 @@ export default function Finish({ races }) {
       {have && <label className="check small"><input type="checkbox" checked={lines} onChange={(e) => setLines(e.target.checked)} /><span>Show the route</span></label>}
       {!PAGES.includes(look) && <label className="check small"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} /><span>See-through, to lay over a photo in Instagram or any editor</span></label>}
 
+      {look === 'medal' && medal && race.name && <Medal {...medal} size={size} clear={clear} file={race.slug || 'race'} />}
       <div className={`finish-preview${clear && !PAGES.includes(look) ? ' see-through' : ''}`} ref={shown} />
-      {!secs && <p className="muted finish-empty">{time ? 'Type the time like 1:52:08 or 52:08.' : 'Type your official time to see your card or receipt.'}</p>}
+      {!secs && <p className="muted finish-empty">{time ? 'Type the time like 1:52:08 or 52:08.' : look === 'medal' ? 'Add your official time and it is engraved on the back.' : 'Type your official time to see your card or receipt.'}</p>}
       {secs && !race.name && <p className="muted finish-empty">Add the name of the race to see it.</p>}
-      {secs && race.name && <div className="btn-row">{look === 'receipt' && <button type="button" className="btn primary" onClick={() => window.print()}>Print</button>}<button type="button" className={look === 'receipt' ? 'btn' : 'btn primary'} onClick={save}>Save or share</button></div>}
+      {secs && race.name && look !== 'medal' && <div className="btn-row">{look === 'receipt' && <button type="button" className="btn primary" onClick={() => window.print()}>Print</button>}<button type="button" className={look === 'receipt' ? 'btn' : 'btn primary'} onClick={save}>Save or share</button></div>}
     </div>
   );
 }
