@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Bibs from '@/components/calendar/Bibs';
 import Calendar from '@/components/calendar/Calendar';
 import HomeRuns from '@/components/runs/HomeRuns';
 import Icon from '@/components/ui/Icon';
@@ -21,6 +22,7 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={ld(itemList('Flagship running races in India', flagship))} />
       <div className="home-head">
         <h1>See who’s running. <em>Go together.</em></h1>
+        <Bibs races={flagship.filter((r) => r.next.date).map((r) => ({ slug: r.slug, name: r.name, city: r.city, date: r.next.date }))} buildDay={BUILD_DAY} />
         <p>India’s running race calendar. Say you’re going to a marathon, host a run others can join, and share your whole season as one link. <Link href="/guide/">New here? See how it works</Link></p>
       </div>
       <nav className="start" aria-label="Start here">
