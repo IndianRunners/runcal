@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { monthKey, monthShort, monthName, parts, regState, longDate } from '@/lib/dates';
 import RegBadge, { useToday } from '@/components/calendar/RegBadge';
 import FollowButton from '@/components/calendar/FollowButton';
+import { useSession } from '@/components/account/Session';
 import Icon from '@/components/ui/Icon';
 import { band } from '@/lib/band';
 
@@ -96,7 +97,12 @@ function Sheet({ rows, today }) {
 }
 
 // sheet: the wall calendar and a place filter, for the page with every race.
-export default function Calendar({ rows, cities, distances, buildDay, lockCity = null, lockDistance = null, sheet = false }) {
+// home: two tabs, the flagship races and every race in the runner's own city, which the device remembers.
+export default function Calendar({ rows: all, cities, distances, buildDay, lockCity = null, lockDistance = null, sheet = false, home = false }) {
+  const session = useSession();
+  const [near, setNear] = useState(false);
+  const myCity = cities.find((c) => c.name.toLowerCase() === (session.city || '').toLowerCase()) || null;
+  const rows = useMemo(() => (!home ? all : all.filter((r) => (near ? r.citySlug === myCity?.slug : r.flagship))), [all, home, near, myCity]);
   const [undated, setUndated] = useState(false); // the long list with no date stays folded until asked for
   // '' is everywhere, 'pune' a city, 'state:Maharashtra' a state.
   const [city, setCity] = useState(lockCity || '');
@@ -144,9 +150,40 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
 
   const inState = (x) => cities.filter((c) => c.state === x && rows.some((r) => r.citySlug === c.slug));
 
+  // State first, then its cities: a short list instead of every city.
+  const homes = cities.filter((c) => c.count > 0);
+  const [pickState, setPickState] = useState('');
+  const state = pickState || myCity?.state || '';
+  const inHome = homes.filter((c) => c.state === state).sort((a, b) => a.name.localeCompare(b.name));
+  const chooseState = (v) => {
+    setPickState(v);
+    const only = homes.filter((c) => c.state === v);
+    if (only.length === 1) session.setCity(only[0].name); // nothing left to pick
+  };
+  const tab = (on, label, n) => <button type="button" aria-pressed={near === on} className={near === on ? 'on' : ''} onClick={() => { setNear(on); reset(); }}>{label}{n > 0 && <span>{n}</span>}</button>;
+
   return (
     <div className="cal">
-      {!(lockCity && lockDistance) && <div className="cal-filters">
+      {home && (
+        <div className="scope" role="group" aria-label="Which races">
+          {tab(false, 'Flagship races', all.filter((r) => r.flagship).length)}
+          {tab(true, myCity ? `In ${myCity.name}` : 'In your city', all.filter((r) => r.citySlug === myCity?.slug).length)}
+        </div>
+      )}
+      {home && near && (
+        <div className="scope-city">
+          {!myCity && <p>Pick your state, then your city, to see every race there.</p>}
+          <select className="select" value={state} onChange={(e) => chooseState(e.target.value)} aria-label="Your state">
+            <option value="" disabled>State</option>
+            {[...new Set(homes.map((c) => c.state))].sort().map((x) => <option key={x}>{x}</option>)}
+          </select>
+          <select className="select" value={myCity?.state === state ? myCity.slug : ''} disabled={!state} onChange={(e) => session.setCity(cities.find((c) => c.slug === e.target.value).name)} aria-label="Your city">
+            <option value="" disabled>City</option>
+            {inHome.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+          </select>
+        </div>
+      )}
+      {!(lockCity && lockDistance) && rows.length > 0 && <div className="cal-filters">
         {!lockDistance && (
           <div className="seg" role="group" aria-label="Distance">
             <button className={!dist ? 'on' : ''} onClick={() => setDist('')}>All</button>
@@ -176,7 +213,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
         )}
       </div>}
 
-      {sheet ? <Sheet rows={filtered} today={today} /> : (
+      {sheet ? <Sheet rows={filtered} today={today} /> : rows.length > 0 && (
       <nav className="months" aria-label="Months">
         {allMonths.map(([k, n]) => (
           <a key={k} href={`#m-${k}`} className={`month ${n ? '' : 'empty'}`} aria-label={`${monthName(k)}: ${n} races`}>
@@ -189,7 +226,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
       )}
 
       <div className="list" role="list">
-        {months.length === 0 && (
+        {months.length === 0 && !(near && !myCity) && (
           <div className="empty-state">
             <p>No races match.</p>
             {filteredOn && <button className="btn small" onClick={reset}>Clear filters</button>}
@@ -198,7 +235,7 @@ export default function Calendar({ rows, cities, distances, buildDay, lockCity =
         {months.map(([k, list]) => (
           <section key={k} id={`m-${k}`} className="month-group" aria-label={monthName(k)}>
             <h3 className="month-head">{monthName(k)} <span>{list.length}</span></h3>
-            {(k === 'tba' && sheet && !filteredOn && !undated ? [] : list).map((r, n) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity} id={sheet && r.date && r.date !== list[n - 1]?.date ? `d-${r.date}` : undefined} />)}
+            {(k === 'tba' && sheet && !filteredOn && !undated ? [] : list).map((r, n) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity && !near} id={sheet && r.date && r.date !== list[n - 1]?.date ? `d-${r.date}` : undefined} />)}
             {k === 'tba' && sheet && !filteredOn && !undated && <button type="button" className="btn" style={{ margin: 14 }} onClick={() => setUndated(true)}>Show {list.length} races waiting for a date</button>}
           </section>
         ))}

@@ -776,12 +776,11 @@ i[data-k="fitness"] { background: #2f6fd6; } i[data-k="fatigue"] { background: v
 .season li.has small { color: var(--ink); font-weight: 650; }
 .season .sr, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .travel { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--ok-bg); color: var(--ok); font-size: 13.5px; font-weight: 550; }
-.days-chip { align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: var(--hot-bg); color: var(--hot); font-size: 12.5px; font-weight: 650; }
-/* Days to go and the entry status sit beside the date only where the side card
-   (countdown, registration) has dropped to the end of the page. The selector
+/* The entry status sits beside the date only where the side card
+   (registration) has dropped to the end of the page. The selector
    has to outrank ".race-meta span", which would otherwise show them everywhere. */
-.race-meta .days-chip, .race-meta .reg-chip { display: none; }
-@media (max-width: 999px) { .race-meta .days-chip, .race-meta .reg-chip { display: inline-flex; } }
+.race-meta .reg-chip { display: none; }
+@media (max-width: 999px) { .race-meta .reg-chip { display: inline-flex; } }
 .race-meta .reg-chip:empty { display: none; }
 /* Facts with nothing to show are left out, so the row sizes to what is there. */
 .facts { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -1442,8 +1441,9 @@ a.month-sheet-day:hover { background: color-mix(in srgb, var(--accent) 22%, var(
 .bib::before, .bib::after { content: ''; position: absolute; top: 5px; left: 5px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #8d939e); }
 .bib::after { left: auto; right: 5px; }
 .bib + .bib { rotate: 3deg; margin: 10px 4px 0 -8px; }
-.bib span { align-self: center; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 14px; font-weight: 700; }
+.bib span { align-self: center; max-width: calc(100% - 30px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: calc(14px * var(--fit)); font-weight: 700; }
 .bib b { align-self: center; font-family: var(--font-display), var(--font-sans), sans-serif; font-size: 62px; font-weight: 750; line-height: 1; }
+.bib b.long { font-size: 46px; }
 .bib b.word { font-size: 34px; }
 .bib small { color: #434a57; font-size: 12.5px; font-weight: 600; }
 .bib canvas { position: absolute; left: -22%; top: -22%; width: 144%; height: 144%; pointer-events: none; opacity: 0; }
@@ -1462,5 +1462,20 @@ a.month-sheet-day:hover { background: color-mix(in srgb, var(--accent) 22%, var(
   .home-head .bibs + p { margin-top: 10px; }
   .bib { width: 84px; height: 105px; grid-template-rows: 24px 1fr 25px; background: linear-gradient(var(--band) 24px, #fdfcf9 24px); rotate: 3deg; }
   .bib + .bib { display: none; }
-  .bib span { font-size: 11.5px; max-width: 74px; } .bib b { font-size: 46px; } .bib small { font-size: 10.5px; }
+  .bib span { font-size: calc(11.5px * var(--fit)); } .bib b { font-size: 46px; } .bib b.long { font-size: 34px; } .bib b.word { font-size: 26px; } .bib small { font-size: 10.5px; }
 }
+/* On its own race page, at the top corner of the card. */
+.race-hero:has(.bibs) { grid-template-columns: minmax(0, 1fr) auto; }
+.race-hero:has(.bibs) > * { grid-column: 1; }
+.race-hero > .bibs { grid-area: 1 / 2 / span 3 / 3; align-self: start; padding-left: 6px; }
+.race-hero:has(.bibs) > .facts-wrap { grid-column: 1 / -1; }
+.race-hero .bib { rotate: 3deg; }
+
+/* The home page's two tabs: flagship races, and the runner's own city. */
+.scope { display: flex; border-bottom: 1px solid var(--line); }
+.scope button { position: relative; flex: 1; min-width: 0; height: 46px; border: 0; background: transparent; font-weight: 650; font-size: 14.5px; color: var(--muted); cursor: pointer; touch-action: manipulation; }
+.scope button.on { color: var(--ink); }
+.scope button.on::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--accent); }
+.scope button span { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--sunk); color: var(--muted); font-size: 12px; font-weight: 600; }
+.scope-city { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.scope-city p { flex-basis: 100%; margin: 0; color: var(--ink-2); }
