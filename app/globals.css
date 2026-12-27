@@ -1434,3 +1434,33 @@ a.month-sheet-day:hover { background: color-mix(in srgb, var(--accent) 22%, var(
 .lingo div:target { background: var(--sunk); }
 .lingo dt { font-weight: 700; }
 .lingo dd { margin: 2px 0 0; color: var(--ink-2); }
+
+/* The next races as pinned bibs beside the headline. The canvas is the same bib, moving. */
+.home { overflow-x: clip; } /* paper swinging past the edge of a phone */
+.bibs { display: flex; }
+.bib { position: relative; width: 112px; height: 140px; display: grid; grid-template-rows: 32px 1fr 32px; justify-items: center; text-align: center; border-radius: 4px; background: linear-gradient(var(--band) 32px, #fdfcf9 32px); color: #161a22; rotate: -4deg; box-shadow: 0 2px 6px rgba(18, 20, 23, .12); }
+.bib::before, .bib::after { content: ''; position: absolute; top: 5px; left: 5px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #8d939e); }
+.bib::after { left: auto; right: 5px; }
+.bib + .bib { rotate: 3deg; margin: 10px 4px 0 -8px; }
+.bib span { align-self: center; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 14px; font-weight: 700; }
+.bib b { align-self: center; font-family: var(--font-display), var(--font-sans), sans-serif; font-size: 62px; font-weight: 750; line-height: 1; }
+.bib b.word { font-size: 34px; }
+.bib small { color: #434a57; font-size: 12.5px; font-weight: 600; }
+.bib canvas { position: absolute; left: -22%; top: -22%; width: 144%; height: 144%; pointer-events: none; opacity: 0; }
+.bib.live { background: none; box-shadow: none; }
+.bib.live > :not(canvas), .bib.live::before, .bib.live::after { opacity: 0; }
+.bib.live canvas { opacity: 1; }
+@media (min-width: 721px) {
+  .home-head:has(.bibs) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 24px; }
+  .home-head .bibs { grid-area: 1 / 2 / 3 / 3; }
+  .home-head:has(.bibs) h1 { align-self: end; }
+}
+/* On a phone, one bib, with the words running beside it. */
+@media (max-width: 720px) {
+  .home-head:has(.bibs) { display: flow-root; }
+  .home-head .bibs { float: right; margin: 12px 2px 2px 14px; }
+  .home-head .bibs + p { margin-top: 10px; }
+  .bib { width: 84px; height: 105px; grid-template-rows: 24px 1fr 25px; background: linear-gradient(var(--band) 24px, #fdfcf9 24px); rotate: 3deg; }
+  .bib + .bib { display: none; }
+  .bib span { font-size: 11.5px; max-width: 74px; } .bib b { font-size: 46px; } .bib small { font-size: 10.5px; }
+}
