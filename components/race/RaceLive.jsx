@@ -161,14 +161,6 @@ export function EntryFacts({ ed, buildDay }) {
   );
 }
 
-// Days left, beside the date. Phones only: the full countdown sits further down there.
-export function DaysToGo({ date }) {
-  const [days, setDays] = useState(null);
-  useEffect(() => { setDays(daysBetween(todayIST(), date)); }, [date]);
-  if (days === null || days < 0) return null;
-  return <span className="days-chip">{days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days to go`}</span>;
-}
-
 // A runner who tapped "I'm going" and was sent off to sign in comes back to the
 // same page. The tap is remembered for a short while so the question they were
 // answering is open again, instead of making them find the button a second time.

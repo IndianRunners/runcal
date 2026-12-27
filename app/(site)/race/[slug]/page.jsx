@@ -4,7 +4,8 @@ import { races, raceBySlug, upcoming, distances, months, states, cityDistances, 
 import { longDate, medDate, monthKey, parts } from '@/lib/dates';
 import { km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
-import { Countdown, DaysToGo, EntryFacts, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
+import { Countdown, EntryFacts, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
+import Bibs from '@/components/calendar/Bibs';
 import RegBadge from '@/components/calendar/RegBadge';
 import Checklist from '@/components/race/Checklist';
 import Conditions from '@/components/race/Conditions';
@@ -89,6 +90,7 @@ export default async function RacePage({ params }) {
                 </a>
               ))}
             </h1>
+            {e?.date && <Bibs races={[{ slug: r.slug, name: r.name, city: r.city, date: e.date }]} buildDay={BUILD_DAY} here />}
             {r.legs?.length > 0 && (
               <p className="race-legs">
                 <b>{r.discipline[0].toUpperCase() + r.discipline.slice(1)}</b>
@@ -97,7 +99,6 @@ export default async function RacePage({ params }) {
             )}
             <div className="race-meta">
               <span><Icon name="cal" />{longDate(e?.date || null)}</span>
-              {e?.date && <DaysToGo date={e.date} />}
               {e && <span className="reg-chip"><RegBadge ed={e} buildDay={BUILD_DAY} /></span>}
               <span><Icon name="pin" />{where}</span>
               {r.organiser && <span><Icon name="users" />{r.organiser}</span>}

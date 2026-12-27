@@ -1,5 +1,5 @@
 'use client';
-// The next big races as bibs pinned up beside the headline: the city, and the days left.
+// Races as bibs pinned up beside a headline: the city, and the days left.
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { daysBetween } from '@/lib/dates';
@@ -14,12 +14,12 @@ function print(el, [city, n, foot], band) {
   const cv = document.createElement('canvas'), x = cv.getContext('2d');
   cv.width = W; cv.height = H;
   const fam = (q) => getComputedStyle(el.querySelector(q)).fontFamily;
-  const put = (t, y, size, weight, q, color) => { let s = size; do { x.font = `${weight} ${s}px ${fam(q)}`; s -= 2; } while (x.measureText(t).width > W - 48 && s > 16); x.fillStyle = color; x.fillText(t, W / 2, y); };
+  const put = (t, y, size, weight, q, color, room = W - 48) => { let s = size; do { x.font = `${weight} ${s}px ${fam(q)}`; s -= 2; } while (x.measureText(t).width > room && s > 16); x.fillStyle = color; x.fillText(t, W / 2, y); };
   x.beginPath(); x.roundRect(2, 2, W - 4, H - 4, 10); x.clip(); // clear at the very edge, so it stays smooth when it tilts
   x.fillStyle = '#fdfcf9'; x.fillRect(0, 0, W, H);
   x.fillStyle = band; x.fillRect(0, 0, W, 96);
   x.textAlign = 'center';
-  put(city, 66, 46, 700, 'span', '#fff');
+  put(city, 66, 46, 700, 'span', '#fff', W - 100); // clear of the pins
   put(n, 296, n.length > 3 ? 110 : 196, 750, 'b', '#161a22');
   put(foot, 366, 38, 600, 'small', '#434a57');
   x.fillStyle = 'rgba(22,26,34,.16)';
@@ -32,7 +32,7 @@ function print(el, [city, n, foot], band) {
   return cv;
 }
 
-function Bib({ race, days, i }) {
+function Bib({ race, days, i, here }) {
   const link = useRef(null), canvas = useRef(null), touch = useRef(0);
   const [live, setLive] = useState(false);
   const words = [race.city, days ? String(days) : 'Today', days ? (days === 1 ? 'day to go' : 'days to go') : 'race day'], key = words.join('|');
@@ -63,18 +63,19 @@ function Bib({ race, days, i }) {
   }, [key, i]);
 
   const blow = (e) => { touch.current = e.timeStamp + 900; };
+  const Tag = here ? 'div' : Link;
   return (
-    <Link ref={link} href={`/race/${race.slug}/`} className={`bib${live ? ' live' : ''}`} style={{ '--band': BANDS[i] }} title={race.name}
+    <Tag ref={link} {...(here ? { role: 'img' } : { href: `/race/${race.slug}/` })} className={`bib${live ? ' live' : ''}`} style={{ '--band': BANDS[i], '--fit': Math.min(1, 7.5 / race.city.length) }} title={race.name}
       aria-label={`${race.name}, ${days ? `${words[1]} ${words[2]}` : 'today'}`} onPointerEnter={blow} onPointerDown={blow}>
-      <span>{words[0]}</span><b className={days ? '' : 'word'}>{words[1]}</b><small>{words[2]}</small>
+      <span>{words[0]}</span><b className={!days ? 'word' : days > 99 ? 'long' : ''}>{words[1]}</b><small>{words[2]}</small>
       <canvas ref={canvas} aria-hidden="true" />
-    </Link>
+    </Tag>
   );
 }
 
-// races: [{ slug, name, city, date }] in date order.
-export default function Bibs({ races, buildDay }) {
+// races: [{ slug, name, city, date }] in date order. here: on that race's own page, so it leads nowhere.
+export default function Bibs({ races, buildDay, here = false }) {
   const today = useToday(buildDay);
   const next = races.filter((r) => r.date >= today).slice(0, 2);
-  return next.length > 0 && <div className="bibs">{next.map((r, i) => <Bib key={r.slug} race={r} days={daysBetween(today, r.date)} i={i} />)}</div>;
+  return next.length > 0 && <div className="bibs">{next.map((r, i) => <Bib key={r.slug} race={r} days={daysBetween(today, r.date)} i={i} here={here} />)}</div>;
 }
