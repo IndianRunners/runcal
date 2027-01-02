@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { races, raceBySlug, upcoming, distances, months, states, cityDistances, before, BUILD_DAY, SITE } from '@/lib/catalog';
 import { longDate, medDate, monthKey, parts } from '@/lib/dates';
-import { km } from '@/lib/distance';
+import { bucketsOf, km } from '@/lib/distance';
 import FollowButton from '@/components/calendar/FollowButton';
 import { Countdown, EntryFacts, RegTimeline, Going, PaceCalc, ShareRace } from '@/components/race/RaceLive';
 import Bibs from '@/components/calendar/Bibs';
@@ -28,13 +28,15 @@ export async function generateMetadata({ params }) {
   const r = raceBySlug(slug);
   if (!r) return {};
   const e = r.next || r.last;
-  const when = medDate(r.next?.date || null);
+  const when = `${medDate(r.next?.date || null)}${r.next?.date && r.next.status === 'provisional' ? ' (provisional)' : ''}`;
+  const { registration_opens: opens, registration_closes: closes } = r.next || {};
+  const entries = closes ? `Entries close ${medDate(closes)}.` : opens ? `Entries ${opens > BUILD_DAY ? 'open' : 'opened'} ${medDate(opens)}.` : r.next?.date ? 'The organiser has not published registration dates.' : '';
   const desc = [
     `${r.name}, ${r.city}.`,
     `${when}.`,
     e?.distances?.length ? `${e.distances.join(', ')}.` : '',
-    r.next?.registration_closes ? `Entries close ${medDate(r.next.registration_closes)}.` : '',
-    'Cut-offs, registration dates and results.',
+    entries,
+    r.next?.date && !closes && !opens ? 'Cut-offs and results.' : 'Cut-offs, registration dates and results.',
   ].filter(Boolean).join(' ');
   return {
     title: r.next?.date ? `${r.name} ${parts(r.next.date).year}: date and registration` : `${r.name}: next date and results`,
@@ -65,7 +67,8 @@ export default async function RacePage({ params }) {
   const event = eventLd(r);
   const gcal = e?.date ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(r.name)}&dates=${e.date.replace(/-/g, '')}/${e.date.replace(/-/g, '')}&location=${mapQ}&details=${encodeURIComponent(`${SITE}/race/${r.slug}/`)}` : null;
   const month = e?.date ? months.find((m) => m.key === monthKey(e.date)) : null;
-  const sameDistance = distances.filter((d) => r.buckets.includes(d.slug));
+  const buckets = e ? r.buckets : bucketsOf(dists); // between editions, the last one's distances
+  const sameDistance = distances.filter((d) => buckets.includes(d.slug));
   const lastResults = last?.results_url || r.results_archive_url;
 
   return (
@@ -187,7 +190,7 @@ export default async function RacePage({ params }) {
               {e && <Link href={`/compare/?races=${r.slug}`}>Compare with another race</Link>}
               <Link href={`/city/${r.citySlug}/`}>Races in {r.city}</Link>
               {sameDistance.map((d) => <Link key={d.slug} href={`/distance/${d.slug}/`}>{d.title} in India</Link>)}
-              {cityDistances.filter((x) => x.city.slug === r.citySlug && r.buckets.includes(x.distance.slug)).map((x) => <Link key={x.distance.slug} href={`/city/${r.citySlug}/${x.distance.slug}/`}>{x.distance.title} in {r.city}</Link>)}
+              {cityDistances.filter((x) => x.city.slug === r.citySlug && buckets.includes(x.distance.slug)).map((x) => <Link key={x.distance.slug} href={`/city/${r.citySlug}/${x.distance.slug}/`}>{x.distance.title} in {r.city}</Link>)}
               {state && <Link href={`/state/${state.slug}/`}>Races in {r.state}</Link>}
               {month && <Link href={`/month/${month.slug}/`}>Races in {month.name}</Link>}
             </p>

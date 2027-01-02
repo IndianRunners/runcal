@@ -235,7 +235,10 @@ export default function Calendar({ rows: all, cities, distances, buildDay, lockC
         {months.map(([k, list]) => (
           <section key={k} id={`m-${k}`} className="month-group" aria-label={monthName(k)}>
             <h3 className="month-head">{monthName(k)} <span>{list.length}</span></h3>
-            {(k === 'tba' && sheet && !filteredOn && !undated ? [] : list).map((r, n) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity && !near} id={sheet && r.date && r.date !== list[n - 1]?.date ? `d-${r.date}` : undefined} />)}
+            {/* Folded, not left out: search engines follow the links in the page as it was built. */}
+            <div hidden={k === 'tba' && sheet && !filteredOn && !undated}>
+              {list.map((r, n) => <RaceRow key={r.slug} r={r} buildDay={buildDay} showCity={!lockCity && !near} id={sheet && r.date && r.date !== list[n - 1]?.date ? `d-${r.date}` : undefined} />)}
+            </div>
             {k === 'tba' && sheet && !filteredOn && !undated && <button type="button" className="btn" style={{ margin: 14 }} onClick={() => setUndated(true)}>Show {list.length} races waiting for a date</button>}
           </section>
         ))}

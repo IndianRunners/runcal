@@ -17,4 +17,12 @@ for (const url of urls) {
   assert.ok(!titles.has(title), `${url} and ${titles.get(title)} share a title`);
   titles.set(title, url);
 }
+// Crawlers find every race from the list and from its city, and a race leads back to its city.
+const links = (path) => new Set([...file(path).matchAll(/<a [^>]*href="([^"#?]+)/g)].map((m) => m[1]));
+const all = links('/races/');
+for (const race of urls.map((u) => new URL(u).pathname).filter((p) => p.startsWith('/race/'))) {
+  assert.ok(all.has(race), `${race} is not linked from /races/`);
+  const city = [...links(race)].filter((p) => /^\/city\/[^/]+\/$/.test(p));
+  assert.ok(city.length && city.every((c) => links(c).has(race)), `${race} and its city page do not link to each other`);
+}
 console.log(`site: ${urls.length} pages passed`);
